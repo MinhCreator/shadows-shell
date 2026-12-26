@@ -526,347 +526,353 @@ Item {
     }
 
     // ---------- the card: the player or a notification, just beside the bar ----------
-    Shadow { anchors.fill: card; radius: Look.sq ? 0 : (card.radius); on: Look.shadows && Look.shadowBar; opacity: card.opacity; size: Look.shadowSize; strength: Look.shadowStrength }
-    Rectangle {
-        id: card
-        Frame { }      // V4.98 Minimal mode
-        // it is the island growing: at 0 it sits exactly on the island, at 1 it is the card beside the bar
-        // (a container transform: size, place and corners morph together, with a little overshoot)
-        property real t: isl.big ? 1 : 0
-        onTChanged: if (t < 0.01 && !isl.big) isl.cardMode = ""
-        // slow and soft on the way in, quicker on the way out
-        Behavior on t { NumberAnimation { duration: isl.big ? (620) : 280
-            easing.type: isl.big ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: 0.9 } }
-        property real cwA: isl.cw
-        property real chA: isl.ch
-        Behavior on cwA { SpringAnimation { spring: 2.4; damping: 0.36; epsilon: 0.4 } }
-        Behavior on chA { SpringAnimation { spring: 2.4; damping: 0.36; epsilon: 0.4 } }
-        readonly property real tc: Math.max(0, t)
-        width: Math.max(isl.bh, isl.width + (cwA - isl.width) * tc)
-        height: Math.max(isl.bh * 0.6, isl.bh + (chA - isl.bh) * tc)
-        // centred on the island, but always on the screen
-        readonly property real want: isl.partMid < 0 || width <= isl.width ? (isl.width - width) / 2
-            : Math.max(isl.width - width, Math.min(0, isl.partMid - isl.x - width / 2))
-        x: Math.max(-isl.x, Math.min(isl.areaW - isl.x - width, (isl.width - width) / 2 + (want - (isl.width - width) / 2) * Math.min(1, tc)))
-        y: isl.down ? (isl.bh + 8) * Math.min(1, tc) : isl.bh - height - (isl.bh + 8) * Math.min(1, tc)
-        radius: Look.sq ? 0 : (Math.min(height / 2, isl.bh / 2 + (30 - isl.bh / 2) * Math.min(1, tc)))
-        color: isl.fill
-        visible: opacity > 0.01
-        opacity: t < 0.02 ? 0 : Math.min(1, t * 4)
-        clip: true
-        HoverHandler { id: hovC }
-        // the player tints the card with your key color
+    // (V9.1.5: in the window of the bar's cards, over the same place)
+    Item {
+        parent: isl.bar && isl.bar.cardRoot ? isl.bar.cardRoot : isl.parent
+        x: isl.x; y: isl.y; width: isl.width; height: isl.height; z: 30
+        visible: isl.visible
+        Shadow { anchors.fill: card; radius: Look.sq ? 0 : (card.radius); on: Look.shadows && Look.shadowBar; opacity: card.opacity; size: Look.shadowSize; strength: Look.shadowStrength }
         Rectangle {
-            anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius)
-            opacity: isl.cardMode === "media" ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 300 } }
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: isl.pal ? Qt.rgba(isl.pal.primary.r, isl.pal.primary.g, isl.pal.primary.b, 0.2) : "transparent" }
-                GradientStop { position: 0.7; color: "transparent" }
-            }
-        }
-
-
-        // ---------- the info card: today (calendar, weather, the day) and system (CPU, GPU, RAM, disk) ----------
-        Face {
-            id: fInfo
-            name: "info"; inCard: true; width: 520; height: 318
-            readonly property var pp: isl.pal
-            // tabs: a pill of your key color slides under the one that is open
-            Item {
-                id: tabs
-                anchors.horizontalCenter: parent.horizontalCenter; y: isl.down ? 14 : 14
-                width: tabRow.width + 8; height: 38
-                Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (height / 2); color: fInfo.pp ? fInfo.pp.card : "#222" }
-                Rectangle {
-                    id: tabPill
-                    readonly property var cur: isl.infoTab === "system" ? tSys : (isl.infoTab === "about" ? tAbout : tToday)
-                    x: 4 + cur.x; y: 4; width: cur.width; height: parent.height - 8; radius: Look.sq ? 0 : (height / 2)
-                    color: fInfo.pp ? fInfo.pp.primary : "white"
-                    Behavior on x { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
-                    Behavior on width { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
-                }
-                Row {
-                    id: tabRow
-                    x: 4; y: 4; height: parent.height - 8
-                    Tab { id: tToday; label: Tr.t("Today"); icon: "calendar_today"; on: isl.infoTab === "today"; onHit: isl.infoTab = "today" }
-                    Tab { id: tSys; label: Tr.t("System"); icon: "memory"; on: isl.infoTab === "system"; onHit: isl.infoTab = "system" }
-                    Tab { id: tAbout; label: Tr.t("About"); icon: "info"; on: isl.infoTab === "about"; onHit: isl.infoTab = "about" }
-                    Tab { visible: Player.has; label: Tr.t("Music"); icon: "music_note"; on: false
-                        onHit: { isl.infoOpen = false; isl.pinned = true; if (!isl.hovering) pinT.restart() } }
+            id: card
+            Frame { }      // V4.98 Minimal mode
+            // it is the island growing: at 0 it sits exactly on the island, at 1 it is the card beside the bar
+            // (a container transform: size, place and corners morph together, with a little overshoot)
+            property real t: isl.big ? 1 : 0
+            onTChanged: if (t < 0.01 && !isl.big) isl.cardMode = ""
+            // slow and soft on the way in, quicker on the way out
+            Behavior on t { NumberAnimation { duration: isl.big ? (620) : 280
+                easing.type: isl.big ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: 0.9 } }
+            property real cwA: isl.cw
+            property real chA: isl.ch
+            Behavior on cwA { SpringAnimation { spring: 2.4; damping: 0.36; epsilon: 0.4 } }
+            Behavior on chA { SpringAnimation { spring: 2.4; damping: 0.36; epsilon: 0.4 } }
+            readonly property real tc: Math.max(0, t)
+            width: Math.max(isl.bh, isl.width + (cwA - isl.width) * tc)
+            height: Math.max(isl.bh * 0.6, isl.bh + (chA - isl.bh) * tc)
+            // centred on the island, but always on the screen
+            readonly property real want: isl.partMid < 0 || width <= isl.width ? (isl.width - width) / 2
+                : Math.max(isl.width - width, Math.min(0, isl.partMid - isl.x - width / 2))
+            x: Math.max(-isl.x, Math.min(isl.areaW - isl.x - width, (isl.width - width) / 2 + (want - (isl.width - width) / 2) * Math.min(1, tc)))
+            y: isl.down ? (isl.bh + 8) * Math.min(1, tc) : isl.bh - height - (isl.bh + 8) * Math.min(1, tc)
+            radius: Look.sq ? 0 : (Math.min(height / 2, isl.bh / 2 + (30 - isl.bh / 2) * Math.min(1, tc)))
+            color: isl.fill
+            visible: opacity > 0.01
+            opacity: t < 0.02 ? 0 : Math.min(1, t * 4)
+            clip: true
+            HoverHandler { id: hovC }
+            // the player tints the card with your key color
+            Rectangle {
+                anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius)
+                opacity: isl.cardMode === "media" ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: isl.pal ? Qt.rgba(isl.pal.primary.r, isl.pal.primary.g, isl.pal.primary.b, 0.2) : "transparent" }
+                    GradientStop { position: 0.7; color: "transparent" }
                 }
             }
 
-            // ---------- today ----------
-            Item {
-                id: today
-                x: 0; y: 62; width: parent.width; height: parent.height - 62
-                opacity: isl.infoTab === "today" ? 1 : 0
-                visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-                transform: Translate { x: isl.infoTab === "today" ? 0 : -24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
-                property var now: new Date()
-                Timer { interval: 30000; running: fInfo.act; repeat: true; triggeredOnStart: true; onTriggered: today.now = new Date() }
-                // left: the day and the weather
-                Column {
-                    x: 22; y: 4; width: 228; spacing: 2
-                    Text { text: Tr.day(today.now.getDay()); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { text: today.now.getDate() + " " + Tr.month(today.now.getMonth(), true); color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 26; font.weight: Font.DemiBold }
-                }
+
+            // ---------- the info card: today (calendar, weather, the day) and system (CPU, GPU, RAM, disk) ----------
+            Face {
+                id: fInfo
+                name: "info"; inCard: true; width: 520; height: 318
+                readonly property var pp: isl.pal
+                // tabs: a pill of your key color slides under the one that is open
                 Item {
-                    x: 22; y: 74; width: 228; height: 72
-                    Item { id: wIc; width: 66; height: 66; anchors.verticalCenter: parent.verticalCenter
-                        Blob { anchors.fill: parent; kind: Look.shape; color: fInfo.pp ? fInfo.pp.container : "#333"
-                            SlowSpin { turn: 360; period: 40000; running: fInfo.act } }
-                        Text { anchors.centerIn: parent; text: isl.wGlyph(isl.wCond); font.family: Fonts.icons; font.pixelSize: 30; color: fInfo.pp ? fInfo.pp.inkContainer : "white" } }
-                    Column {
-                        anchors.left: wIc.right; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                        width: parent.width - 80
-                        Text { text: isl.wTemp !== "" ? isl.wTemp : "--"; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 26; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: isl.wCond !== "" ? isl.wCond : Tr.t("No weather yet"); color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 13 }
-                        Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; text: isl.wPlace; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
+                    id: tabs
+                    anchors.horizontalCenter: parent.horizontalCenter; y: isl.down ? 14 : 14
+                    width: tabRow.width + 8; height: 38
+                    Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (height / 2); color: fInfo.pp ? fInfo.pp.card : "#222" }
+                    Rectangle {
+                        id: tabPill
+                        readonly property var cur: isl.infoTab === "system" ? tSys : (isl.infoTab === "about" ? tAbout : tToday)
+                        x: 4 + cur.x; y: 4; width: cur.width; height: parent.height - 8; radius: Look.sq ? 0 : (height / 2)
+                        color: fInfo.pp ? fInfo.pp.primary : "white"
+                        Behavior on x { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
+                        Behavior on width { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
                     }
-                }
-                // how much of the day has gone, as a wave
-                readonly property real dayFrac: (now.getHours() * 60 + now.getMinutes()) / 1440
-                Text { x: 22; y: 170; text: Tr.t("Day"); color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
-                Text { x: 250 - width; y: 170; text: Math.round(today.dayFrac * 100) + "%"; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 12 }
-                WavyLine { x: 22; y: 190; width: 228; height: 20; value: today.dayFrac; moving: fInfo.act
-                    color: fInfo.pp ? fInfo.pp.primary : "white"; track: fInfo.pp ? fInfo.pp.track : "#444" }
-
-                // right: the month
-                Item {
-                    id: cal
-                    x: 270; y: 0; width: 230; height: parent.height - 10
-                    property int off: 0
-                    Connections { target: isl; function onInfoOpenChanged() { if (isl.infoOpen) cal.off = 0 } }
-                    readonly property var first: new Date(today.now.getFullYear(), today.now.getMonth() + off, 1)
-                    readonly property int lead: (first.getDay() + 6) % 7          // Monday first
-                    readonly property int count: new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-                    Text { x: 4; y: 4; text: Tr.month(cal.first.getMonth()) + " " + cal.first.getFullYear()
-                        color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
                     Row {
-                        anchors.right: parent.right; y: 0; spacing: 2
-                        Btn { width: 28; height: 28; icon: "chevron_left"; onHit: cal.off-- }
-                        Btn { width: 28; height: 28; icon: "chevron_right"; onHit: cal.off++ }
+                        id: tabRow
+                        x: 4; y: 4; height: parent.height - 8
+                        Tab { id: tToday; label: Tr.t("Today"); icon: "calendar_today"; on: isl.infoTab === "today"; onHit: isl.infoTab = "today" }
+                        Tab { id: tSys; label: Tr.t("System"); icon: "memory"; on: isl.infoTab === "system"; onHit: isl.infoTab = "system" }
+                        Tab { id: tAbout; label: Tr.t("About"); icon: "info"; on: isl.infoTab === "about"; onHit: isl.infoTab = "about" }
+                        Tab { visible: Player.has; label: Tr.t("Music"); icon: "music_note"; on: false
+                            onHit: { isl.infoOpen = false; isl.pinned = true; if (!isl.hovering) pinT.restart() } }
                     }
-                    Grid {
-                        id: grid
-                        y: 34; columns: 7; columnSpacing: 0; rowSpacing: 0
-                        readonly property real cw: cal.width / 7
-                        Repeater {
-                            model: Tr.week(true)
-                            delegate: Text { width: grid.cw; height: 22; horizontalAlignment: Text.AlignHCenter; text: modelData
-                                color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11; font.weight: Font.Medium }
+                }
+
+                // ---------- today ----------
+                Item {
+                    id: today
+                    x: 0; y: 62; width: parent.width; height: parent.height - 62
+                    opacity: isl.infoTab === "today" ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 220 } }
+                    transform: Translate { x: isl.infoTab === "today" ? 0 : -24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
+                    property var now: new Date()
+                    Timer { interval: 30000; running: fInfo.act; repeat: true; triggeredOnStart: true; onTriggered: today.now = new Date() }
+                    // left: the day and the weather
+                    Column {
+                        x: 22; y: 4; width: 228; spacing: 2
+                        Text { text: Tr.day(today.now.getDay()); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
+                        Text { text: today.now.getDate() + " " + Tr.month(today.now.getMonth(), true); color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 26; font.weight: Font.DemiBold }
+                    }
+                    Item {
+                        x: 22; y: 74; width: 228; height: 72
+                        Item { id: wIc; width: 66; height: 66; anchors.verticalCenter: parent.verticalCenter
+                            Blob { anchors.fill: parent; kind: Look.shape; color: fInfo.pp ? fInfo.pp.container : "#333"
+                                SlowSpin { turn: 360; period: 40000; running: fInfo.act } }
+                            Text { anchors.centerIn: parent; text: isl.wGlyph(isl.wCond); font.family: Fonts.icons; font.pixelSize: 30; color: fInfo.pp ? fInfo.pp.inkContainer : "white" } }
+                        Column {
+                            anchors.left: wIc.right; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                            width: parent.width - 80
+                            Text { text: isl.wTemp !== "" ? isl.wTemp : "--"; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 26; font.weight: Font.DemiBold }
+                            Text { width: parent.width; elide: Text.ElideRight; text: isl.wCond !== "" ? isl.wCond : Tr.t("No weather yet"); color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 13 }
+                            Text { width: parent.width; elide: Text.ElideRight; visible: text !== ""; text: isl.wPlace; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
                         }
-                        Repeater {
-                            model: 42
-                            delegate: Item {
-                                readonly property int d: index - cal.lead + 1
-                                readonly property bool inMonth: d >= 1 && d <= cal.count
-                                readonly property bool isToday: inMonth && cal.off === 0 && d === today.now.getDate()
-                                width: grid.cw; height: 27
-                                visible: index < 35 || cal.lead + cal.count > 35
-                                Blob { anchors.centerIn: parent; width: 26; height: 26; visible: parent.isToday; kind: Look.shape
-                                    color: fInfo.pp ? fInfo.pp.primary : "white" }
-                                Text { anchors.centerIn: parent; visible: parent.inMonth; text: parent.d
-                                    color: parent.isToday ? (fInfo.pp ? fInfo.pp.inkPrimary : "black") : (fInfo.pp ? fInfo.pp.fg : "white")
-                                    font.family: Fonts.main; font.pixelSize: 12; font.weight: parent.isToday ? Font.Bold : Font.Normal }
+                    }
+                    // how much of the day has gone, as a wave
+                    readonly property real dayFrac: (now.getHours() * 60 + now.getMinutes()) / 1440
+                    Text { x: 22; y: 170; text: Tr.t("Day"); color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
+                    Text { x: 250 - width; y: 170; text: Math.round(today.dayFrac * 100) + "%"; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 12 }
+                    WavyLine { x: 22; y: 190; width: 228; height: 20; value: today.dayFrac; moving: fInfo.act
+                        color: fInfo.pp ? fInfo.pp.primary : "white"; track: fInfo.pp ? fInfo.pp.track : "#444" }
+
+                    // right: the month
+                    Item {
+                        id: cal
+                        x: 270; y: 0; width: 230; height: parent.height - 10
+                        property int off: 0
+                        Connections { target: isl; function onInfoOpenChanged() { if (isl.infoOpen) cal.off = 0 } }
+                        readonly property var first: new Date(today.now.getFullYear(), today.now.getMonth() + off, 1)
+                        readonly property int lead: (first.getDay() + 6) % 7          // Monday first
+                        readonly property int count: new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+                        Text { x: 4; y: 4; text: Tr.month(cal.first.getMonth()) + " " + cal.first.getFullYear()
+                            color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Row {
+                            anchors.right: parent.right; y: 0; spacing: 2
+                            Btn { width: 28; height: 28; icon: "chevron_left"; onHit: cal.off-- }
+                            Btn { width: 28; height: 28; icon: "chevron_right"; onHit: cal.off++ }
+                        }
+                        Grid {
+                            id: grid
+                            y: 34; columns: 7; columnSpacing: 0; rowSpacing: 0
+                            readonly property real cw: cal.width / 7
+                            Repeater {
+                                model: Tr.week(true)
+                                delegate: Text { width: grid.cw; height: 22; horizontalAlignment: Text.AlignHCenter; text: modelData
+                                    color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11; font.weight: Font.Medium }
+                            }
+                            Repeater {
+                                model: 42
+                                delegate: Item {
+                                    readonly property int d: index - cal.lead + 1
+                                    readonly property bool inMonth: d >= 1 && d <= cal.count
+                                    readonly property bool isToday: inMonth && cal.off === 0 && d === today.now.getDate()
+                                    width: grid.cw; height: 27
+                                    visible: index < 35 || cal.lead + cal.count > 35
+                                    Blob { anchors.centerIn: parent; width: 26; height: 26; visible: parent.isToday; kind: Look.shape
+                                        color: fInfo.pp ? fInfo.pp.primary : "white" }
+                                    Text { anchors.centerIn: parent; visible: parent.inMonth; text: parent.d
+                                        color: parent.isToday ? (fInfo.pp ? fInfo.pp.inkPrimary : "black") : (fInfo.pp ? fInfo.pp.fg : "white")
+                                        font.family: Fonts.main; font.pixelSize: 12; font.weight: parent.isToday ? Font.Bold : Font.Normal }
+                                }
                             }
                         }
                     }
                 }
+
+
+                // ---------- about: your system and DarkShadow's Shell (with updates) ----------
+                Item {
+                    id: ab
+                    x: 0; y: 62; width: parent.width; height: parent.height - 62
+                    opacity: isl.infoTab === "about" ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 220 } }
+                    transform: Translate { x: isl.infoTab === "about" ? 0 : 24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
+                    // the system: its logo in your shape, its name
+                    Item {
+                        id: osIc
+                        x: 28; y: 8; width: 96; height: 96
+                        Blob { anchors.fill: parent; kind: Look.shape; color: fInfo.pp ? fInfo.pp.primary : "white"
+                            SlowSpin { turn: 360; period: 36000; running: ab.visible } }
+                        Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2
+                            text: isl.bar && isl.bar.logos[isl.bar.logoKey] !== undefined ? String.fromCodePoint(isl.bar.logos[isl.bar.logoKey]) : String.fromCodePoint(0xF17C)
+                            font.family: Fonts.icons; font.pixelSize: 44; color: fInfo.pp ? fInfo.pp.inkPrimary : "black" }
+                    }
+                    Column {
+                        x: 142; y: 18; width: parent.width - 142 - 24; spacing: 3
+                        Text { text: Tr.t("Your system"); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: isl.osName; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 24; font.weight: Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: Tr.t("DarkShadowShell Reimagined") + (isl.up.installed ? "  V" + isl.up.installed : "")
+                            color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
+                    }
+                    // updates
+                    Rectangle {
+                        x: 24; y: 124; width: parent.width - 48; height: 104; radius: Look.sq ? 0 : (24)
+                        color: isl.up.update ? (fInfo.pp ? fInfo.pp.container : "#333") : (fInfo.pp ? fInfo.pp.card : "#222")
+                        Behavior on color { ColorAnimation { duration: 260 } }
+                        Item { id: upIc; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48
+                            Blob { id: upBlob; anchors.fill: parent; kind: isl.up.update ? Look.shape : "circle"; color: fInfo.pp ? (isl.up.update ? fInfo.pp.primary : fInfo.pp.cardHi) : "#444"
+                                RotationAnimator on rotation { from: 0; to: 360; duration: 2400; loops: Animation.Infinite; running: isl.checking && ab.visible
+                                    onRunningChanged: if (running) upBlobSettle.stop(); else Qt.callLater(upBlobSettle.go) }
+                                NumberAnimation { id: upBlobSettle; target: upBlob; property: "rotation"; to: 360; duration: 600; easing.type: Easing.OutCubic
+                                    function go() { const r = ((upBlob.rotation % 360) + 360) % 360; upBlob.rotation = r; from = r; restart() }
+                                    onFinished: upBlob.rotation = 0 } }
+                            MIcon { anchors.centerIn: parent; size: 22; filled: true; glyph: ""
+                                name: isl.checking ? "sync" : (isl.up.update ? "system_update_alt" : "check_circle")
+                                color: fInfo.pp ? (isl.up.update ? fInfo.pp.inkPrimary : fInfo.pp.fg) : "white" } }
+                        Column {
+                            anchors.left: upIc.right; anchors.leftMargin: 14; anchors.right: upBtn.left; anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter; spacing: 2
+                            Text { width: parent.width; elide: Text.ElideRight
+                                text: isl.checking && !isl.up.installed ? Tr.t("Looking for updates") : (isl.up.update ? Tr.t("Update V") + isl.up.latest + Tr.t(" is ready") : Tr.t("You are up to date"))
+                                color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkContainer : "white") : (fInfo.pp ? fInfo.pp.fg : "white")
+                                font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.DemiBold }
+                            Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
+                                text: isl.up.update && isl.up.news && isl.up.news.length > 0 ? isl.up.news[0] : (isl.checking ? Tr.t("Asking GitHub ...") : Tr.t("Checked ") + isl.ago(isl.up.checked))
+                                color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
+                            // a wave while it looks
+                            WavyLine { visible: isl.checking; width: parent.width; height: 14; value: 1; handle: false; moving: true; thick: 3
+                                color: fInfo.pp ? fInfo.pp.primary : "white"; track: "transparent" }
+                        }
+                        Rectangle {
+                            id: upBtn
+                            anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                            width: ubt.implicitWidth + 36; height: 42; radius: Look.sq ? 0 : (ubm.pressed ? 14 : 21)
+                            Behavior on radius { NumberAnimation { duration: 200 } }
+                            color: isl.up.update ? (fInfo.pp ? fInfo.pp.primary : "white") : (fInfo.pp ? fInfo.pp.cardHi : "#444")
+                            Text { id: ubt; anchors.centerIn: parent; text: isl.up.update ? Tr.t("Update now") : Tr.t("Check")
+                                color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkPrimary : "black") : (fInfo.pp ? fInfo.pp.fg : "white")
+                                font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            MouseArea { id: ubm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (isl.up.update) { isl.infoOpen = false; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "center"]) }
+                                    else isl.checkUpdates()
+                                } }
+                        }
+                    }
+                }
+
+                // ---------- system ----------
+                Item {
+                    id: sys
+                    x: 0; y: 62; width: parent.width; height: parent.height - 62
+                    opacity: isl.infoTab === "system" ? 1 : 0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 220 } }
+                    transform: Translate { x: isl.infoTab === "system" ? 0 : 24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 6
+                        spacing: 26
+                        Ring { label: "CPU"; value: isl.st.cpu ? isl.st.cpu.usage / 100 : 0; temp: isl.st.cpu ? isl.st.cpu.temp : null }
+                        Ring { label: "GPU"; value: isl.st.gpu && isl.st.gpu.usage !== null ? isl.st.gpu.usage / 100 : 0; temp: isl.st.gpu ? isl.st.gpu.temp : null
+                            none: !isl.st.gpu || isl.st.gpu.usage === null }
+                        Ring { label: "RAM"; value: isl.st.mem ? isl.st.mem.pct / 100 : 0
+                            sub: isl.st.mem ? isl.gb(isl.st.mem.used) + " / " + isl.gb(isl.st.mem.total) : "" }
+                    }
+                    // the disk, as a wave
+                    readonly property var disk: isl.disk0
+                    Text { x: 32; y: 166; text: Tr.t("Disk  ") + (sys.disk ? sys.disk.mount : "/"); color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
+                    Text { x: parent.width - 32 - width; y: 166; text: sys.disk ? isl.gb(sys.disk.used) + " / " + isl.gb(sys.disk.total) : ""
+                        color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 12 }
+                    WavyLine { x: 32; y: 186; width: parent.width - 64; height: 20; value: sys.disk ? sys.disk.pct / 100 : 0; moving: false
+                        color: fInfo.pp ? fInfo.pp.primary : "white"; track: fInfo.pp ? fInfo.pp.track : "#444" }
+                    Text { x: 32; y: 216; text: isl.st.uptime ? Tr.t("Up ") + isl.upText(isl.st.uptime) : ""; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
+                }
             }
 
-
-            // ---------- about: your system and DarkShadow's Shell (with updates) ----------
-            Item {
-                id: ab
-                x: 0; y: 62; width: parent.width; height: parent.height - 62
-                opacity: isl.infoTab === "about" ? 1 : 0
-                visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-                transform: Translate { x: isl.infoTab === "about" ? 0 : 24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
-                // the system: its logo in your shape, its name
+            // ---------- a notification ----------
+            Face {
+                name: "notif"; inCard: true; width: 440; height: 96
+                readonly property var n: isl.note
                 Item {
-                    id: osIc
-                    x: 28; y: 8; width: 96; height: 96
-                    Blob { anchors.fill: parent; kind: Look.shape; color: fInfo.pp ? fInfo.pp.primary : "white"
-                        SlowSpin { turn: 360; period: 36000; running: ab.visible } }
-                    Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: 2
-                        text: isl.bar && isl.bar.logos[isl.bar.logoKey] !== undefined ? String.fromCodePoint(isl.bar.logos[isl.bar.logoKey]) : String.fromCodePoint(0xF17C)
-                        font.family: Fonts.icons; font.pixelSize: 44; color: fInfo.pp ? fInfo.pp.inkPrimary : "black" }
+                    id: nIc
+                    x: 16; y: 16; width: 46; height: 46
+                    Blob { anchors.fill: parent; kind: Look.shape; color: isl.pal ? isl.pal.container : "#333"
+                        SlowSpin { turn: 360; period: 24000; running: isl.big && isl.cardMode === "notif" } }
+                    Image { id: nImg; anchors.centerIn: parent; width: 24; height: 24; sourceSize.width: 48; sourceSize.height: 48
+                        source: { const n = isl.note; if (!n) return ""
+                            if (n.appIcon && n.appIcon !== "") return n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Icons.get(n.appIcon, true)
+                            return Icons.get((n.appName || "dialog-information").toLowerCase(), true) }
+                        visible: status === Image.Ready }
+                    MIcon { anchors.centerIn: parent; size: 20; filled: true; name: "notifications"; glyph: ""; visible: nImg.status !== Image.Ready
+                        color: isl.pal ? isl.pal.inkContainer : "white" }
                 }
                 Column {
-                    x: 142; y: 18; width: parent.width - 142 - 24; spacing: 3
-                    Text { text: Tr.t("Your system"); color: fInfo.pp ? fInfo.pp.primary : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
-                    Text { width: parent.width; elide: Text.ElideRight; text: isl.osName; color: fInfo.pp ? fInfo.pp.fg : "white"; font.family: Fonts.main; font.pixelSize: 24; font.weight: Font.DemiBold }
-                    Text { width: parent.width; elide: Text.ElideRight; text: Tr.t("DarkShadowShell Reimagined") + (isl.up.installed ? "  V" + isl.up.installed : "")
-                        color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
+                    x: 74; y: 14; width: parent.width - 74 - 46; spacing: 2
+                    Text { text: isl.note ? (isl.note.appName || "Notification") : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: isl.note ? (isl.note.summary || "") : ""
+                        color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
+                    Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText
+                        text: isl.note ? String(isl.note.body || "").replace(/<[^>]*>/g, "") : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
                 }
-                // updates
+                // how long it stays, as a wave that runs out
+                WavyLine { x: 74; y: parent.height - 22; width: parent.width - 74 - 20; height: 14
+                    value: isl.noteLeft; handle: false; moving: true; thick: 3
+                    color: isl.pal ? isl.pal.primary : "white"; track: isl.pal ? isl.pal.track : "#444" }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: { isl.note = null; isl.bar.run("\"$HOME/.local/bin/rice-cc\" open") } }
                 Rectangle {
-                    x: 24; y: 124; width: parent.width - 48; height: 104; radius: Look.sq ? 0 : (24)
-                    color: isl.up.update ? (fInfo.pp ? fInfo.pp.container : "#333") : (fInfo.pp ? fInfo.pp.card : "#222")
-                    Behavior on color { ColorAnimation { duration: 260 } }
-                    Item { id: upIc; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48
-                        Blob { id: upBlob; anchors.fill: parent; kind: isl.up.update ? Look.shape : "circle"; color: fInfo.pp ? (isl.up.update ? fInfo.pp.primary : fInfo.pp.cardHi) : "#444"
-                            RotationAnimator on rotation { from: 0; to: 360; duration: 2400; loops: Animation.Infinite; running: isl.checking && ab.visible
-                                onRunningChanged: if (running) upBlobSettle.stop(); else Qt.callLater(upBlobSettle.go) }
-                            NumberAnimation { id: upBlobSettle; target: upBlob; property: "rotation"; to: 360; duration: 600; easing.type: Easing.OutCubic
-                                function go() { const r = ((upBlob.rotation % 360) + 360) % 360; upBlob.rotation = r; from = r; restart() }
-                                onFinished: upBlob.rotation = 0 } }
-                        MIcon { anchors.centerIn: parent; size: 22; filled: true; glyph: ""
-                            name: isl.checking ? "sync" : (isl.up.update ? "system_update_alt" : "check_circle")
-                            color: fInfo.pp ? (isl.up.update ? fInfo.pp.inkPrimary : fInfo.pp.fg) : "white" } }
-                    Column {
-                        anchors.left: upIc.right; anchors.leftMargin: 14; anchors.right: upBtn.left; anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                        Text { width: parent.width; elide: Text.ElideRight
-                            text: isl.checking && !isl.up.installed ? Tr.t("Looking for updates") : (isl.up.update ? Tr.t("Update V") + isl.up.latest + Tr.t(" is ready") : Tr.t("You are up to date"))
-                            color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkContainer : "white") : (fInfo.pp ? fInfo.pp.fg : "white")
-                            font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.WordWrap
-                            text: isl.up.update && isl.up.news && isl.up.news.length > 0 ? isl.up.news[0] : (isl.checking ? Tr.t("Asking GitHub ...") : Tr.t("Checked ") + isl.ago(isl.up.checked))
-                            color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
-                        // a wave while it looks
-                        WavyLine { visible: isl.checking; width: parent.width; height: 14; value: 1; handle: false; moving: true; thick: 3
-                            color: fInfo.pp ? fInfo.pp.primary : "white"; track: "transparent" }
-                    }
-                    Rectangle {
-                        id: upBtn
-                        anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                        width: ubt.implicitWidth + 36; height: 42; radius: Look.sq ? 0 : (ubm.pressed ? 14 : 21)
-                        Behavior on radius { NumberAnimation { duration: 200 } }
-                        color: isl.up.update ? (fInfo.pp ? fInfo.pp.primary : "white") : (fInfo.pp ? fInfo.pp.cardHi : "#444")
-                        Text { id: ubt; anchors.centerIn: parent; text: isl.up.update ? Tr.t("Update now") : Tr.t("Check")
-                            color: isl.up.update ? (fInfo.pp ? fInfo.pp.inkPrimary : "black") : (fInfo.pp ? fInfo.pp.fg : "white")
-                            font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
-                        MouseArea { id: ubm; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                if (isl.up.update) { isl.infoOpen = false; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "center"]) }
-                                else isl.checkUpdates()
-                            } }
-                    }
+                    anchors.right: parent.right; anchors.rightMargin: 10; y: 10; width: 28; height: 28; radius: Look.sq ? 0 : (14)
+                    color: xm.containsMouse ? (isl.pal ? isl.pal.cardHi : "#444") : "transparent"
+                    MIcon { anchors.centerIn: parent; size: 15; name: "close"; glyph: ""; color: isl.pal ? isl.pal.dim : "#aaa" }
+                    MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { if (isl.note && isl.nf) isl.nf.dismiss(isl.note); isl.note = null } }
                 }
             }
 
-            // ---------- system ----------
-            Item {
-                id: sys
-                x: 0; y: 62; width: parent.width; height: parent.height - 62
-                opacity: isl.infoTab === "system" ? 1 : 0
-                visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-                transform: Translate { x: isl.infoTab === "system" ? 0 : 24; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } } }
+            // ---------- the player ----------
+            Face {
+                name: "media"; inCard: true; width: 470; height: 184
+                ShapeImage {
+                    x: 16; y: 16; width: 78; height: 78
+                    kind: Look.shape; source: Player.art
+                    empty: isl.pal ? isl.pal.container : "#333"; fallbackColor: isl.pal ? isl.pal.inkContainer : "#ccc"
+                }
+                Column {
+                    x: 110; y: 18; width: parent.width - 110 - 70; spacing: 3
+                    Text { text: (Player.p && Player.p.identity ? Player.p.identity : Tr.t("Music")).toUpperCase(); color: isl.pal ? isl.pal.primary : "#aaa"
+                        font.family: Fonts.main; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
+                    Text { width: parent.width; elide: Text.ElideRight; text: Player.title; color: isl.pal ? isl.pal.fg : "white"
+                        font.family: Fonts.main; font.pixelSize: 17; font.weight: Font.DemiBold }
+                    Text { width: parent.width; elide: Text.ElideRight; text: Player.artist; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
+                }
+                // a wave that moves while it plays
+                Eq { x: parent.width - 58; y: 22; h: 22; bars: 5; go: isl.big && Player.playing && isl.cardMode === "media" }
+                Text { x: 16; y: 110; width: 38; text: Player.clock(Player.pos); color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 11 }
+                WavyLine {
+                    x: 56; y: 105; width: parent.width - 112; height: 22
+                    value: Player.frac; moving: Player.playing; seekable: true
+                    color: isl.pal ? isl.pal.primary : "white"; track: isl.pal ? isl.pal.track : "#444"
+                    onMoved: function(v) { Player.seekTo(v) }
+                }
+                Text { x: parent.width - 52; y: 110; width: 38; horizontalAlignment: Text.AlignRight
+                    text: Player.length > 0 ? "-" + Player.clock(Player.length - Player.pos) : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 11 }
                 Row {
-                    anchors.horizontalCenter: parent.horizontalCenter; y: 6
-                    spacing: 26
-                    Ring { label: "CPU"; value: isl.st.cpu ? isl.st.cpu.usage / 100 : 0; temp: isl.st.cpu ? isl.st.cpu.temp : null }
-                    Ring { label: "GPU"; value: isl.st.gpu && isl.st.gpu.usage !== null ? isl.st.gpu.usage / 100 : 0; temp: isl.st.gpu ? isl.st.gpu.temp : null
-                        none: !isl.st.gpu || isl.st.gpu.usage === null }
-                    Ring { label: "RAM"; value: isl.st.mem ? isl.st.mem.pct / 100 : 0
-                        sub: isl.st.mem ? isl.gb(isl.st.mem.used) + " / " + isl.gb(isl.st.mem.total) : "" }
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 134
+                    spacing: 22
+                    Btn { icon: "skip_previous"; onHit: Player.prev() }
+                    // play / pause: your shape while it plays, a circle while it waits; pressing squeezes it
+                    Item {
+                        width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
+                        Blob { anchors.fill: parent; kind: Player.playing ? Look.shape : "circle"; color: isl.pal ? isl.pal.primary : "white"
+                            scale: pm.pressed ? 0.86 : (pm.containsMouse ? 1.06 : 1)
+                            Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                            SlowSpin { turn: 360; period: 12000; running: Player.playing && isl.big && isl.cardMode === "media" } }
+                        MIcon { anchors.centerIn: parent; size: 20; filled: true; name: Player.playing ? "pause" : "play_arrow"; glyph: ""
+                            color: isl.pal ? isl.pal.inkPrimary : "black" }
+                        MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Player.toggle() }
+                    }
+                    Btn { icon: "skip_next"; onHit: Player.next() }
                 }
-                // the disk, as a wave
-                readonly property var disk: isl.disk0
-                Text { x: 32; y: 166; text: Tr.t("Disk  ") + (sys.disk ? sys.disk.mount : "/"); color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
-                Text { x: parent.width - 32 - width; y: 166; text: sys.disk ? isl.gb(sys.disk.used) + " / " + isl.gb(sys.disk.total) : ""
-                    color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 12 }
-                WavyLine { x: 32; y: 186; width: parent.width - 64; height: 20; value: sys.disk ? sys.disk.pct / 100 : 0; moving: false
-                    color: fInfo.pp ? fInfo.pp.primary : "white"; track: fInfo.pp ? fInfo.pp.track : "#444" }
-                Text { x: 32; y: 216; text: isl.st.uptime ? Tr.t("Up ") + isl.upText(isl.st.uptime) : ""; color: fInfo.pp ? fInfo.pp.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
+                MouseArea { x: parent.width - 40; y: parent.height - 40; width: 30; height: 30; cursorShape: Qt.PointingHandCursor
+                    visible: isl.pinned; onClicked: isl.pinned = false
+                    MIcon { anchors.centerIn: parent; size: 16; name: "keyboard_arrow_up"; glyph: ""; color: isl.pal ? isl.pal.dim : "#aaa"; rotation: isl.down ? 0 : 180 } }
             }
-        }
-
-        // ---------- a notification ----------
-        Face {
-            name: "notif"; inCard: true; width: 440; height: 96
-            readonly property var n: isl.note
-            Item {
-                id: nIc
-                x: 16; y: 16; width: 46; height: 46
-                Blob { anchors.fill: parent; kind: Look.shape; color: isl.pal ? isl.pal.container : "#333"
-                    SlowSpin { turn: 360; period: 24000; running: isl.big && isl.cardMode === "notif" } }
-                Image { id: nImg; anchors.centerIn: parent; width: 24; height: 24; sourceSize.width: 48; sourceSize.height: 48
-                    source: { const n = isl.note; if (!n) return ""
-                        if (n.appIcon && n.appIcon !== "") return n.appIcon.indexOf("/") === 0 ? "file://" + n.appIcon : Icons.get(n.appIcon, true)
-                        return Icons.get((n.appName || "dialog-information").toLowerCase(), true) }
-                    visible: status === Image.Ready }
-                MIcon { anchors.centerIn: parent; size: 20; filled: true; name: "notifications"; glyph: ""; visible: nImg.status !== Image.Ready
-                    color: isl.pal ? isl.pal.inkContainer : "white" }
-            }
-            Column {
-                x: 74; y: 14; width: parent.width - 74 - 46; spacing: 2
-                Text { text: isl.note ? (isl.note.appName || "Notification") : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 11 }
-                Text { width: parent.width; elide: Text.ElideRight; text: isl.note ? (isl.note.summary || "") : ""
-                    color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Text { width: parent.width; elide: Text.ElideRight; maximumLineCount: 1; textFormat: Text.PlainText
-                    text: isl.note ? String(isl.note.body || "").replace(/<[^>]*>/g, "") : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12 }
-            }
-            // how long it stays, as a wave that runs out
-            WavyLine { x: 74; y: parent.height - 22; width: parent.width - 74 - 20; height: 14
-                value: isl.noteLeft; handle: false; moving: true; thick: 3
-                color: isl.pal ? isl.pal.primary : "white"; track: isl.pal ? isl.pal.track : "#444" }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: { isl.note = null; isl.bar.run("\"$HOME/.local/bin/rice-cc\" open") } }
-            Rectangle {
-                anchors.right: parent.right; anchors.rightMargin: 10; y: 10; width: 28; height: 28; radius: Look.sq ? 0 : (14)
-                color: xm.containsMouse ? (isl.pal ? isl.pal.cardHi : "#444") : "transparent"
-                MIcon { anchors.centerIn: parent; size: 15; name: "close"; glyph: ""; color: isl.pal ? isl.pal.dim : "#aaa" }
-                MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                    onClicked: { if (isl.note && isl.nf) isl.nf.dismiss(isl.note); isl.note = null } }
-            }
-        }
-
-        // ---------- the player ----------
-        Face {
-            name: "media"; inCard: true; width: 470; height: 184
-            ShapeImage {
-                x: 16; y: 16; width: 78; height: 78
-                kind: Look.shape; source: Player.art
-                empty: isl.pal ? isl.pal.container : "#333"; fallbackColor: isl.pal ? isl.pal.inkContainer : "#ccc"
-            }
-            Column {
-                x: 110; y: 18; width: parent.width - 110 - 70; spacing: 3
-                Text { text: (Player.p && Player.p.identity ? Player.p.identity : Tr.t("Music")).toUpperCase(); color: isl.pal ? isl.pal.primary : "#aaa"
-                    font.family: Fonts.main; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1.2 }
-                Text { width: parent.width; elide: Text.ElideRight; text: Player.title; color: isl.pal ? isl.pal.fg : "white"
-                    font.family: Fonts.main; font.pixelSize: 17; font.weight: Font.DemiBold }
-                Text { width: parent.width; elide: Text.ElideRight; text: Player.artist; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 13 }
-            }
-            // a wave that moves while it plays
-            Eq { x: parent.width - 58; y: 22; h: 22; bars: 5; go: isl.big && Player.playing && isl.cardMode === "media" }
-            Text { x: 16; y: 110; width: 38; text: Player.clock(Player.pos); color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 11 }
-            WavyLine {
-                x: 56; y: 105; width: parent.width - 112; height: 22
-                value: Player.frac; moving: Player.playing; seekable: true
-                color: isl.pal ? isl.pal.primary : "white"; track: isl.pal ? isl.pal.track : "#444"
-                onMoved: function(v) { Player.seekTo(v) }
-            }
-            Text { x: parent.width - 52; y: 110; width: 38; horizontalAlignment: Text.AlignRight
-                text: Player.length > 0 ? "-" + Player.clock(Player.length - Player.pos) : ""; color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.numbers; font.pixelSize: 11 }
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter; y: 134
-                spacing: 22
-                Btn { icon: "skip_previous"; onHit: Player.prev() }
-                // play / pause: your shape while it plays, a circle while it waits; pressing squeezes it
-                Item {
-                    width: 40; height: 40; anchors.verticalCenter: parent.verticalCenter
-                    Blob { anchors.fill: parent; kind: Player.playing ? Look.shape : "circle"; color: isl.pal ? isl.pal.primary : "white"
-                        scale: pm.pressed ? 0.86 : (pm.containsMouse ? 1.06 : 1)
-                        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
-                        SlowSpin { turn: 360; period: 12000; running: Player.playing && isl.big && isl.cardMode === "media" } }
-                    MIcon { anchors.centerIn: parent; size: 20; filled: true; name: Player.playing ? "pause" : "play_arrow"; glyph: ""
-                        color: isl.pal ? isl.pal.inkPrimary : "black" }
-                    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Player.toggle() }
-                }
-                Btn { icon: "skip_next"; onHit: Player.next() }
-            }
-            MouseArea { x: parent.width - 40; y: parent.height - 40; width: 30; height: 30; cursorShape: Qt.PointingHandCursor
-                visible: isl.pinned; onClicked: isl.pinned = false
-                MIcon { anchors.centerIn: parent; size: 16; name: "keyboard_arrow_up"; glyph: ""; color: isl.pal ? isl.pal.dim : "#aaa"; rotation: isl.down ? 0 : 180 } }
         }
     }
 

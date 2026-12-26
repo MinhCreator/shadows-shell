@@ -489,7 +489,7 @@ def body(st):
         head += "  ·  %d new change%s" % (st["changes"], "" if st["changes"] == 1 else "s")
     lines = [head]
     for n in (st.get("news") or [])[:3]:
-        lines.append("•  " + n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
+        lines.append("•  " + re.sub(r"\*\*|`", "", n).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"))
     return "\n".join(lines)
 
 

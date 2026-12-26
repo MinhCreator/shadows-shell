@@ -1287,6 +1287,46 @@ def cmd_kbd_remember():
     print("Keyboard layout kept: " + k["layouts"])
 
 
+def cmd_eco(v):
+    """on battery (rice-performance live, called by the shell): fewer blur passes and the Feather style, only in the running
+    Hyprland. Nothing is saved: off, a reload or a new login brings your own settings back"""
+    if NIRI or v not in ("on", "off"):
+        return
+    mark = HOME + "/.cache/rice/eco.json"
+    a = load()["anim"]
+    try:
+        own = "ds-stream" in open(MAIN).read()
+    except OSError:
+        own = False
+    # your own animations in hyprland.lua, with no style chosen in Settings: they are left alone
+    mine = a.get("enabled", True) is not False and (bool(a.get("style")) or old_lines() or own)
+    pct = int(a.get("speed") or 100)
+    if v == "on":
+        p = getopt("decoration.blur.passes", "int")
+        if not os.path.exists(mark):
+            os.makedirs(os.path.dirname(mark), exist_ok=True)
+            json.dump({"passes": p if p and p > 2 else 0}, open(mark, "w"))
+        if p and p > 2:
+            ev("hl.config(%s)" % nest("decoration.blur.passes", 2))
+        if mine:
+            for ln in anim_lines(pct, "feather"):
+                ev(ln)
+        return
+    if not os.path.exists(mark):
+        return
+    try:
+        was = int(json.load(open(mark)).get("passes") or 0)
+    except (OSError, ValueError, TypeError):
+        was = 0
+    # (changed by you in the meantime: that stays)
+    if was > 2 and getopt("decoration.blur.passes", "int") == 2:
+        ev("hl.config(%s)" % nest("decoration.blur.passes", was))
+    if mine:
+        for ln in anim_lines(pct, a.get("style")):
+            ev(ln)
+    os.remove(mark)
+
+
 def cmd_regen():
     """Writes rice-settings.lua again from hypr.json (after an update put the shipped one in its place)"""
     if os.path.exists(ST) or old_lines():
@@ -1328,7 +1368,7 @@ def main(a):
         "state": (0, cmd_state), "set": (2, cmd_set), "gaps-once": (0, cmd_gaps_once), "border-mode": (1, cmd_border_mode),
         "border-color": (2, cmd_border_color), "anim-enabled": (1, cmd_anim_enabled),
         "anim-speed": (1, cmd_anim_speed), "monitor-save-all": (0, cmd_monitor_save_all), "anim-style": (1, cmd_anim_style), "binds": (0, cmd_binds), "bind-add": (2, cmd_bind_add), "bind-off": (1, cmd_bind_off), "bind-on": (1, cmd_bind_on),
-        "kbd-remember": (0, cmd_kbd_remember), "regen": (0, cmd_regen),
+        "kbd-remember": (0, cmd_kbd_remember), "regen": (0, cmd_regen), "eco": (1, cmd_eco),
         "bind-del": (1, cmd_bind_del), "keycheck": (0, cmd_keycheck), "keycheck-fix": (0, lambda: cmd_keycheck("fix")), "autostart": (0, cmd_autostart), "autostart-add": (1, cmd_autostart_add),
         "autostart-del": (1, cmd_autostart_del), "autostart-toggle": (1, cmd_autostart_toggle),
         "monitors": (0, cmd_monitors), "monitor-apply": (4, cmd_monitor_apply),

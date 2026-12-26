@@ -297,6 +297,8 @@ if l.get("depth") is False:
     print("cut=")
 for k in ("d_look", "d_stack", "d_size", "d_tall", "d_x", "d_y", "d_color", "d_dim"):
     v = l.get(k)
+    if k == "d_look" and v == "glass":     # the login screen draws it as the Bubble digits
+        v = "bubble"
     if isinstance(v, bool):
         print("%s=%s" % (k, "true" if v else "false"))
     elif isinstance(v, (int, float)) or (isinstance(v, str) and re.fullmatch(r"[a-z]{1,12}", v)):

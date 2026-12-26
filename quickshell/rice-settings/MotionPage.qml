@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import QtQuick
 
 // Settings > Motion: how windows, workspaces and the shell's own cards move, and how Settings itself moves.
@@ -20,6 +21,9 @@ Item {
         { k: "jelly", n: "Jelly", d: "Soft: windows swell up and swing once", sym: "bubble_chart", pose: 58 },
         { k: "feather", n: "Feather", d: "Hardly anything moves: the lightest, good for the battery", sym: "air", pose: 60 }
     ]
+    property bool eco: false
+    Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-performance", "state"]
+        stdout: StdioCollector { onStreamFinished: { try { page.eco = JSON.parse(text).eco === true } catch (e) { } } } }
     property string wall: ""
     Process { running: true; command: ["bash", "-c", "\"$HOME/.local/bin/rice-walls\" state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text), w = j.still || j.current || ""; page.wall = /\.(png|jpe?g|webp)$/i.test(w) ? "file://" + w : "" } catch (e) { } } } }
@@ -70,6 +74,7 @@ Item {
                     Icon { anchors.verticalCenter: parent.verticalCenter; name: stage.st.sym; glyph: ""; size: 26; color: M3.primary; filled: true }
                     T { kind: "title"; text: I18n.t(stage.st.n); font.pixelSize: 30; font.weight: Font.Medium; color: M3.inkPrimaryC } }
                 T { kind: "reading"; text: I18n.t(stage.st.d); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.alpha(M3.inkPrimaryC, 0.9) }
+                T { kind: "reading"; visible: page.eco && UPower.onBattery && page.style !== "feather"; text: I18n.t("You are on battery: until you plug in, everything moves like Feather (System > Care > Lighter on battery)."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.75) }
                 T { kind: "reading"; visible: page.niri; text: I18n.t("On niri a style is how quick and how springy things move; the ways in are Hyprland's."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.75) }
                 Item { width: 1; height: 4 }
                 // what it is playing right now; a click goes there

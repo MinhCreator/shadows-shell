@@ -25,6 +25,7 @@ Item {
     property real fy: -1
     // the old styles map to the new ones
     readonly property string sty: ({ digital: "stacked", line: "expressive", cookie: "shape", pixel: "expressive" })[clockStyle] || clockStyle
+    readonly property bool lifts: sty === "expressive" || sty === "stacked"
     readonly property bool drawn: ["pen", "bubble", "glass", "fine", "rail", "beads"].indexOf(sty) >= 0
     // never moved: a place where the person covers only a little of it (Depth.qml)
     readonly property var spot: wantCut ? Depth.place(natW / Math.max(1, bw), natH / Math.max(1, bh), dgt.boxes, bw, bh) : null
@@ -32,6 +33,21 @@ Item {
     readonly property bool masked: wantCut && cutImg.status === Image.Ready
     property bool stack: false
     property real tall: 2
+    // V9.1.5: the clocks made of letters are pulled too (Edit mode): 1 .. 3 times as high, as wide as before
+    property real lift: 1
+    // a font with a width axis (Google Sans Flex) gets real tall letters: bigger and narrower. How much narrower: measured
+    readonly property var narrow: {
+        const l = Math.max(1, lift), W = [100, 75, 50, 25], A = [w100.advanceWidth, w75.advanceWidth, w50.advanceWidth, w25.advanceWidth]
+        if (l <= 1.001 || !(A[3] < A[0] * 0.95)) return { px: 1, w: 100 }
+        for (let i = 1; i < 4; i++) { const a = A[0] / A[i - 1], b = A[0] / A[i]; if (l <= b) return { px: l, w: W[i - 1] + (W[i] - W[i - 1]) * (l - a) / Math.max(0.001, b - a) } }
+        return { px: A[0] / A[3], w: 25 }
+    }
+    readonly property real pull: Math.max(1, lift) / narrow.px            // what the font can not do is stretched
+    component Probe: TextMetrics { property real wd: 100; text: "0258"; font.family: ck.fam; font.pixelSize: 100; font.weight: Font.Black; font.variableAxes: ({ "wdth": wd }) }
+    Probe { id: w100 }
+    Probe { id: w75; wd: 75 }
+    Probe { id: w50; wd: 50 }
+    Probe { id: w25; wd: 25 }
     property string tint: "accent"
     property bool behind: true                // the person in front of it
     property real ox: 0                       // where it is on the screen, and how big (WidgetWindow)
@@ -39,7 +55,7 @@ Item {
     property real osc: 1
     property real gone: 0                     // on its way in: 1 .. 0 (WidgetWindow)
     readonly property int natW: drawn ? Math.ceil(dgt.implicitWidth) : sty === "shape" || sty === "analog" ? 290 : (sty === "stacked" ? 250 : 470)
-    readonly property int natH: drawn ? Math.ceil(dgt.implicitHeight) + 44 : sty === "shape" || sty === "analog" ? 290 : (sty === "stacked" ? 360 : 220)
+    readonly property int natH: drawn ? Math.ceil(dgt.implicitHeight) + 44 : sty === "shape" || sty === "analog" ? 290 : (sty === "stacked" ? Math.round(360 + (lift - 1) * 288) : sty === "expressive" ? Math.round(220 + (lift - 1) * 157) : 220)
     readonly property var fonts: ({ bebas: "Bebas Neue", orbitron: "Orbitron", outfit: "Outfit", grotesk: "Space Grotesk",
                                     unbounded: "Unbounded", shoulders: "Big Shoulders Display" })
     readonly property string fam: fonts[fontKey] !== undefined ? fonts[fontKey] : Fonts.family("number")
@@ -76,14 +92,15 @@ Item {
         property string shown: ch
         property string prev: ""
         property real roll: 1
-        width: cur.implicitWidth; height: cur.implicitHeight * 0.8
+        width: cur.implicitWidth; height: cur.implicitHeight * 0.8 * (ck.lifts ? ck.pull : 1)
         clip: true
         onChChanged: { prev = shown; shown = ch; roll = 0; ra.restart() }
         NumberAnimation { id: ra; target: dg; property: "roll"; from: 0; to: 1; duration: 620; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
         Text { y: (dg.height - implicitHeight) / 2 - dg.roll * dg.height; opacity: 1 - dg.roll; text: dg.prev
-            font: cur.font; color: dg.color; visible: dg.roll < 1 }
+            font: cur.font; color: dg.color; visible: dg.roll < 1; transform: Scale { origin.y: cur.implicitHeight / 2; yScale: ck.lifts ? ck.pull : 1 } }
         Text { id: cur; y: (dg.height - implicitHeight) / 2 + (1 - dg.roll) * dg.height; text: dg.shown
-            font.family: ck.fam; font.pixelSize: dg.px; font.weight: Font.Black; color: dg.color }
+            font.family: ck.fam; font.pixelSize: dg.px * (ck.lifts ? ck.narrow.px : 1); font.weight: Font.Black; color: dg.color
+            font.variableAxes: ck.lifts && ck.narrow.w < 100 ? ({ "wdth": ck.narrow.w }) : ({}); transform: Scale { origin.y: cur.implicitHeight / 2; yScale: ck.lifts ? ck.pull : 1 } }
     }
     component Copy: Digits { visible: false; layer.enabled: true; layer.textureSize: ck.tex(width, height); text: dgt.text; look: dgt.look; stack: dgt.stack; tall: dgt.tall; size: dgt.size }
     component Pair: Row {
@@ -143,7 +160,7 @@ Item {
     Column {
         visible: ck.sty === "expressive"
         anchors.centerIn: parent
-        spacing: -8
+        spacing: -8 * ck.lift
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 22
@@ -158,10 +175,10 @@ Item {
     Column {
         visible: ck.sty === "stacked"
         anchors.centerIn: parent
-        spacing: -26
+        spacing: -26 * ck.lift             // (the letters bring more air with them the taller they are)
         Pair { anchors.horizontalCenter: parent.horizontalCenter; txt: ck.hh; px: 168; color: ck.tone }
         Pair { anchors.horizontalCenter: parent.horizontalCenter; txt: ck.mm; px: 168; color: ck.ink }
-        Item { width: 1; height: 46 }
+        Item { width: 1; height: 46 + 52 * (ck.lift - 1) }
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: sd.implicitWidth + 30; height: 36; radius: Look.sq ? 0 : (18)

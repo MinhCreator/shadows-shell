@@ -100,7 +100,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Math.round(14 * d.k)
                 opacity: lg.part(0, 0.7)
-                Digits { anchors.verticalCenter: parent.verticalCenter; text: d.lv ? d.lv.hh + d.lv.mm : "1022"; look: d.lv ? d.lv.v("d_look", "line") : "line"; size: Math.round(40 * d.k); tall: 1.8; points: 30
+                Digits { anchors.verticalCenter: parent.verticalCenter; text: d.lv ? d.lv.hh + d.lv.mm : "1022"; look: d.lv ? (d.lv.v("d_look", "line") === "glass" ? "bubble" : d.lv.v("d_look", "line")) : "line"; size: Math.round(40 * d.k); tall: 1.8; points: 30
                     colA: d.pal ? d.pal.primary : "white"; colB: "white" }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(5 * d.k); height: width; radius: width / 2; color: d.pal ? d.pal.dim : "gray" }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: d.lv ? d.lv.dateText : ""; color: "white"; font.family: Fonts.main; font.pixelSize: Math.round(19 * d.k); font.weight: Font.Medium }

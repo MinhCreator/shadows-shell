@@ -36,6 +36,7 @@ jobs:
       - name: Motion styles
         run: |
           python3 tests/motion.py
+          bash tests/battery.sh
       - name: Widgets and workspaces
         run: |
           python3 tests/busy.py

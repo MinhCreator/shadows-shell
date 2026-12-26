@@ -42,6 +42,7 @@ Item {
     readonly property alias sideItem: side
     readonly property alias userItem: pill
     clip: true
+    component Copy: Digits { layer.enabled: true; text: digits.text; look: digits.look; stack: digits.stack; size: digits.size; tall: digits.tall; draw: digits.draw }
 
     // ---------- the wallpaper ----------
     Rectangle { anchors.fill: parent; color: f.pal ? Qt.darker(f.pal.container, 1.7) : "#0b0c0e" }
@@ -85,13 +86,30 @@ Item {
         Digits {
             id: digits
             text: f.hh + f.mm
-            look: f.v("d_look", "line"); stack: f.v("d_stack", false) === true
+            readonly property bool glass: f.v("d_look", "line") === "glass"
+            visible: !glass
+            look: glass ? "bubble" : f.v("d_look", "line"); stack: f.v("d_stack", false) === true
             size: Math.round(base.size * f.spot.f); tall: f.v("d_tall", 2)
             colA: f.v("d_color", "accent") === "white" ? "#ffffff" : (f.pal ? f.pal.primary : "#ffffff")
             colB: f.v("d_color", "accent") === "full" ? (f.pal ? f.pal.primary : "#ffffff") : "#ffffff"
             draw: Math.min(f.part(0.18, 0.95), 1 - f.gone)
             layer.enabled: true
             layer.effect: MultiEffect { autoPaddingEnabled: true; shadowEnabled: true; shadowColor: "#000000"; shadowOpacity: 0.32; shadowBlur: 1; blurMax: 40; shadowVerticalOffset: 5 * f.k; shadowHorizontalOffset: 0 }
+        }
+        // V9.1.5: the Glass digits: the soft copy of the wallpaper cut out in their shape, a breath of your color, a light rim
+        Loader {
+            active: digits.glass; anchors.fill: parent
+            sourceComponent: Item {
+                id: gl
+                readonly property real s: frostSoft.width / Math.max(1, f.width)
+                ShaderEffectSource { id: under; anchors.fill: parent; visible: false; sourceItem: frostSoft; sourceRect: Qt.rect(clockBox.x * gl.s, clockBox.y * gl.s, Math.max(1, gl.width * gl.s), Math.max(1, gl.height * gl.s)) }
+                // (outside the picture, not invisible: lines that are being drawn do not reach the layer of an invisible item)
+                Copy { id: gA; x: -4 * f.width; colA: "white"; colB: "white" }
+                Copy { id: gB; x: -4 * f.width; inset: Math.max(1.4, 2.2 * f.k) }
+                MultiEffect { visible: frostImg.status === Image.Ready; anchors.fill: parent; source: under; brightness: 0.1; saturation: 0.2; maskEnabled: true; maskSource: gA; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                Digits { text: digits.text; look: digits.look; stack: digits.stack; size: digits.size; tall: digits.tall; draw: digits.draw; colA: digits.colA; colB: digits.colB; opacity: 0.26; layer.enabled: true }
+                MultiEffect { anchors.fill: parent; source: gA; maskEnabled: true; maskSource: gB; maskInverted: true; maskThresholdMin: 0.5; maskSpreadAtMin: 1; opacity: 0.8 }
+            }
         }
     }
     // the person in front of it. It comes from a little closer than the wallpaper, and steps out first

@@ -194,10 +194,53 @@ PanelWindow {
     color: "transparent"
     anchors { top: !atBottom; bottom: atBottom; left: true; right: true }
     // room below for the recording island; windows only keep away from the bar itself
-    // V9.1.3: the window keeps one size, with room for a card under the bar. In 9.1.2 it grew when a card opened, and Hyprland
-    // squeezed the whole bar for a moment each time (it draws the old picture in the new size until the next one comes)
+    // V9.1.5: the bar's window is as tall as the bar, with a little room for the corners of the Flow bar and the recording island.
+    // The cards (BarPop, TrayMenu, the island's card) are in a window of their own, which is only there while one of them is
+    // open: a bar that moves (the visualizer, a title that runs) no longer has the room of its cards drawn and blurred with it.
+    // Neither of the two ever changes its size while you see it: Hyprland squeezes such a window for a moment (V9.1.2)
     readonly property real fullH: barH + gap * 2 + 460
-    implicitHeight: fullH
+    implicitHeight: barH + gap * 2 + 64
+    readonly property Item cardRoot: holder
+    PanelWindow {
+        id: cw
+        screen: bar.screen
+        visible: bar.visible && (bar.sticky || barPop.visible || trayMenu.visible || isl.cardShown)
+        color: "transparent"
+        anchors { top: !bar.atBottom; bottom: bar.atBottom; left: true; right: true }
+        implicitHeight: bar.fullH
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "rice-bar"
+        WlrLayershell.keyboardFocus: bar.sticky ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        mask: Region { item: cwPop; Region { item: cwMenu } Region { item: cwIsl } }
+        // stands where the bar does, so everything in it is placed as if it lay in the bar
+        Item {
+            id: holder
+            x: bar.gap; y: bar.atBottom ? cw.height - bar.barH - bar.gap : bar.gap
+            width: parent.width - 2 * bar.gap; height: bar.barH
+            opacity: body.opacity
+        }
+        Item { id: cwPop; x: holder.x + barPop.x; y: holder.y + barPop.y; width: barPop.visible ? barPop.width : 0; height: barPop.height }
+        Item { id: cwMenu; x: holder.x + trayMenu.x; y: holder.y + trayMenu.y; width: trayMenu.visible ? trayMenu.width : 0; height: trayMenu.height }
+        Item { id: cwIsl; x: holder.x + isl.x + isl.cardItem.x; y: holder.y + isl.y + isl.cardItem.y; width: isl.cardShown && bar.shownBar ? isl.cardItem.width : 0; height: isl.cardItem.height }
+        Item { id: keyCatch; focus: true; Keys.onEscapePressed: bar.closeCards() }
+        // (a bar that hides stays while you are on its card)
+        HoverHandler { enabled: bar.hideOn; onHoveredChanged: bar.near(hovered) }
+        // niri: the blur, only once a card is all there, so the shape does not change on every frame
+        NiriBlur {
+            win: cw
+            on: cw.visible && bar.shownBar && bar.swap < 0.05
+            readonly property var parts: {
+                const l = [], r = []
+                if (isl.cardItem.opacity > 0.98) { l.push(cwIsl); r.push(28) }
+                if (trayMenu.visible) { l.push(cwMenu); r.push(24) }
+                if (barPop.t > 0.98) { l.push(cwPop); r.push(24) }
+                return { items: l, radii: r }
+            }
+            items: parts.items; radii: parts.radii
+        }
+    }
+    function near(yes) { if (yes) { leaveT.stop(); peek = true } else leaveT.restart() }
     // V6.80: with the frame the bar takes the whole edge, ignoring the room the frame keeps at the sides (its
     // strips were placed first, so the bar was 8 px short at both ends and the wallpaper showed in its corners);
     // the frame keeps the bar's room for it instead (ScreenFrame.qml).
@@ -208,7 +251,7 @@ PanelWindow {
     exclusionMode: ignoreZone ? ExclusionMode.Ignore : ExclusionMode.Normal
     exclusiveZone: ignoreZone ? -1 : barH + gap * 2
     // only the bar (and the recording island) take the pointer; auto-hide: only a thin strip at the edge
-    mask: Region { item: !bar.on ? hitNone : (bar.shownBar ? hitBar : hitStrip); Region { item: hitRec } Region { item: hitIsl } Region { item: hitMenu } Region { item: hitPop } }
+    mask: Region { item: !bar.on ? hitNone : (bar.shownBar ? hitBar : hitStrip); Region { item: hitRec } }
     Item { id: hitMenu; x: bar.gap + trayMenu.x; y: body.y + trayMenu.y; width: trayMenu.visible ? trayMenu.width : 0; height: trayMenu.height }
     Item { id: hitPop; x: bar.gap + barPop.x; y: body.y + barPop.y; width: barPop.visible ? barPop.width : 0; height: barPop.height }
     // niri blurs this much of an open card
@@ -216,8 +259,7 @@ PanelWindow {
     readonly property bool sticky: isl.sticky || trayMenu.open || barPop.open
     function closeCards() { isl.closeCards(); trayMenu.close(); barPop.close() }
     onStickyChanged: if (sticky) keyCatch.forceActiveFocus()
-    Item { id: keyCatch; focus: true; Keys.onEscapePressed: bar.closeCards() }
-    WlrLayershell.keyboardFocus: sticky ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // the island when it has grown out of the bar
     Item { id: hitIsl; x: bar.gap + isl.x + isl.ux; y: body.y + isl.y + isl.uy; width: isl.visible && bar.shownBar ? isl.uw : 0; height: isl.uh }
     Item { id: hitBar; width: parent.width; height: bar.barH + bar.gap * 2; y: bar.atBottom ? parent.height - height : 0 }
@@ -225,11 +267,9 @@ PanelWindow {
     Item { id: hitAll; anchors.fill: parent }
     Item { id: hitNone; width: 0; height: 0 }
     Item { id: hitStrip; width: parent.width; height: 3; y: bar.atBottom ? parent.height - 3 : 0 }
-    // niri: blur behind the bar's backgrounds, the island, its card and the tray menu (Hyprland: a layer rule).
-    // These follow the island and its card in window coordinates, so the blur moves with them.
+    // niri: blur behind the bar's backgrounds and the island (Hyprland: a layer rule). It follows the island in window
+    // coordinates, so the blur moves with it.
     Item { id: blurIsl; x: bar.gap + isl.x; y: body.y + isl.y; width: isl.ghost || !isl.visible ? 0 : isl.width; height: isl.height }
-    Item { id: blurCard; x: bar.gap + isl.x + isl.cardItem.x; y: body.y + isl.y + isl.cardItem.y
-        width: isl.cardShown ? isl.cardItem.width : 0; height: isl.cardItem.height }
     NiriBlur {
         win: bar
         on: (bar.on || bar.ghostOnly) && bar.shownBar && bar.swap < 0.05
@@ -245,12 +285,9 @@ PanelWindow {
             else if (body.soft) {
                 for (const z of [zl, zc, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) }
             }
-            // fixed radii, and the card only once it is fully open: the list stays the same while things move,
+            // fixed radii: the list stays the same while things move,
             // so niri is not sent a new blur shape on every frame of an animation
             if (!isl.ghost && isl.visible) { l.push(blurIsl); r.push(pill) }
-            if (isl.cardItem.opacity > 0.98) { l.push(blurCard); r.push(28) }
-            if (trayMenu.visible) { l.push(hitMenu); r.push(24) }
-            if (barPop.t > 0.98) { l.push(hitPop); r.push(24) }
             return { items: l, radii: r }
         }
         items: parts.items
@@ -258,7 +295,7 @@ PanelWindow {
     }
     HoverHandler {
         enabled: bar.hideOn
-        onHoveredChanged: { if (hovered) { leaveT.stop(); bar.peek = true } else leaveT.restart() }
+        onHoveredChanged: bar.near(hovered)
     }
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "rice-bar"
@@ -996,6 +1033,7 @@ PanelWindow {
         // the cards of the Weather, System and Date modules
         BarPop {
             id: barPop
+            parent: bar.cardRoot
             pal: cp; keys: keyCatch
             down: !bar.atBottom
             areaW: body.width
@@ -1012,6 +1050,7 @@ PanelWindow {
         }
         TrayMenu {
             id: trayMenu
+            parent: bar.cardRoot
             pal: gp
             down: !bar.atBottom
             areaW: body.width

@@ -22,7 +22,7 @@ Item {
     property real thick: 22              // the room across the bar the bars may use
     property var levels: []
     // V5.01: not in Lite mode (it was off with "no blur & transparency" too, so Minimal mode with solid windows lost it)
-    readonly property bool listening: active && Mpris.players.values.some(function(p) { return p.isPlaying })
+    readonly property bool listening: active && !Look.eco && Mpris.players.values.some(function(p) { return p.isPlaying })
     implicitWidth: vertical ? thick : (sty === "liquid" ? liquidW : sty === "dots" ? count * 10 - 1 : count * 4 + (count - 1) * 2)
     implicitHeight: vertical ? (sty === "dots" ? count * 10 - 1 : count * 4 + (count - 1) * 2) : thick
 

@@ -4,6 +4,8 @@
 # rice-settings PAGE     open it on a page (a number: 0 Home, 2 DarkShadow bar, 7 Launcher, 8 Theme, 10 Notifications ...)
 # Closed, Settings waits hidden ("lazy": it quits after a minute) (~/.cache/rice/settings-parked), so opening it again is instant:
 # it is woken through ~/.cache/rice/settings-show ("TIME PAGE", "TIME -" or "TIME hide").
+# V9.1.5: what a page used goes back to the system soon after you leave it (rice-desktop has the same line)
+export MALLOC_CONF="${MALLOC_CONF:-dirty_decay_ms:1500,muzzy_decay_ms:0}"
 C="$HOME/.cache/rice"
 P="$C/settings-parked"
 mkdir -p "$C"

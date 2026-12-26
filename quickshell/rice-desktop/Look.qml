@@ -34,7 +34,10 @@ Singleton {
     Timer { id: calmT; onTriggered: look.calm = false }
     // V9.1.4: the motion style (Settings > Motion) is the shell's too: how much its cards give when they land, how wide they
     // are when they start (0: as narrow as they get, 1: all of their width) and how long they take
-    property string motion: "stream"
+    property string chosen: "stream"
+    // V9.1.5: on battery (shell.qml; Settings > System > Care > Lighter on battery): the lightest style, no visualizer
+    property bool eco: false
+    readonly property string motion: eco ? "feather" : chosen
     property real motionPct: 100
     readonly property var feel: ({ stream: [1, 0, 1], drop: [1.5, 0, 1.05], bloom: [0.5, 0.85, 1.05], comet: [0.2, 0.3, 0.72], jelly: [1.9, 0, 1.12], feather: [0, 0.9, 0.55] })[motion] || [1, 0, 1]
     readonly property real give: feel[0]
@@ -44,7 +47,7 @@ Singleton {
     function moveLike(t) {
         try {
             const a = JSON.parse(t).anim || {}, old = { calm: "stream", emphasized: "stream", fluid: "stream", expressive: "jelly", pop: "jelly", bouncy: "jelly", lively: "jelly", glide: "comet", snappy: "comet", minimal: "feather" }
-            motion = old[a.style] || a.style || "stream"
+            chosen = old[a.style] || a.style || "stream"
             motionPct = a.enabled === false ? 5000 : Math.max(50, Math.min(200, Number(a.speed) || 100))       // off: everything is there at once
         } catch (e) { }
     }

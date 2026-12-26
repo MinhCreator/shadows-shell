@@ -87,6 +87,9 @@ case "$1" in
   # V4.94: the shell runs under this: after a crash it starts again by itself (at most 4 times in 2 minutes; a stop
   # or a restart ends it normally, so nothing comes back then). What it says goes to ~/.cache/rice/desktop.log
   keep)
+    # V9.1.5: what a closed panel used goes back to the system after a moment (jemalloc, which Quickshell is built with, keeps
+    # it for ten seconds and more)
+    export MALLOC_CONF="${MALLOC_CONF:-dirty_decay_ms:1500,muzzy_decay_ms:0}"
     log="$HOME/.cache/rice/desktop.log"
     mkdir -p "$HOME/.cache/rice"
     n=0; t0=$(date +%s)

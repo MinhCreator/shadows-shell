@@ -2084,5 +2084,17 @@
  "Stream is the new standard, Feather the lightest": "Nurt jest nowym standardem, Piórko najlżejsze",
  "Short, and soft at the end": "Krótko i miękko na końcu",
  "The new styles are there sooner and only take their time for the last bit, so there is less to draw.": "Nowe style są szybciej na miejscu i zwalniają dopiero przy samym końcu, więc jest mniej do rysowania.",
- "The Speed slider now works for the springy ones too": "Suwak Prędkość działa teraz też dla sprężystych stylów"
+ "The Speed slider now works for the springy ones too": "Suwak Prędkość działa teraz też dla sprężystych stylów",
+ "Lighter on battery": "Lżej na baterii",
+ "Unplugged: Feather motion, no visualizer, less blur. Your settings come back with the charger": "Bez ładowarki: ruch Piórko, bez wizualizera, mniej rozmycia. Twoje ustawienia wracają po podłączeniu",
+ "You are on battery: until you plug in, everything moves like Feather (System > Care > Lighter on battery).": "Laptop działa na baterii: do podłączenia ładowarki wszystko rusza się jak Piórko (System > Dbanie > Lżej na baterii).",
+ "A lighter bar": "Lżejszy pasek",
+ "The cards of the bar have a window of their own that is only there while one is open. The bar itself is small again, so whatever moves on it costs much less.": "Karty paska mają własne okno, które istnieje tylko, gdy któraś jest otwarta. Sam pasek jest znów mały, więc to, co się na nim rusza, kosztuje dużo mniej.",
+ "What a closed panel used goes back to the system sooner": "Pamięć po zamkniętym panelu szybciej wraca do systemu",
+ "Unplugged, the shell moves like Feather, the visualizer rests and the blur is lighter. Everything comes back with the charger.": "Bez ładowarki shell rusza się jak Piórko, wizualizer odpoczywa, a rozmycie jest lżejsze. Wszystko wraca po podłączeniu.",
+ "Turn it off in Settings > System > Care": "Wyłączysz to w Ustawienia > System > Dbanie",
+ "Every clock can be tall": "Każdy zegar może być wysoki",
+ "Edit mode (Super + Alt + W): pull the edge of the Expressive and the Stacked clock too. Google Sans Flex draws real tall letters.": "Tryb edycji (Super + Alt + W): pociągnij też krawędź zegara Ekspresyjny i Piętrowy. Google Sans Flex rysuje prawdziwe wysokie litery.",
+ "Glass digits on the lock screen": "Szklane cyfry na ekranie blokady",
+ "The volume pill and the dock move in your motion style": "Pigułka głośności i dock ruszają się w twoim stylu"
 }

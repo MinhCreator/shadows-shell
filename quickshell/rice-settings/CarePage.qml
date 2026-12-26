@@ -17,6 +17,7 @@ Item {
     property var backups: ({ folder: "", backups: [] })
     property string confirm: ""          // the backup asked to restore, waiting for "sure?"
     property bool busy: false
+    property bool eco: true              // V9.1.5: lighter on battery
     property string pf: "balanced"       // V7.23: the performance profile
     property string waiting: ""          // V6.01: "clean" or "update" while its terminal works (then it looks again)
 
@@ -36,7 +37,7 @@ Item {
         id: pfP
         command: ["bash", "-c", "\"$HOME/.local/bin/rice-performance\" state 2>/dev/null"]
         running: true
-        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); page.pf = j.profile } catch (e) { } } }
+        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); page.pf = j.profile; page.eco = j.eco !== false } catch (e) { } } }
     }
     Process {
         id: pfSet
@@ -133,6 +134,12 @@ Item {
             options: [ { label: I18n.t("Full"), value: "full" }, { label: I18n.t("Balanced"), value: "balanced" } ]
             dflt: "balanced"; current: page.pf
             onChosen: function(x) { page.pf = x; pfSet.want = x; pfSet.running = true }
+        }
+        ToggleRow {
+            label: I18n.t("Lighter on battery")
+            desc: I18n.t("Unplugged: Feather motion, no visualizer, less blur. Your settings come back with the charger")
+            checked: page.eco
+            onToggled: function(v) { page.eco = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-performance", "eco", v ? "on" : "off"]) }
         }
 
         // ==================== what the shell uses ====================

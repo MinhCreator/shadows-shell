@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Services.UPower
 import QtQuick
 
 ShellRoot {
@@ -224,6 +225,14 @@ ShellRoot {
     // the flat flag and the accent color every 3 seconds
     // V4.98 Minimal mode (rice-minimal): square corners and plain frames
     Trigger { path: root.home + "/.config/rice/hypr.json"; every: 3000; onContent: function(t) { Look.moveLike(t) } }
+    // V9.1.5: lighter while the laptop runs on its battery (rice-performance eco; on unless you turned it off)
+    property bool ecoOn: true
+    Trigger { path: root.home + "/.config/rice/performance.json"; every: 5000; onContent: function(t) { try { root.ecoOn = JSON.parse(t).eco !== false } catch (e) { root.ecoOn = true } } }
+    readonly property bool eco: ecoOn && UPower.onBattery && !!UPower.displayDevice && UPower.displayDevice.isLaptopBattery
+    onEcoChanged: ecoT.restart()
+    // (a moment later: a loose plug does not make everything change back and forth. At the start it also puts back what a
+    // shell that was stopped on battery left behind)
+    Timer { id: ecoT; interval: 2500; running: true; onTriggered: { Look.eco = root.eco; Quickshell.execDetached([root.home + "/.local/bin/rice-performance", "live", root.eco ? "on" : "off"]) } }
     Trigger { path: root.home + "/.config/rice/minimal.json"; every: 3000
         onContent: function(t) {
             let j = {}
@@ -367,7 +376,7 @@ ShellRoot {
                 pal: clockWin.pal
                 fontKey: root.cfg.clock && root.cfg.clock.font ? root.cfg.clock.font : "default"
                 readonly property var kc: root.cfg.clock || ({})
-                stack: kc.stack === true; tall: kc.tall !== undefined ? kc.tall : 2; tint: kc.tint || "accent"; behind: kc.depth !== false
+                stack: kc.stack === true; tall: kc.tall !== undefined ? kc.tall : 2; lift: kc.lift !== undefined ? kc.lift : 1; tint: kc.tint || "accent"; behind: kc.depth !== false
                 ox: clockWin.px; oy: clockWin.py; osc: clockWin.sc; gone: clockWin.gone
             }
         }

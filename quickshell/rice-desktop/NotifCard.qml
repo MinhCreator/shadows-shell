@@ -127,7 +127,8 @@ Item {
             topPadding: 6
             visible: nc.n && nc.n.actions && nc.n.actions.length > 0
             Repeater {
-                model: nc.n && nc.n.actions ? nc.n.actions : []
+                // ("default" is the click on the card itself: when another button says the same, it is not shown twice)
+                model: nc.n && nc.n.actions ? nc.n.actions.filter(function(a) { return a.identifier !== "default" || !nc.n.actions.some(function(b) { return b.identifier !== "default" && b.text === a.text }) }) : []
                 delegate: Rectangle {
                     width: at.implicitWidth + 26; height: 32; radius: Look.sq ? 0 : (am.pressed ? 10 : 16)
                     color: am.containsMouse ? nc.pal.primary : nc.pal.container

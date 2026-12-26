@@ -52,7 +52,7 @@ DEFAULTS = {
 }
 INTS = {"lock_after": (0, 120), "screen_off_after": (0, 120), "suspend_after": (0, 240), "blur": (0, 4)}
 FLOATS = {"dim": (0.2, 1.0), "d_size": (0.1, 0.8), "d_tall": (0.9, 3.6), "d_x": (-1.0, 1.0), "d_y": (-1.0, 1.0), "d_dim": (0.0, 0.6)}
-DIGITS = ["line", "bubble", "fine", "rail", "beads"]
+DIGITS = ["line", "bubble", "glass", "fine", "rail", "beads"]
 # clock fonts (rice-fonts downloads them; "default" is your Numbers font from Settings > Fonts)
 CLOCK_FONTS = {"default": "", "bebas": "Bebas Neue", "orbitron": "Orbitron", "outfit": "Outfit",
                "grotesk": "Space Grotesk", "unbounded": "Unbounded", "shoulders": "Big Shoulders Display"}

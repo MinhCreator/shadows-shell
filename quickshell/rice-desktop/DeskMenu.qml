@@ -33,7 +33,7 @@ Scope {
     Timer { id: goT; interval: 60; onTriggered: if (dm.shown) { dm.open = true; Look.hush(660); dm.animTo(1, Look.ms(620)) } }
     onTChanged: if (!open && !goT.running && t < 0.005) shown = false
     function quart(p) { p = Math.max(0, Math.min(1, p)); return 1 - Math.pow(1 - p, 4) }
-    function back(p) { p = Math.max(0, Math.min(1, p)); const c = 1.25; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2) }
+    function back(p) { p = Math.max(0, Math.min(1, p)); const c = Math.min(2, 1.25 * Look.give); return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2) }
     function accel(p) { p = Math.max(0, Math.min(1, p)); return p * p * p }
     readonly property real unfold: open ? quart(t / 0.62) : 1                       // 0 a small pill .. 1 all of it
     readonly property real spring: open ? back(t / 0.6) : 0.96 + 0.04 * t     // the size, a little bounce
@@ -50,7 +50,7 @@ Scope {
         Qt.callLater(function() { if (dm.caught) { dm.shown = true; goT.restart() } })
         Sfx.play("click")
     }
-    function close() { caught = false; goT.stop(); if (open) { open = false; Look.hush(220); animTo(0, 170) } else shown = false }
+    function close() { caught = false; goT.stop(); if (open) { open = false; Look.hush(220); animTo(0, Look.ms(170)) } else shown = false }
     // Hyprland: the menu's blur and "no layer animation" rules (desktop-set writes them; once, if they are missing)
     Component.onCompleted: if (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE"))
         Quickshell.execDetached(["bash", "-c", "grep -q rice-deskmenu \"$HOME/.config/hypr/rice-dock.lua\" 2>/dev/null || \"$HOME/.local/bin/desktop-set\" dock-blur"])

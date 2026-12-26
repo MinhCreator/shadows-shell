@@ -115,7 +115,14 @@ PanelWindow {
         const o = {}; o[k] = v; root.patch("clock", o)
         if (!live) root.wset("clock", k, v === true ? "on" : v === false ? "off" : v)
     }
-    readonly property bool clockPull: !!root && ["pen", "bubble", "glass", "fine", "rail", "beads"].indexOf(root.styleOf("clock")) >= 0
+    readonly property bool clockPull: !!root && pullOf(root.styleOf("clock")) !== null
+    // what an edge of the clock pulls: the setting, its value when nothing is set, from, to, and the part of its height that keeps
+    // its size (the date). The round clocks (shape, analog) have none
+    function pullOf(s) {
+        if (["pen", "bubble", "glass", "fine", "rail", "beads"].indexOf(s) >= 0) return { key: "tall", at: 2, lo: 0.9, hi: 6, rest: 44 }
+        s = ({ digital: "stacked", line: "expressive", pixel: "expressive" })[s] || s
+        return s === "expressive" ? { key: "lift", at: 1, lo: 1, hi: 3, rest: 63 } : s === "stacked" ? { key: "lift", at: 1, lo: 1, hi: 3, rest: 72 } : null
+    }
     property var now: new Date()
     Timer { interval: 5000; running: ed.visible; repeat: true; onTriggered: ed.now = new Date() }
     function two(n) { return n < 10 ? "0" + n : "" + n }
@@ -279,9 +286,10 @@ PanelWindow {
                                     const w = fr.w
                                     l0 = w.px; t0 = w.py; r0 = w.px + w.dispW; b0 = w.py + w.dispH
                                     w.dragging = true
-                                    tall0 = ed.root.cfg.clock && ed.root.cfg.clock.tall !== undefined ? Number(ed.root.cfg.clock.tall) : 2
+                                    if (parent.grip) { how = ed.pullOf(ed.root.styleOf("clock")); const c = ed.root.cfg.clock || {}; tall0 = c[how.key] !== undefined ? Number(c[how.key]) : how.at }
                                 }
                                 property real tall0: 2
+                                property var how: null
                                 onPositionChanged: function(m) {
                                     if (!pressed) return
                                     const w = fr.w, h = parent.h
@@ -289,11 +297,11 @@ PanelWindow {
                                     const SW = ed.root.sw, SH = ed.root.sh
                                     if (parent.grip) {
                                         // the other edge stays; the date over the digits keeps its size
-                                        const top = h === "t", d = 44 * w.sc
+                                        const top = h === "t", d = how.rest * w.sc
                                         const want = top ? b0 - Math.max(0, g.y) : Math.min(SH, g.y) - t0
                                         const most = ((top ? b0 : SH - t0) - d) / Math.max(1, b0 - t0 - d) * tall0
-                                        const v = Math.max(0.9, Math.min(6, most, (want - d) / Math.max(1, b0 - t0 - d) * tall0))
-                                        ed.root.patch("clock", { tall: Math.round(v * 100) / 100 })
+                                        const v = Math.max(how.lo, Math.min(how.hi, most, (want - d) / Math.max(1, b0 - t0 - d) * tall0))
+                                        const o = {}; o[how.key] = Math.round(v * 100) / 100; ed.root.patch("clock", o)
                                         if (top) w.py = Math.max(0, b0 - w.dispH)
                                     } else if (fr.modelFree) {
                                         let l = l0, t = t0, r = r0, b = b0
@@ -319,14 +327,14 @@ PanelWindow {
                                     w.px = Math.round(w.px); w.py = Math.round(w.py)
                                     w.fw = Math.round(w.fw); w.fh = Math.round(w.fh)
                                     w.dragging = false
-                                    if (parent.grip) ed.root.wset("clock", "tall", ed.root.cfg.clock.tall)
+                                    if (parent.grip) ed.root.wset("clock", how.key, ed.root.cfg.clock[how.key] !== undefined ? ed.root.cfg.clock[how.key] : how.at)
                                     ed.root.saveGeom(fr.wid)
                                 }
                             }
                         }
                     }
                     readonly property bool modelFree: modelData.free === true
-                    readonly property bool pull: modelData.id === "clock" && ["pen", "bubble", "glass", "fine", "rail", "beads"].indexOf(ed.root.styleOf("clock")) >= 0
+                    readonly property bool pull: modelData.id === "clock" && ed.pullOf(ed.root.styleOf("clock")) !== null
                     readonly property string wid: modelData.id
                 }
             }

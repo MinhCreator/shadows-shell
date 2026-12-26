@@ -135,7 +135,7 @@ Item {
                         id: dmini
                         readonly property bool own: page.v("d_x", -1) >= 0
                         text: (page.v("clock_24h", true) ? page.two(page.now.getHours()) : page.hh()) + page.mm(); live: false
-                        look: page.v("d_look", "line"); stack: page.v("d_stack", false) === true; size: Math.round(frame.height * page.v("d_size", 0.32)); tall: page.v("d_tall", 2)
+                        look: page.v("d_look", "line") === "glass" ? "bubble" : page.v("d_look", "line"); opacity: page.v("d_look", "line") === "glass" ? 0.55 : 1; layer.enabled: opacity < 1; stack: page.v("d_stack", false) === true; size: Math.round(frame.height * page.v("d_size", 0.32)); tall: page.v("d_tall", 2)
                         colA: page.v("d_color", "accent") === "white" ? "white" : frame.acc; colB: page.v("d_color", "accent") === "full" ? frame.acc : "white"
                         x: (own ? page.v("d_x", 0.5) : 0.5) * frame.width - width / 2; y: (own ? page.v("d_y", 0.32) : 0.32) * frame.height - height / 2
                     }

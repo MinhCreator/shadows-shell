@@ -77,7 +77,7 @@ Item {
     onSatChanged: vz.refreshLater()
     onToneChanged: vz.refreshLater()
 
-    readonly property bool listening: running && visible
+    readonly property bool listening: running && visible && !Look.eco
     CavaUser { active: vz.listening }
     Connections {
         target: CavaFeed

@@ -92,7 +92,7 @@ Item {
         y: tabsRow.height + 18; width: parent.width; spacing: 10
         Head { text: Tr.t("Drawn digits") }
         Grid { columns: 2; spacing: 8
-            Repeater { model: [["pen", Tr.t("Line")], ["bubble", Tr.t("Bubble")], ["glass", Tr.t("Glass")], ["fine", Tr.t("Hair")], ["rail", Tr.t("Rail")], ["beads", Tr.t("Beads")]].filter(function(x) { return !ic.lock || x[0] !== "glass" })
+            Repeater { model: [["pen", Tr.t("Line")], ["bubble", Tr.t("Bubble")], ["glass", Tr.t("Glass")], ["fine", Tr.t("Hair")], ["rail", Tr.t("Rail")], ["beads", Tr.t("Beads")]]
                 delegate: Tile { required property var modelData; width: (ic.width - 8) / 2; on: ic.sty === modelData[0]; name: modelData[1]; onHit: ic.set("style", modelData[0], false)
                     Digits { anchors.centerIn: parent; live: false; text: ic.hh + ic.mm; opacity: modelData[0] === "glass" ? 0.4 : 1; layer.enabled: modelData[0] === "glass"; look: modelData[0] === "pen" ? "line" : modelData[0] === "glass" ? "bubble" : modelData[0]; size: 44; tall: 1.7; points: 36; colA: ic.pal.primary; colB: ic.pal.fg } } } }
         Head { visible: !ic.lock; text: Tr.t("Letters") }
@@ -136,6 +136,7 @@ Item {
         Pick { visible: ic.isDrawn; options: [["row", Tr.t("In a row")], ["stack", Tr.t("Hours on top")]]; cur: ic.g("stack", false) === true ? "stack" : "row"; onChosen: function(v) { ic.set("stack", v === "stack", false) } }
         Slide { name: Tr.t("Size"); lo: ic.lock ? 0.1 : 0.4; hi: ic.lock ? 0.8 : 3; v: Number(ic.g("size", ic.lock ? 0.32 : 1)); onMoved: function(x, l) { ic.set("size", Math.round(x * 1000) / 1000, l) } }
         Slide { visible: ic.isDrawn; name: ic.lock ? Tr.t("Stretch") : Tr.t("Height"); lo: 0.9; hi: ic.lock ? 3.6 : 6; v: Number(ic.g("tall", 2)); show: function(x) { return x.toFixed(1) + "×" } onMoved: function(x, l) { ic.set("tall", Math.round(x * 100) / 100, l) } }
+        Slide { visible: !ic.lock && ["expressive", "stacked", "digital", "line", "pixel"].indexOf(ic.sty) >= 0; name: Tr.t("Height"); lo: 1; hi: 3; v: Number(ic.g("lift", 1)); show: function(x) { return x.toFixed(1) + "×" } onMoved: function(x, l) { ic.set("lift", Math.round(x * 100) / 100, l) } }
         Rectangle { visible: ic.lock || (ic.isDrawn && Depth.on); width: parent.width; height: 48; radius: Look.sq ? 0 : 24; color: am.containsMouse ? ic.pal.cardHi : ic.pal.card
             Row { anchors.centerIn: parent; spacing: 8
                 MIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; name: "auto_awesome"; glyph: ""; color: ic.pal.primary }

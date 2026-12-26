@@ -51,7 +51,7 @@ Scope {
 
     // 0 = hidden, 1 = shown; the window stays until the slide is over
     property real t: reveal ? 1 : 0
-    Behavior on t { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    Behavior on t { NumberAnimation { duration: Look.ms(dock.reveal ? 440 : 260); easing.type: Easing.BezierSpline; easing.bezierCurve: dock.reveal ? Look.decel : Look.accel } }     // (V9.1.5: at the pace of your motion style)
 
     property bool initDone: false
     // Settings > Dock > Pinned at startup: at the start, and at once when you switch it (V4.95; before, it waited for the

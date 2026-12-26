@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.1.5: lighter
+- **A lighter bar.** The cards of the bar, the menu of a tray icon and the card of the island are in a window of their own now, which is only there while one of them is open. The bar's window is only as tall as the bar, so the visualizer or a running title no longer has the empty room of the cards drawn and blurred with it. In our test with music playing, the shell used about a quarter less processor time and the compositor about half (software rendering, so your numbers will differ).
+- **Lighter on battery.** With the charger out the shell and the windows move like Feather, the visualizer on the bar and the desktop rests and the blur takes fewer passes. Nothing is saved: your settings come back with the charger. Turn it off in Settings > System > Care.
+- **Memory goes back sooner**: what a closed panel or page used returns to the system after a moment.
+- **Every clock made of letters can be tall**: in Edit mode you pull the edge of Expressive and Stacked too. Google Sans Flex narrows its letters for it, other fonts are stretched.
+- **Glass digits on the lock screen**, cut out of your blurred wallpaper.
+- **The rest moves along**: the volume and brightness pill, the dock, the desktop menu and the tray menu take your motion style.
+- The "new version" pop-up showed Update now twice, and stars in its text.
+
 ## V9.1.4: new ways to move
 - **Six new motion styles, all our own** (Settings > Motion): **Stream** (windows rise and settle like water), **Drop** (they fall in from above and give a little), **Bloom** (they open out of a thin line), **Comet** (in from the nearest edge in a blink), **Jelly** (one soft swing) and **Feather** (hardly anything moves: the lightest). Stream is the new standard.
 - **You see what you get.** Every style is a small desktop with your wallpaper that plays a window opening, closing and a change of workspace, with the numbers Hyprland really gets.
