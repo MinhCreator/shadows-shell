@@ -43,7 +43,7 @@ CONF
 
 trap 'kill "$pid" 2>/dev/null; exit 0' TERM INT HUP
 # the shell that asked for it is gone (it crashed): so is this
-alone() { ! kill -0 "$PPID" 2>/dev/null; }
+alone() { local p; read -r _ _ _ p _ <"/proc/$$/stat" 2>/dev/null || return 1; [ "$p" != "$PPID" ]; }
 while :; do
   alone && exit 0
   write_cfg
