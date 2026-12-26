@@ -33,7 +33,7 @@ Item {
     Timer { id: refresh; interval: 900; onTriggered: stateP.running = true }
     onVisibleChanged: if (visible && !stateP.running) stateP.running = true
 
-    readonly property string sty: { const s = v("style", "flow"); return s === "google" ? "dynamic" : s }
+    readonly property string sty: { const s = v("style", "flow"); return s === "google" ? "dynamic" : s === "flat" ? "flow" : s }
     readonly property bool notchAll: v("notch_all", false) === true
     readonly property string wst: v("ws_style", "dots")
     readonly property string anim: v("ws_anim", "bouncy")
@@ -43,11 +43,10 @@ Item {
     readonly property var styles: [
         { k: "flow", n: "Flow", d: "One calm bar, its cards pour out of it" },
         { k: "dynamic", n: "Dynamic", d: "Tonal pills and an island that grows" },
-        { k: "floating", n: "Floating", d: "One rounded card below the edge" },
-        { k: "notch", n: "Notch", d: "The middle grows out of the edge" },
+        { k: "floating", n: "Floating", d: "The same bar as a rounded card below the edge" },
+        { k: "notch", n: "Notch", d: "Three notches that open for their cards" },
         { k: "islands", n: "Islands", d: "A pill for each side" },
-        { k: "pills", n: "Pills", d: "A pill for every module" },
-        { k: "flat", n: "Flat", d: "A plain bar along the edge" }
+        { k: "pills", n: "Pills", d: "A pill for every module" }
     ]
     readonly property var wsStyles: [
         { k: "dots", n: "Dots" }, { k: "lines", n: "Lines" }, { k: "squares", n: "Squares" }, { k: "rings", n: "Rings" },
@@ -180,13 +179,34 @@ Item {
         property real aw: 100
         property real px: 0
         property real pw: 10
-        x: px; width: pw
-        height: ms.tonal || ms.st === "islands" || ms.st === "notch" ? ms.u * (ms.st === "islands" || ms.st === "notch" ? 1 : 0.76) : ms.u
+        x: px; width: pw; height: ms.u
         anchors.verticalCenter: parent.verticalCenter
         radius: M3.sq ? 0 : height / 2
-        readonly property bool own: ms.st === "islands" || (ms.st === "notch" && !page.notchAll && (px < aw * 0.3 || px > aw * 0.65))
-        color: own ? ms.barC : (ms.tonal ? ms.pillC : "transparent")
-        border.width: own ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.1)
+        color: ms.st === "islands" || ms.st === "dynamic" ? ms.barC : "transparent"
+    }
+    // a card that pours out of a part of the little bar (l, w: that part)
+    component Drip: Item {
+        id: dp
+        property var ms
+        property real l: 0
+        property real w: 0
+        property real cw: ms.width * 0.26
+        readonly property real k: page.tick % 2 === 0 ? 1 : 0
+        property real kA: k
+        Behavior on kA { NumberAnimation { duration: 620; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
+        readonly property real e: M3.sq ? 0 : ms.u * 0.4 * kA
+        visible: kA > 0.02
+        // a pill: a short neck; the others: straight out of the bar
+        readonly property real nk: ms.roots ? 0 : ms.u * 0.26 * kA
+        width: cw * (0.4 + 0.6 * kA); height: ms.height * 0.36 * kA; x: l + (w - width) / 2; y: ms.u + nk - 0.5
+        Rectangle { anchors.fill: parent; color: ms.barC; radius: M3.sq ? 0 : Math.min(height / 2, ms.u * 0.6)
+            topLeftRadius: ms.roots ? 0 : Math.min(radius, Math.max(0, (dp.width - dp.w) / 2 - dp.nk)); topRightRadius: topLeftRadius }
+        Rectangle { visible: !ms.roots; x: Math.max(0, (dp.width - dp.w) / 2); y: -dp.nk; width: Math.min(dp.width, dp.w); height: dp.nk + 0.5; color: ms.barC }
+        Ear { visible: ms.flow || ms.st === "floating"; r: dp.e; fill: ms.barC; turn: 1; x: -r; y: 0 }
+        Ear { visible: ms.flow || ms.st === "floating"; r: dp.e; fill: ms.barC; x: parent.width; y: 0 }
+        Item { anchors.fill: parent; clip: true; opacity: dp.kA
+            Rectangle { x: parent.width * 0.1; y: ms.u * 0.5; width: parent.width * 0.5; height: ms.u * 0.5; radius: height / 2; color: M3.primary }
+            Grid { x: parent.width * 0.1; y: ms.u * 1.4; columns: 5; spacing: ms.u * 0.22; Repeater { model: 10; Rectangle { width: ms.u * 0.2; height: width; radius: width / 2; color: Qt.rgba(1, 1, 1, 0.4) } } } }
     }
 
     // ---------- the bar of a style, on a small picture of the screen ----------
@@ -196,10 +216,11 @@ Item {
         property string ws: page.wst
         readonly property real u: Math.max(8, height * 0.1)      // the bar's height in the picture
         readonly property bool flow: st === "flow"
-        readonly property real g: st === "flat" || flow ? 0 : u * 0.28
-        readonly property bool tonal: st === "dynamic" || st === "floating"
-        readonly property color barC: flow ? M3.surface : tonal ? Qt.darker(M3.surface, 1.3) : Qt.rgba(0.1, 0.1, 0.11, 0.94)
-        readonly property color pillC: tonal ? M3.surfaceHigh : Qt.rgba(0.08, 0.08, 0.09, 0.85)
+        readonly property bool notch: st === "notch"
+        readonly property bool roots: flow || notch || st === "floating"
+        readonly property real g: flow || notch ? 0 : u * 0.28
+        readonly property bool tonal: st !== "islands" && st !== "pills"
+        readonly property color barC: tonal ? M3.surface : Qt.rgba(0.1, 0.1, 0.11, 0.94)
         radius: M3.sq ? 0 : 4
         color: M3.surfaceLowest
         clip: true
@@ -225,63 +246,55 @@ Item {
                 Rectangle { width: ms.width * 0.32; height: ms.u * 0.16; radius: height / 2; color: Qt.rgba(1, 1, 1, 0.14) }
                 Rectangle { width: ms.width * 0.26; height: ms.u * 0.16; radius: height / 2; color: Qt.rgba(1, 1, 1, 0.14) } }
         }
-        // frame: the three other sides and the round inner corners
         // the bar itself
         Item {
             id: barArea
             x: ms.g; y: ms.g; width: ms.width - 2 * ms.g; height: ms.u
             readonly property real p: ms.u * 0.16                       // padding inside a pill
-            // one background: flat, island, frame, floating
+            // one background: flow, floating
             Rectangle {
                 anchors.fill: parent
-                visible: ms.st === "flat" || ms.flow || ms.st === "floating"
+                visible: ms.flow || ms.st === "floating"
                 radius: M3.sq ? 0 : (ms.st === "floating" ? ms.u * 0.45 : 0)
                 color: ms.barC
-                border.width: ms.st === "floating" ? 1 : 0; border.color: Qt.rgba(1, 1, 1, 0.12)
             }
-            // flow: round corners under its ends, and a card that pours out of it
-            Ear { visible: ms.flow; r: ms.u * 0.55; fill: ms.barC; x: 0; y: ms.u }
-            Ear { visible: ms.flow; r: ms.u * 0.55; fill: ms.barC; turn: 1; x: parent.width - r; y: ms.u }
-            Rectangle {
-                id: drop
-                visible: ms.flow
-                property real k: page.tick % 2 === 0 ? 1 : 0
-                Behavior on k { NumberAnimation { duration: 620; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
-                width: ms.width * (0.1 + 0.18 * k); height: ms.height * 0.34 * k; x: (parent.width - width) / 2; y: ms.u - 0.5
-                color: ms.barC; bottomLeftRadius: M3.sq ? 0 : ms.u * 0.6; bottomRightRadius: bottomLeftRadius
-                Ear { r: ms.u * 0.5 * drop.k; fill: ms.barC; turn: 1; x: -r; y: 0 }
-                Ear { r: ms.u * 0.5 * drop.k; fill: ms.barC; x: parent.width; y: 0 }
-                Rectangle { opacity: drop.k; x: parent.width * 0.1; y: ms.u * 0.5; width: parent.width * 0.5; height: ms.u * 0.5; radius: height / 2; color: M3.primary }
-                Grid { opacity: drop.k; x: parent.width * 0.1; y: ms.u * 1.4; columns: 5; spacing: ms.u * 0.22; Repeater { model: 10; Rectangle { width: ms.u * 0.2; height: width; radius: width / 2; color: Qt.rgba(1, 1, 1, 0.4) } } }
+            // round corners under the ends (flow, notch)
+            Ear { visible: ms.flow || (ms.notch && !page.notchAll); r: ms.u * 0.55; fill: ms.barC; x: 0; y: ms.u }
+            Ear { visible: ms.flow || (ms.notch && !page.notchAll); r: ms.u * 0.55; fill: ms.barC; turn: 1; x: parent.width - r; y: ms.u }
+            // the notches: the middle one opens for its card
+            Repeater {
+                model: !ms.notch ? [] : page.notchAll ? [1] : [0, 1, 2]
+                delegate: Rectangle {
+                    id: nt
+                    required property int modelData
+                    readonly property real mw: Math.max(page.notchAll ? barArea.width * 0.9 : barArea.width * 0.24, drip.visible ? drip.width : 0)
+                    x: modelData === 0 ? 0 : modelData === 1 ? (barArea.width - width) / 2 : barArea.width - width
+                    width: modelData === 0 ? pl.px + pl.pw + ms.u * 0.3 : modelData === 1 ? mw : barArea.width - pr.px + ms.u * 0.3
+                    height: ms.u; color: ms.barC
+                    readonly property real rr: M3.sq ? 0 : ms.u * 0.5 * (modelData === 1 && !page.notchAll ? 1 - Math.min(1, drip.kA) : 1)
+                    bottomLeftRadius: modelData === 0 ? 0 : rr; bottomRightRadius: modelData === 2 ? 0 : rr
+                    Ear { visible: nt.modelData > 0; r: ms.u * 0.36; fill: ms.barC; turn: 1; x: -r }
+                    Ear { visible: nt.modelData < 2; r: ms.u * 0.36; fill: ms.barC; x: parent.width }
+                }
             }
-            // notch / edge: the parts hanging from the edge
-            Rectangle {
-                visible: ms.st === "notch"
-                readonly property bool wide: ms.st === "notch" && page.notchAll
-                x: parent.width * (wide ? 0.06 : 0.32); y: -ms.g; width: parent.width * (wide ? 0.88 : 0.36); height: ms.u + ms.g
-                radius: M3.sq ? 0 : ms.u * 0.42; color: ms.barC
-                Rectangle { anchors.top: parent.top; width: parent.width; height: parent.radius; color: parent.color }
-            }
-            Part { ms: ms; aw: barArea.width; id: pl; px: ms.st === "flat" || ms.flow || ms.tonal ? barArea.p : 0; pw: wsL.width + ms.u * 1.15 + barArea.p * 2 }
+            Part { ms: ms; aw: barArea.width; id: pl; px: ms.roots ? barArea.p : 0; pw: wsL.width + ms.u * 1.15 + barArea.p * 2 }
             Part { ms: ms; aw: barArea.width; id: pc; px: (barArea.width - pw) / 2; pw: barArea.width * 0.2 }
-            Part { ms: ms; aw: barArea.width; id: pr; px: barArea.width - pw - (ms.tonal || ms.flow || ms.st === "flat" ? barArea.p : 0); pw: ms.u * 2.4 }
+            Part { ms: ms; aw: barArea.width; id: pr; px: barArea.width - pw - (ms.roots ? barArea.p : 0); pw: ms.u * 2.4 }
+            Drip { id: drip; ms: ms; l: pc.px; w: pc.pw }
             // pills: a pill for every module
             Repeater {
                 model: ms.st === "pills" ? [[pl.px, ms.u * 0.9], [pl.px + ms.u * 1.0, wsL.width + barArea.p * 2], [pc.px, pc.pw], [pr.px, ms.u * 0.9], [pr.px + ms.u, pr.pw - ms.u]] : []
-                delegate: Rectangle { x: modelData[0]; width: modelData[1]; height: ms.u; radius: M3.sq ? 0 : height / 2; color: ms.barC; border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.1) }
+                delegate: Rectangle { x: modelData[0]; width: modelData[1]; height: ms.u; radius: M3.sq ? 0 : height / 2; color: ms.barC }
             }
             // what sits on the parts: the launcher, the workspaces, the clock, three icons
             Rectangle { x: pl.px + barArea.p + (ms.st === "pills" ? ms.u * 0.12 : 0); anchors.verticalCenter: parent.verticalCenter
-                width: ms.u * 0.56; height: width; radius: M3.sq ? 0 : width / 2; color: ms.tonal || ms.flow ? M3.primary : M3.ink }
+                width: ms.u * 0.56; height: width; radius: M3.sq ? 0 : width / 2; color: ms.tonal ? M3.primary : M3.ink }
             WsMini { id: wsL; x: pl.px + barArea.p + ms.u * 0.85 + (ms.st === "pills" ? ms.u * 0.3 : 0); anchors.verticalCenter: parent.verticalCenter
-                st: ms.ws; u: ms.u * 0.6; ink: M3.ink; acc: ms.tonal || ms.flow ? M3.primary : M3.ink }
+                st: ms.ws; u: ms.u * 0.6; ink: M3.ink; acc: ms.tonal ? M3.primary : M3.ink }
             Rectangle { anchors.centerIn: pc; width: pc.width * 0.55; height: ms.u * 0.26; radius: height / 2; color: Qt.rgba(1, 1, 1, 0.7) }
             Row { x: pr.px + (pr.pw - width) / 2; anchors.verticalCenter: parent.verticalCenter; spacing: ms.u * 0.22
                 Repeater { model: 3; Rectangle { width: ms.u * 0.3; height: width; radius: M3.sq ? 0 : width / 2; color: Qt.rgba(1, 1, 1, 0.65) } } }
         }
-        // floating and island: a soft shadow under the card
-        Rectangle { visible: ms.st === "floating"; z: -0.5; x: barArea.x; y: barArea.y + ms.u * 0.12; width: barArea.width; height: barArea.height
-            radius: M3.sq ? 0 : ms.u * 0.45; color: Qt.rgba(0, 0, 0, 0.35) }
     }
 
     function goTo(it) {
@@ -381,7 +394,7 @@ Item {
         ToggleRow {
             visible: page.sty === "notch"
             label: I18n.t("Everything in the notch")
-            desc: I18n.t("Off: the notch holds the middle, the left and right modules are pills of their own. On: one wide notch with every module")
+            desc: I18n.t("Off: a notch in both corners and one in the middle. On: one wide notch with every module")
             dflt: false; checked: page.v("notch_all", false) === true
             onToggled: function(x) { page.setv("notch_all", x ? "on" : "off") }
         }
@@ -412,9 +425,9 @@ Item {
                     // a little bar with the workspaces on it
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter; y: 16
-                        width: Math.min(parent.width - 24, wsl.width + 28); height: 38; radius: M3.sq ? 0 : 19
+                        width: Math.min(parent.width - 16, wsl.width + 28); height: 42; radius: M3.sq ? 0 : 21
                         color: Qt.darker(M3.surface, 1.25)
-                        WsMini { id: wsl; anchors.centerIn: parent; st: wc.modelData.k; u: 22; act: (page.tick + wc.index) % 4 }
+                        WsMini { id: wsl; anchors.centerIn: parent; st: wc.modelData.k; u: 26; act: (page.tick + wc.index) % 4 }
                     }
                     T { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
                         text: I18n.t(wc.modelData.n); font.pixelSize: 13; font.weight: wc.on ? Font.DemiBold : Font.Normal
@@ -501,7 +514,7 @@ Item {
         }
         SegRow {
             label: I18n.t("Position")
-            desc: I18n.t("Which edge of the screen. Left and right: a standing bar (the window title and the island's cards stay with the top bar)")
+            desc: I18n.t("Which edge of the screen. Left and right: a standing bar (it has no window title)")
             options: [ { label: I18n.t("Top"), value: "top" }, { label: I18n.t("Bottom"), value: "bottom" }, { label: I18n.t("Left"), value: "left" }, { label: I18n.t("Right"), value: "right" } ]
             dflt: "top"; current: page.v("position", "top")
             onChosen: function(x) { page.setv("position", x) }

@@ -14,7 +14,7 @@ import QtQuick
 Item {
     id: ep
     property var ed: null                   // EditorWindow
-    readonly property var root: ed ? ed.root : null
+    readonly property var root: ed ? (mode === "lock" ? ed.lockDesk : ed.root) : null       // (V9.1.7: the lock screen has widgets of its own)
     property bool shown: false
     property string mode: "desktop"         // desktop: the widgets; dock: the dock and the icons
     property real maxH: 800
@@ -392,7 +392,7 @@ Item {
             // ---- widgets
             Section {
                 id: secWidgets
-                key: "widgets"; visible: ep.mode === "desktop"
+                key: "widgets"; visible: ep.mode !== "dock"
                 order: 1
                 open: true
                 icon: "widgets"; glyph: ""; title: Tr.t("Widgets")
@@ -440,12 +440,15 @@ Item {
                         }
                     }
                 }
+                // the lock screen: what stands on the desktop, in the same places
+                LinkRow { visible: ep.mode === "lock"; anchors.horizontalCenter: parent.horizontalCenter; text: Tr.t("The same as on the desktop"); sym: "content_copy"; glyph: ""
+                    onPicked: { Sfx.play("select"); ep.ed.sel = ""; ep.root.fromDesk() } }
             }
 
             // ---- the visualizer (cava)
             Section {
                 id: viz
-                key: "visualizer"; visible: ep.mode === "desktop"
+                key: "visualizer"; visible: ep.mode !== "dock"
                 order: 2
                 readonly property var w: ep.root && ep.root.wins["visualizer"] ? ep.root.wins["visualizer"] : null
                 readonly property bool vOn: ep.root ? ep.root.enabledOf("visualizer") : false
@@ -474,7 +477,7 @@ Item {
                         viz.place(v, t); ep.root.saveGeom("visualizer")
                     } }
                 Label { text: Tr.t("Style") }
-                Pills { options: [["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]]; current: ep.root ? ep.root.styleOf("visualizer") : "bars"
+                Pills { options: [["strings", "Strings"], ["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]]; current: ep.root ? ep.root.styleOf("visualizer") : "strings"
                     onChosen: function(v) { ep.root.setStyle("visualizer", v) } }
                 Label { text: Tr.t("Colors") }
                 Pills { options: [["accent", "Theme"], ["gradient", "Gradient"], ["rainbow", "Rainbow"], ["mono", "Mono"]]

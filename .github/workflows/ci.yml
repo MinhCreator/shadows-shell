@@ -41,6 +41,7 @@ jobs:
         run: |
           python3 tests/eq.py
           python3 tests/usage.py
+          python3 tests/lockwidgets.py
       - name: Widgets and workspaces
         run: |
           python3 tests/busy.py

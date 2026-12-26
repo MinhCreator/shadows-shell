@@ -448,8 +448,8 @@ PanelWindow {
     NiriBlur { win: ln; items: [ln.box]; radius: Look.sq ? 0 : 28; on: ln.open && m3.t > 0.98 }
     readonly property Item box: m3.card
     color: "transparent"
-    // V9.1.2: one piece with the Flow bar (Settings > Launcher > Grows out of the bar): it starts right at the bar's edge
-    readonly property bool onFlow: !!bar && bar.flow && bar.on && !bar.vertical && rs.from_bar !== false && lay !== "side"
+    // V9.1.2: one piece with the bar (Flow, Floating, Notch; Settings > Launcher > Grows out of the bar): it starts right at the bar's edge
+    readonly property bool onFlow: !!bar && bar.roots && bar.on && !bar.vertical && rs.from_bar !== false && lay !== "side"
                                    && !(ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen)
     // (it does not change its mind while it is on the screen)
     property bool hug: false
@@ -469,7 +469,7 @@ PanelWindow {
     property bool atTop: false
     property bool atEnd: false
     anchors { left: ln.sidew; top: ln.atTop; bottom: ln.atEnd }
-    readonly property real edge: hug ? (bar.shownBar ? bar.barH + bar.gap * 2 : 0) : (sidew ? 0 : 58)
+    readonly property real edge: hug ? (bar.shownBar ? bar.pourEdge : 0) : (sidew ? 0 : 58)
     margins { top: ln.edge; bottom: ln.edge }
     // where it lies on the screen
     readonly property rect spot: { const w = screen ? screen.width : 1920, h = screen ? screen.height : 1080, c = m3.cw, f = m3.fullMax
@@ -540,7 +540,7 @@ PanelWindow {
             DText { text: Tr.t("Launcher"); font.family: ln.ff; font.pixelSize: 16; font.weight: Font.DemiBold; color: ln.col(ln.th.fg) }
             LSeg { title: Tr.t("Style"); value: ln.lay; opts: [["drawer", Tr.t("Drawer")], ["spotlight", Tr.t("Spotlight")], ["side", Tr.t("Side sheet")]]
                 onChosen: function(v) { ln.setv("layout", v) } }
-            LSeg { visible: ln.lay !== "side" && !!ln.bar && ln.bar.flow; title: Tr.t("Grows out of the bar"); value: ln.rs.from_bar !== false ? "on" : "off"; opts: [["on", Tr.t("Yes")], ["off", Tr.t("No")]]
+            LSeg { visible: ln.lay !== "side" && !!ln.bar && ln.bar.roots; title: Tr.t("Grows out of the bar"); value: ln.rs.from_bar !== false ? "on" : "off"; opts: [["on", Tr.t("Yes")], ["off", Tr.t("No")]]
                 onChosen: function(v) { ln.hide(); ln.setv("from_bar", v === "on" ? "true" : "false"); settleT.restart() } }
             LSeg { visible: ln.lay !== "side" && !ln.hug; title: Tr.t("Position"); value: ln.where; opts: [["top", Tr.t("Top")], ["center", Tr.t("Center")], ["bottom", Tr.t("Bottom")]]
                 onChosen: function(v) { ln.setv("position", v) } }

@@ -1,26 +1,37 @@
 {
-  "version": "9.1.6",
+  "version": "9.1.7",
   "slides": [
     {
-      "kind": "New features",
-      "art": "eq",
-      "title": "An equalizer you pull",
-      "body": "Click the music on the bar, then the sliders. The curve is a rope over ten bands: pull it anywhere, or take one of eight ready curves.",
+      "kind": "New look",
+      "art": "bar",
+      "title": "Every bar pours",
+      "body": "The cards of the Flow bar are in every style now, and each is one piece with the part of the bar you clicked.",
       "points": [
-        "Your headphones and your speakers keep a curve each",
-        "Hold the ear to hear it without"
+        "Notch: three notches, and the one you use opens as wide as its card",
+        "Floating is one calm card without dark pills on it"
       ],
-      "page": 1
+      "page": 2
     },
     {
       "kind": "New features",
-      "art": "time",
-      "title": "Screen time",
-      "body": "Click the date, then the last tab: which apps took your day, hour by hour. It is off until you turn it on, and it stays on this computer.",
+      "art": "widgets",
+      "title": "Widgets on the lock screen",
+      "body": "Every widget of the desktop can stand on the lock screen too, with a place and a size of its own.",
       "points": [
-        "The week and limits: Settings > System > Screen time"
+        "SUPER + ALT + W, then Lock screen",
+        "One click takes over what stands on the desktop"
       ],
-      "page": 45
+      "try": "desktop-set edit on lock"
+    },
+    {
+      "kind": "Better",
+      "art": "ws",
+      "title": "Big enough to read",
+      "body": "Numbers, Letters and Pac-Man are as big as the bar, in the island too, and the letters turn on real flaps.",
+      "points": [
+        "The visualizer is four strings now that the music plucks"
+      ],
+      "page": 2
     }
   ]
 }

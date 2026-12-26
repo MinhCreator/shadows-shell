@@ -71,9 +71,10 @@ Item {
             border.width: m3.hug ? 0 : 1; border.color: m3.pal.line
             Frame { }
         }
-        readonly property real er: m3.hug ? Math.min(22, height * 0.5) : 0
+        readonly property real er: m3.hug && !(ln.bar && ln.bar.notch) ? Math.min(22, height * 0.5) : 0
         Ear { visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 2 : 1; x: -r; y: m3.up ? shape.height - r : 0 }
         Ear { visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 3 : 0; x: shape.width; y: m3.up ? shape.height - r : 0 }
+        Pourer { bar: ln.bar; on: m3.hug && ln.visible; sx: ln.spot.x - ln.padX + shape.x; w: shape.width; h: shape.height }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: { ln.ctx = null; ln.qs = false } }
 
         Item {

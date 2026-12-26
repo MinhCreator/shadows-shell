@@ -9,6 +9,25 @@ Item {
     property bool running: true
     property int focusMin: 25            // set from the editor / desktop-set (wset focus focus N)
     signal setFocus(int minutes)
+    // V9.1.7: one timer for the desktop and the lock screen (focus-widget.json); it also goes on after the shell was started again
+    property bool guest: false           // the lock screen's: the desktop's says when it is over
+    readonly property string file: Quickshell.env("HOME") + "/.cache/rice/focus-widget.json"
+    property real wrote: 0
+    function keep() {
+        wrote = Date.now()
+        Quickshell.execDetached(["bash", "-c", "printf '%s\\n' \"$1\" > \"$2.tmp\" && mv \"$2.tmp\" \"$2\"", "_", JSON.stringify({ mode: mode, going: going, end: endAt, left: secs, n: sessions, at: wrote }), file])
+    }
+    Trigger { path: fo.file; every: 5000
+        onContent: function(t) {
+            let j = null
+            try { j = JSON.parse(t) } catch (e) { return }
+            if (!j || !(j.at > fo.wrote)) return
+            // over while nobody was there
+            if (j.going && j.end <= fo.now() - 5 && !fo.guest) { fo.going = false; fo.mode = j.mode === "focus" ? "break" : "focus"; fo.sessions = j.n || 0; fo.secs = fo.total; fo.keep(); return }
+            fo.wrote = j.at; fo.mode = j.mode === "break" ? "break" : "focus"; fo.sessions = j.n || 0; fo.endAt = j.end || 0; fo.going = j.going === true
+            fo.secs = fo.going ? Math.max(0, Math.ceil(fo.endAt - fo.now())) : Math.max(0, Math.min(fo.total, j.left || fo.total))
+        }
+    }
 
     property string mode: "focus"        // focus | break
     property bool going: false           // the clock is running
@@ -26,10 +45,10 @@ Item {
     function pad(n) { return n < 10 ? "0" + n : "" + n }
     function clock(s) { return pad(Math.floor(s / 60)) + ":" + pad(s % 60) }
     function now() { return Date.now() / 1000 }
-    function start() { if (secs <= 0) secs = total; endAt = now() + secs; going = true }
-    function pause() { secs = Math.max(0, Math.ceil(endAt - now())); going = false }
-    function reset() { going = false; secs = total }
-    function pick(m) { if (mode === m) return; going = false; mode = m; secs = total }
+    function start() { if (secs <= 0) secs = total; endAt = now() + secs; going = true; keep() }
+    function pause() { secs = Math.max(0, Math.ceil(endAt - now())); going = false; keep() }
+    function reset() { going = false; secs = total; keep() }
+    function pick(m) { if (mode === m) return; going = false; mode = m; secs = total; keep() }
     function finish() {
         going = false
         const wasFocus = mode === "focus"
@@ -40,13 +59,14 @@ Item {
         Sfx.play("done")
         mode = wasFocus ? "break" : "focus"
         secs = total
+        keep()
     }
     onFocusMinChanged: if (!going) secs = total
     Timer {
         interval: 250
         running: fo.going
         repeat: true
-        onTriggered: { fo.secs = Math.max(0, Math.ceil(fo.endAt - fo.now())); if (fo.secs <= 0) fo.finish() }
+        onTriggered: { fo.secs = Math.max(0, Math.ceil(fo.endAt - fo.now())); if (fo.secs <= 0 && !fo.guest) fo.finish() }
     }
 
     Card { anchors.fill: parent; k: fo.bg; pal: fo.pal }
@@ -63,7 +83,7 @@ Item {
                 width: 76; height: 28; radius: Look.sq ? 0 : (14)
                 color: fo.mode === modelData.k ? fo.cMain : (fo.pal ? fo.pal.chip : Qt.rgba(1, 1, 1, 0.08))
                 Behavior on color { ColorAnimation { duration: 160 } }
-                T { anchors.centerIn: parent; text: modelData.n; font.pixelSize: 12; font.bold: fo.mode === modelData.k
+                T { anchors.centerIn: parent; text: Tr.t(modelData.n); font.pixelSize: 12; font.bold: fo.mode === modelData.k
                     color: fo.mode === modelData.k ? (fo.pal ? fo.pal.inkOn : "#0d0d0d") : fo.cFg2 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: fo.pick(modelData.k) }
             }
@@ -115,7 +135,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             color: sm.containsMouse ? (fo.pal ? fo.pal.chipHover : Qt.rgba(1, 1, 1, 0.16)) : (fo.pal ? fo.pal.chip : Qt.rgba(1, 1, 1, 0.08))
             T { kind: "icon"; anchors.centerIn: parent; text: ""; font.pixelSize: 13; color: fo.cFg }
-            MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { fo.going = false; fo.pick(fo.mode === "focus" ? "break" : "focus") } }
+            MouseArea { id: sm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { fo.pick(fo.mode === "focus" ? "break" : "focus") } }
         }
     }
 

@@ -5,8 +5,8 @@ import QtQuick
 // The visualizer on the bar (Settings > Bar > Modules: Visualizer): a few soft bars that move with the music your speakers
 // play (rice-cava). It only listens while music plays; quiet, it rests as small dots.
 // vertical: for a bar on the left or right edge (the bars grow sideways from the middle).
-// V6.10: style bars | liquid (one soft shape that swells from the middle, the
-// low notes in the middle) | dots (a row of your theme's dots that grow), size small | medium | wide.
+// V9.1.7: style strings (four strings the music plucks, Strings.qml) | bars | liquid (one soft shape that swells from the
+// middle, the low notes in the middle) | dots (a row of your theme's dots that grow), size small | medium | wide.
 Item {
     id: bv
     property bool active: true
@@ -16,18 +16,18 @@ Item {
     property color color2: color.hslSaturation < 0.12 ? color : Qt.hsla(((color.hslHue < 0 ? 0 : color.hslHue) + 0.09) % 1, color.hslSaturation, color.hslLightness, 1)
     property string style: "bars"
     property string size: "medium"
-    readonly property string sty: vertical && style === "liquid" ? "bars" : style
+    readonly property string sty: vertical && (style === "liquid" || style === "strings") ? "bars" : style
     property int count: sty === "dots" ? (size === "small" ? 7 : size === "wide" ? 16 : 11) : (size === "small" ? 8 : size === "wide" ? 18 : 12)
     readonly property real liquidW: size === "small" ? 56 : size === "wide" ? 150 : 96
     property real thick: 22              // the room across the bar the bars may use
     property var levels: []
     // V5.01: not in Lite mode (it was off with "no blur & transparency" too, so Minimal mode with solid windows lost it)
     readonly property bool listening: active && !Look.eco && Mpris.players.values.some(function(p) { return p.isPlaying })
-    implicitWidth: vertical ? thick : (sty === "liquid" ? liquidW : sty === "dots" ? count * 10 - 1 : count * 4 + (count - 1) * 2)
+    implicitWidth: vertical ? thick : (sty === "liquid" || sty === "strings" ? liquidW : sty === "dots" ? count * 10 - 1 : count * 4 + (count - 1) * 2)
     implicitHeight: vertical ? (sty === "dots" ? count * 10 - 1 : count * 4 + (count - 1) * 2) : thick
 
     property bool quiet: false
-    onListeningChanged: if (!listening) { levels = []; quiet = false; liq.reset() }
+    onListeningChanged: if (!listening) { levels = []; quiet = false; liq.reset(); str.reset() }
     CavaUser { active: bv.listening }
     Connections {
         target: CavaFeed
@@ -35,6 +35,7 @@ Item {
         function onFrame() {
             const p = CavaFeed.bands
             if (p.length < 8) return
+            if (bv.sty === "strings") { str.take(p); return }
             if (bv.sty === "liquid") { liq.take(p); return }
             // the 64 bands folded into a few: the low ones count most, the very high ones are left out
             const n = bv.count, use = Math.floor(p.length * 0.75), out = []
@@ -55,6 +56,7 @@ Item {
         }
     }
 
+    Strings { id: str; visible: bv.sty === "strings"; anchors.fill: parent; c1: bv.color; c2: bv.color2; thick: 1.6; fillA: 0.42; gain: 1.35 }
     // the liquid style: quiet, a thin line that waits
     LiquidWave {
         id: liq

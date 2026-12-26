@@ -73,6 +73,25 @@ Item {
         onPower: function(kind) { if (d.lv && !d.lv.isPreview) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-sys", kind]) }
     }
 
+    // V9.1.7: your widgets, over the picture and under the password. Loaded on its own: should it fail, the lock works without them
+    readonly property var cfg: lv ? lv.cfg : ({})
+    readonly property bool some: { const w = cfg.widgets || {}; for (const k in w) if (w[k] && w[k].enabled === true) return true; return false }
+    Loader {
+        id: wl
+        anchors.fill: parent
+        active: d.some && !!d.lv && d.lv.first
+        source: active ? "LockWidgets.qml" : ""
+        opacity: (1 - d.q) * (1 - (d.lv ? d.lv.gone : 0)); visible: opacity > 0.01
+        transform: Translate { y: -50 * d.k * d.q }
+        onStatusChanged: if (status === Loader.Error) console.warn("[lock] the widgets did not load; the lock screen goes on without them")
+        onLoaded: {
+            const o = d.cfg.wlook || {}
+            Look.locked = true; Look.widgetAlpha = o.alpha !== undefined ? o.alpha : 1; Look.adapt = o.adapt !== false; Look.blur = o.blur !== false
+            item.conf = Qt.binding(function() { return d.cfg.widgets || ({}) }); item.base = Qt.binding(function() { return d.cfg.wbase || [0, 0] })
+            item.wall = Qt.binding(function() { return d.lv ? d.lv.v("wall", "") : "" }); item.soft = Qt.binding(function() { return face.frost })
+            item.t = Qt.binding(function() { return d.t }); item.live = Qt.binding(function() { return wl.visible })
+        }
+    }
     // the soft picture: a small copy, blurred once, that fades in over the sharp one
     Image { id: small; anchors.fill: parent; visible: false; source: d.lv && d.lv.v("wall", "") !== "" ? "file://" + d.lv.v("wall", "") : ""
         fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 480 }

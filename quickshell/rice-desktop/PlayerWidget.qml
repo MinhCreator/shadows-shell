@@ -105,7 +105,7 @@ Item {
         readonly property color acc: pw.pal ? pw.pal.primary : "#9ec9bd"
         Behavior on radius { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         MIcon { anchors.centerIn: parent; size: 17; name: "lyrics"; glyph: String.fromCodePoint(0xF0D3C); color: pw.words ? parent.acc : pw.ink }
-        MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pw.setWords(!pw.words) }
+        MouseArea { id: wm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; enabled: !Look.locked; onClicked: pw.setWords(!pw.words) }
     }
     // the words: the line being sung, else (no times known) the text moving along with the song
     Item {
@@ -125,7 +125,7 @@ Item {
             anchors.centerIn: parent; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             visible: (Lyrics.lyOff || Lyrics.lyErr) && Player.has && Lyrics.lines.length === 0 && Lyrics.plain === ""
             text: Lyrics.note; font.pixelSize: 12; color: pw.pal ? pw.pal.fg3 : "#8a8a8f"
-            MouseArea { anchors.fill: parent; enabled: Lyrics.lyOff; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.turnOn() }
+            MouseArea { anchors.fill: parent; enabled: Lyrics.lyOff && !Look.locked; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.turnOn() }
         }
         Flickable { id: sw2;
             SmoothWheel { flick: sw2 }

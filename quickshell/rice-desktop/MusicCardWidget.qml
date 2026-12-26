@@ -143,7 +143,7 @@ Item {
                 RotationAnimator on rotation { from: 0; to: 360; duration: 1600; loops: Animation.Infinite; running: mc.loading } }
             T { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12; color: mc.fg3
                 text: Lyrics.note
-                MouseArea { anchors.fill: parent; enabled: Lyrics.lyOff; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.turnOn() } }
+                MouseArea { anchors.fill: parent; enabled: Lyrics.lyOff && !Look.locked; cursorShape: Qt.PointingHandCursor; onClicked: Lyrics.turnOn() } }
         }
     }
 }

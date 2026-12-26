@@ -48,7 +48,7 @@ Item {
             Item {
                 id: gh
                 visible: ce.full
-                anchors.centerIn: parent; width: wp.u * 0.62; height: wp.u * 0.66
+                anchors.centerIn: parent; width: wp.u * 0.68; height: wp.u * 0.72
                 readonly property bool scared: run.running && Math.abs(ce.d) < wp.cw * 1.7 && (pac.toLeft ? ce.d > 0 : ce.d < 0)
                 readonly property color body: scared ? "#6C8CFF" : wp.hues[ce.index % 4]
                 scale: ce.under ? 0 : (wp.hover === ce.index ? 1.14 : 1); opacity: ce.under ? 0 : 1
@@ -84,7 +84,7 @@ Item {
     Item {
         id: pac
         visible: wp.act >= 0 && wp.act < wp.n
-        width: wp.u * 0.74; height: width; anchors.verticalCenter: parent.verticalCenter
+        width: wp.u * 0.78; height: width; anchors.verticalCenter: parent.verticalCenter
         readonly property real tx: wp.pad + (Math.max(0, wp.act) + 0.5) * wp.cw
         property real cx: 0
         x: cx - width / 2

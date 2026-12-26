@@ -2,9 +2,9 @@
 """rice-dashboard: the keys and buttons that open the island, the control center and the wallpaper picker, and the
 numbers the island's System tab and the lock screen show (the dashboard itself is long gone).
 
-  rice-dashboard open [TAB]             the bar's island: today (calendar, weather), performance, about; control: the
-                                        control center; wallpaper: the wallpaper picker
-  rice-dashboard island [today|system|about]  open the island's card (toggle)
+  rice-dashboard open [TAB]             the card of the bar's clock: today (the calendar), weather, performance, music; control:
+                                        the control center; wallpaper: the wallpaper picker
+  rice-dashboard island [today|weather|system|music]  the same (toggle)
   rice-dashboard wallpaper              SUPER + W: the wallpaper picker
   rice-dashboard stats                  performance numbers, one JSON line every 1.5 s
   rice-dashboard about                  system information as JSON
@@ -57,7 +57,7 @@ def ensure_shell():
 
 def island(tab, toggle=True):
     os.makedirs(CACHE, exist_ok=True)
-    open(CACHE + "/island-open", "w").write("%f %s %s\n" % (time.time(), tab if tab in ("today", "system", "about") else "today",
+    open(CACHE + "/island-open", "w").write("%f %s %s\n" % (time.time(), tab if tab in ("today", "weather", "system", "music") else "today",
                                                              "toggle" if toggle else "open"))
     ensure_shell()
 

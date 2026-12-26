@@ -91,12 +91,12 @@ Item {
                         }
                         // the bar, in the theme's style
                         Item {
-                            x: modelData.bar === "flat" ? 0 : 8; y: modelData.bar === "flat" ? 0 : 7
+                            x: (modelData.bar === "flat" || modelData.bar === "flow") ? 0 : 8; y: (modelData.bar === "flat" || modelData.bar === "flow") ? 0 : 7
                             width: parent.width - 2 * x; height: 18
                             Rectangle {
-                                visible: modelData.bar === "flat" || modelData.bar === "dynamic" || modelData.bar === "floating" || modelData.bar === "notch"
+                                visible: (modelData.bar === "flat" || modelData.bar === "flow") || modelData.bar === "dynamic" || modelData.bar === "floating" || modelData.bar === "notch"
                                 anchors.fill: parent
-                                radius: M3.sq ? 0 : (modelData.bar === "flat" ? 0 : 9)
+                                radius: M3.sq ? 0 : ((modelData.bar === "flat" || modelData.bar === "flow") ? 0 : 9)
                                 color: Qt.rgba(card.bg.r, card.bg.g, card.bg.b, modelData.bar_opacity)
                             }
                             Row {

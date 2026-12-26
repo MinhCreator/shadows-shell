@@ -21,6 +21,8 @@ Singleton {
     property bool glassBlur: true
     readonly property real panel: glassBlur ? glass : Math.max(0.94, glass)
     readonly property real tiles: glassBlur && !flat ? 0.7 : 1          // the cards that lie on them
+    // V9.1.7: this is the lock screen: its widgets may show things and play music, but change no setting
+    property bool locked: false
     // no blur and no transparency at all (gaming mode, or Minimal mode with solid windows)
     property bool flat: false
     // windows cover the desktop (rice-busy): the widgets' decorative motion pauses (nobody sees it, and the

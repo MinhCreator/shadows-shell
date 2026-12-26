@@ -138,14 +138,14 @@ Item {
         }
         Row {
             spacing: 8
-            Btn { primary: true; sym: "calendar_today"; text: I18n.t("Open Today"); onClicked: page.open("today") }
+            Btn { primary: true; sym: "calendar_month"; text: I18n.t("Calendar"); onClicked: page.open("today") }
             Btn { sym: "memory"; text: I18n.t("System"); onClicked: page.open("system") }
-            Btn { sym: "info"; text: I18n.t("About"); onClicked: page.open("about") }
+            Btn { sym: "partly_cloudy_day"; text: I18n.t("Weather"); onClicked: page.open("weather") }
             Btn { visible: !page.onBar; sym: "view_column"; text: I18n.t("Bar"); onClicked: page.ctl.page = 2 }
         }
 
         // ---------- at rest ----------
-        SectionTitle { text: I18n.t("At rest"); sub: I18n.t("The island is your clock. Click it for Today, right-click for System, scroll on it for the volume.") }
+        SectionTitle { text: I18n.t("At rest"); sub: I18n.t("The island is your clock. Click it for the calendar, right-click for the system, scroll on it for the volume.") }
         ToggleRow { label: I18n.t("Weather"); desc: I18n.t("The weather icon and temperature beside the time")
             dflt: true; checked: page.v("island_weather", true) !== false; onToggled: function(x) { page.setv("island_weather", x ? "on" : "off") } }
         ToggleRow { label: I18n.t("Date"); desc: I18n.t("The day and date, with the time in a pill (like the bar date)")
@@ -155,7 +155,7 @@ Item {
 
         // ---------- moments ----------
         SectionTitle { text: I18n.t("It grows into"); sub: I18n.t("For a moment, then it is the clock again.") }
-        ToggleRow { label: I18n.t("Dynamic island"); desc: I18n.t("Off: only the clock. It grows into nothing; volume and notifications pop up as usual, a click still opens Today")
+        ToggleRow { label: I18n.t("Dynamic island"); desc: I18n.t("Off: only the clock. It grows into nothing; volume and notifications pop up as usual, a click still opens its card")
             dflt: true; checked: page.v("island_dynamic", true) !== false; onToggled: function(x) { page.setv("island_dynamic", x ? "on" : "off") } }
         ToggleRow { label: I18n.t("Music on hover"); desc: I18n.t("Point at the island while something plays to open the player")
             enabled: page.v("island_dynamic", true) !== false; opacity: enabled ? 1 : 0.45
@@ -175,10 +175,10 @@ Item {
 
         // ---------- the card ----------
         SectionTitle { text: I18n.t("The card"); sub: I18n.t("What a click opens. Esc, a click on the desktop or another window closes it.") }
-        SegRow { label: I18n.t("Opens on"); desc: I18n.t("The tab a click on the island opens")
-            options: [ { label: I18n.t("Today"), value: "today" }, { label: I18n.t("System"), value: "system" }, { label: I18n.t("About"), value: "about" } ]
+        SegRow { label: I18n.t("Opens on"); desc: I18n.t("The card a click on the island opens")
+            options: [ { label: I18n.t("Calendar"), value: "today" }, { label: I18n.t("Weather"), value: "weather" }, { label: I18n.t("System"), value: "system" }, { label: I18n.t("Music"), value: "music" } ]
             dflt: "today"; current: page.v("island_tab", "today"); onChosen: function(x) { page.setv("island_tab", x) } }
-        SliderRow { label: I18n.t("Closes after"); desc: I18n.t("Seconds after the pointer leaves it")
+        SliderRow { label: I18n.t("Closes after"); desc: I18n.t("The player: seconds after the pointer leaves it")
             from: 2; to: 10; step: 1; unit: " s"; dflt: 4; value: page.v("island_close", 4)
             onCommitted: function(x) { page.setv("island_close", Math.round(x)) } }
     }

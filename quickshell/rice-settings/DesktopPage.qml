@@ -344,9 +344,9 @@ Item {
             SectionTitle { text: I18n.t("Visualizer") }
             SegRow {
                 label: I18n.t("Style")
-                desc: I18n.t("Round bars, a mirror, a wave or dots")
-                options: [{ label: I18n.t("Bars"), value: "bars" }, { label: I18n.t("Mirror"), value: "mirror" }, { label: I18n.t("Wave"), value: "wave" }, { label: I18n.t("Dots"), value: "dots" }, { label: I18n.t("Liquid"), value: "liquid" }, { label: I18n.t("Orb"), value: "orb" }]
-                current: page.wv("visualizer", "style", "bars")
+                desc: I18n.t("Strings the music plucks, bars, a wave or one soft shape")
+                options: [{ label: I18n.t("Strings"), value: "strings" }, { label: I18n.t("Bars"), value: "bars" }, { label: I18n.t("Mirror"), value: "mirror" }, { label: I18n.t("Wave"), value: "wave" }, { label: I18n.t("Dots"), value: "dots" }, { label: I18n.t("Liquid"), value: "liquid" }, { label: I18n.t("Orb"), value: "orb" }]
+                current: page.wv("visualizer", "style", "strings")
                 onChosen: function(v) { page.ctl.dwset("visualizer", "style", v) }
             }
             SegRow {

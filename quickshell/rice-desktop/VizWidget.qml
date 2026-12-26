@@ -2,7 +2,7 @@ import Quickshell
 import QtQuick
 
 // Audio visualizer (cava). No background; styles: bars (straight bars like cava in a terminal), mirror, wave, dots,
-// and liquid (one soft shape with a bright edge) and orb (the cover in your shape with a liquid ring
+// strings (V9.1.7: four strings the music plucks, Strings.qml), liquid (one soft shape with a bright edge) and orb (the cover in your shape with a liquid ring
 // that swells around it).
 // colors: accent (your theme color), gradient (it shifts along the bars), rainbow, mono (white, or black on a light wallpaper).
 // flip: grow downwards instead of upwards.
@@ -85,6 +85,7 @@ Item {
         function onFrame() {
             const p = CavaFeed.bands
             if (p.length === 0) return
+            if (vz.style === "strings") { str.take(p); return }
             if (vz.style === "liquid") { liq.take(p.map(function(v) { return v * vz.gain })); return }
             if (vz.style === "orb") { orb.take(p.map(function(v) { return v * vz.gain })); return }
             // rises at once, falls softly
@@ -102,6 +103,7 @@ Item {
     // V6.10: the liquid and orb styles are shapes the graphics card draws (not this canvas)
     readonly property color k1: colorAt(0)
     readonly property color k2: colorMode === "accent" ? Qt.hsla((hue + 0.09) % 1, sat, tone, 1) : colorAt(count - 1)
+    Strings { id: str; visible: vz.style === "strings"; anchors.fill: parent; c1: vz.k1; c2: vz.colorMode === "accent" ? Qt.hsla((vz.hue + 0.13) % 1, vz.sat, vz.tone, 1) : vz.k2; thick: Math.max(2, Math.min(4, height / 60)); fillA: 0.14; gain: Math.min(1.4, 0.7 + 0.3 * vz.gain) }
     LiquidWave {
         id: liq
         visible: vz.style === "liquid"
@@ -131,7 +133,7 @@ Item {
     property bool quiet: false
     Canvas {
         id: cv
-        visible: vz.style !== "liquid" && vz.style !== "orb"
+        visible: vz.style !== "liquid" && vz.style !== "orb" && vz.style !== "strings"
         anchors.fill: parent
         onVisibleChanged: requestPaint()
         onPaint: {

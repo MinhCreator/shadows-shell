@@ -29,7 +29,7 @@ ShellRoot {
     // every widget there is (one frame each in Edit mode); free = free width and height instead of scaling
     readonly property var allWidgets: [
         { id: "visualizer", name: "Visualizer", icon: "\udb85\udc7d", free: true,
-          styles: [["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]],
+          styles: [["strings", "Strings"], ["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]],
           optKey: "color", opts: [["accent", "Theme color"], ["gradient", "Gradient"], ["rainbow", "Rainbow"], ["mono", "White / black"]], optDefault: "accent" },
         { id: "clock", name: "Clock", icon: "\uf017", styles: [["pen", "Line"], ["bubble", "Bubble"], ["glass", "Glass"], ["fine", "Hair"], ["rail", "Rail"], ["beads", "Beads"], ["expressive", "Expressive"], ["stacked", "Stacked"], ["shape", "Shape"], ["analog", "Analog"]],
           optKey: "font", opts: [["default", "Font: Default"], ["bebas", "Bebas Neue"], ["orbitron", "Orbitron"], ["outfit", "Outfit"],
@@ -90,7 +90,7 @@ ShellRoot {
         const w = wins[id]
         if (w && w.sty) return w.sty
         if (id !== "clock" && wc(id).style) return wc(id).style
-        return id === "clock" ? (cfg.clock && cfg.clock.style ? cfg.clock.style : "expressive") : (id === "visualizer" ? "bars" : (id === "date" ? "flower" : (id === "words" ? "left" : (id === "count" || id === "photo" ? "auto" : ""))))
+        return id === "clock" ? (cfg.clock && cfg.clock.style ? cfg.clock.style : "expressive") : (id === "visualizer" ? "strings" : (id === "date" ? "flower" : (id === "words" ? "left" : (id === "count" || id === "photo" ? "auto" : ""))))
     }
     // the second choice of a widget (visualizer color, clock font)
     function optOf(id, key, dflt) {
@@ -616,7 +616,7 @@ ShellRoot {
             // that edge); the orb stays upright
             readonly property string edge: root.optOf("visualizer", "edge", vizWin.flp ? "top" : "bottom")
             readonly property bool side: (edge === "left" || edge === "right") && style0 !== "orb"
-            readonly property string style0: vizWin.sty !== "" ? vizWin.sty : "bars"
+            readonly property string style0: vizWin.sty !== "" ? vizWin.sty : (root.wc("visualizer").style || "strings")
             // the edge changed somewhere else (Settings > Desktop): the window moves to that edge, as thick as before
             onEdgeChanged: Qt.callLater(vizWin.fitEdge)
             function fitEdge() {
@@ -665,7 +665,7 @@ ShellRoot {
     Component.onCompleted: Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.cache/rice\"; touch -a \"$HOME/.cache/rice/arrive\""])
     LazyPanel { name: "arrive"; keep: 20000; Arrive { wallpaper: root.wallpaper; onLockedNow: { Desk.away(); mainBar.hideAway() } onBack: { Desk.comeBack(); mainBar.comeBack() } } }
     LazyPanel { name: "wall-fx"; keep: 8000; WallFx { } }
-    Bar { id: mainBar; nf: notifs }
+    Bar { id: mainBar; nf: notifs; onAskCard: function(kind, y) { root.menu(kind, "0 " + (vertical ? 1 : Math.round(root.sw / 2)) + " " + y) } }
     readonly property var barRef: mainBar
     // V8.10: the person in your wallpaper, cut out when the wallpaper changes (rice-depth: only once it is set up)
     Connections { target: Depth; function onCurrentChanged() { depthT.restart() } }

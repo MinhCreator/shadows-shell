@@ -12,7 +12,7 @@ import QtQuick
 // top bar, stacked: the layout's left zone goes on top, center in the middle, right at the bottom. The clock
 // stands as hours over minutes (a click opens the island's Today card at the top of the screen, Bar.qml keeps the
 // island there), the workspaces as a column of dots, the visualizer grows sideways. The styles of the top bar
-// (flat, island, islands, pills, dynamic) and the launcher's logo work here too; the menus open beside the bar,
+// and the launcher's logo work here too (V9.1.7: Flow takes the whole edge, Notch grows out of it in three places); the menus open beside the bar,
 // level with their icon, and the bar slides in and out when it moves.
 // (The top / bottom bar is Bar.qml; only one of the two shows.)
 PanelWindow {
@@ -37,15 +37,16 @@ PanelWindow {
     readonly property bool wantRight: bc.position === "right"
     property bool atRight: false
     readonly property bool on: bc.enabled !== false && (bc.position === "left" || bc.position === "right")
-    // styles, like the top bar: flat (the whole edge), island (one pill), islands (a pill for each zone: top, middle,
-    // bottom), pills (a pill for each module), dynamic (islands in the Material colors of your theme). notch has no
-    // edge to grow out of standing up: islands
-    readonly property string want: bc.style === "flat" || bc.style === "pills" ? bc.style
-        : (bc.style === "islands" || bc.style === "notch" ? "islands" : "dynamic")
+    // styles, like the top bar: flow (the whole edge), floating (one card beside it), notch (each zone grows out of the edge),
+    // islands (a pill for each zone: top, middle, bottom), pills (a pill for each module), dynamic (islands in your colors)
+    readonly property string want: bc.style === "flat" ? "flow" : (["flow", "floating", "notch", "islands", "pills"].indexOf(bc.style) >= 0 ? bc.style : "dynamic")
     property string sty: "dynamic"
-    readonly property bool goo: sty === "dynamic"
-    readonly property bool flat: sty === "flat"
-    readonly property bool zoned: sty === "islands" || sty === "dynamic"
+    readonly property bool goo: sty !== "islands" && sty !== "pills"
+    readonly property bool flow: sty === "flow"
+    readonly property bool notch: sty === "notch"
+    readonly property bool one: flow || sty === "floating"
+    readonly property bool flat: flow || notch                    // right at the edge
+    readonly property bool zoned: sty === "islands" || sty === "dynamic" || notch
     readonly property bool pills: sty === "pills"
     readonly property int barW: bc.height ? bc.height + 4 : 42
     readonly property real gap: flat ? 0 : 8
@@ -125,15 +126,17 @@ PanelWindow {
     visible: on || t > 0.01
     color: "transparent"
     anchors { top: true; bottom: true; left: !atRight; right: atRight }
-    implicitWidth: barW + gap * 2
+    implicitWidth: barW + gap * 2 + (flat ? 20 : 0)      // (room for the soft corners)
+    mask: Region { item: takes }
+    Item { id: takes; x: vb.atRight ? parent.width - width : 0; width: vb.barW + vb.gap * 2; height: parent.height }
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: on ? barW + gap * 2 : 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "rice-bar"
     // niri: blur behind every background of the bar (Hyprland: a layer rule). Only once it has slid into place
     property var pillBgs: []
-    readonly property var blurItems: flat ? [panel] : (pills ? pillBgs.slice(0, 8) : [zTop.bgItem, zMid.bgItem, zBot.bgItem])
-    NiriBlur { win: vb; items: vb.blurItems; radius: Look.sq ? 0 : (vb.flat ? 0 : vb.barW / 2); on: vb.on && vb.t > 0.98 && !moveAnim.running }
+    readonly property var blurItems: one ? [panel] : (pills ? pillBgs.slice(0, 8) : [zTop.bgItem, zMid.bgItem, zBot.bgItem])
+    NiriBlur { win: vb; items: vb.blurItems; radius: Look.sq || vb.flow ? 0 : vb.barW / 2; on: vb.on && vb.t > 0.98 && !moveAnim.running }
 
     // the tray, without the network and Bluetooth applets when the bar shows Wi-Fi and Bluetooth itself (niri and
     // some distros start nm-applet and blueman on their own: a second, odd Wi-Fi icon)
@@ -174,6 +177,7 @@ PanelWindow {
     component Zone: Item {
         id: z
         property var mods: []
+        property int side: 0                     // -1 the first, 1 the last
         readonly property alias bgItem: zbg
         width: vb.barW
         height: mods.length === 0 ? 0 : zc.implicitHeight + (vb.zoned ? 16 : 0)
@@ -181,11 +185,17 @@ PanelWindow {
             id: zbg
             anchors.fill: parent
             visible: vb.zoned && z.mods.length > 0
-            radius: Look.sq ? 0 : (vb.barW / 2)
+            radius: Look.sq ? 0 : (vb.notch ? 20 : vb.barW / 2)
             color: vb.bg
-            border.width: vb.goo ? 0 : 1
-            border.color: vb.line
+            // a notch: straight at the edge, soft corners above and below it
+            topLeftRadius: vb.notch && (!vb.atRight || z.side < 0) ? 0 : radius; bottomLeftRadius: vb.notch && (!vb.atRight || z.side > 0) ? 0 : radius
+            topRightRadius: vb.notch && (vb.atRight || z.side < 0) ? 0 : radius; bottomRightRadius: vb.notch && (vb.atRight || z.side > 0) ? 0 : radius
         }
+        Ear { visible: vb.notch && z.side >= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? parent.width - r : 0; y: -r }
+        Ear { visible: vb.notch && z.side <= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? parent.width - r : 0; y: parent.height }
+        // the first and the last lie in the corners of the screen
+        Ear { visible: vb.notch && z.side !== 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg
+            turn: z.side < 0 ? (vb.atRight ? 1 : 0) : (vb.atRight ? 2 : 3); x: vb.atRight ? -r : parent.width; y: z.side < 0 ? 0 : parent.height - r }
         Column {
             id: zc
             anchors.horizontalCenter: parent.horizontalCenter
@@ -205,8 +215,6 @@ PanelWindow {
                         visible: vb.pills
                         radius: Look.sq ? 0 : (vb.barW / 2)
                         color: vb.bg
-                        border.width: 1
-                        border.color: vb.line
                         Component.onCompleted: vb.pillBgs = vb.pillBgs.concat([pbg])
                         Component.onDestruction: vb.pillBgs = vb.pillBgs.filter(function(p) { return p !== pbg })
                     }
@@ -219,27 +227,26 @@ PanelWindow {
     // ---------- the panel ----------
     Item {
         id: content
-        x: vb.flat ? 0 : vb.gap; y: vb.flat ? 0 : vb.gap
-        width: vb.barW; height: parent.height - (vb.flat ? 0 : vb.gap * 2)
+        x: vb.flat ? (vb.atRight ? parent.width - width : 0) : vb.gap; y: vb.gap
+        width: vb.barW; height: parent.height - vb.gap * 2
         opacity: Math.min(1, vb.et * 1.4)
         transform: Translate { x: (1 - vb.et) * (vb.atRight ? 1 : -1) * (vb.barW + vb.gap * 2 + 12) }
 
-        // island / flat: one background behind everything
+        // flow / floating: one background behind everything
         Rectangle {
             id: panel
             Frame { }      // V4.98 Minimal mode
             anchors.fill: parent
-            visible: vb.flat
-            radius: Look.sq ? 0 : (vb.flat ? 0 : vb.barW / 2)
+            visible: vb.one
+            radius: Look.sq || vb.flow ? 0 : vb.barW / 2
             color: vb.bg
-            border.width: vb.flat ? 0 : 1
-            border.color: vb.line
-            Rectangle { visible: vb.flat; width: 1; height: parent.height; color: Qt.rgba(1, 1, 1, 0.09)
-                x: vb.atRight ? 0 : parent.width - 1 }
         }
-        Zone { id: zTop; mods: vb.lay.top || []; y: vb.flat ? 10 : (vb.zoned || vb.pills ? 0 : 10) }
+        // the screen looks rounded beside it
+        Ear { visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? -r : parent.width; y: 0 }
+        Ear { visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? -r : parent.width; y: parent.height - r }
+        Zone { id: zTop; side: -1; mods: vb.lay.top || []; y: vb.zoned || vb.pills ? 0 : 10 }
         Zone { id: zMid; mods: vb.lay.mid || []; y: (parent.height - height) / 2 }
-        Zone { id: zBot; mods: vb.lay.bottom || []; y: parent.height - height - (vb.zoned || vb.pills ? 0 : 10) }
+        Zone { id: zBot; side: 1; mods: vb.lay.bottom || []; y: parent.height - height - (vb.zoned || vb.pills ? 0 : 10) }
     }
 
     // a module with nothing to show right now takes no room (music without a player, a battery on a desktop)
@@ -349,7 +356,7 @@ PanelWindow {
                 Text { anchors.horizontalCenter: parent.horizontalCenter; topPadding: 4; text: vb.now.getDate() + "." + vb.two(vb.now.getMonth() + 1)
                     color: vb.goo ? gp.inkContainer : vb.dim; opacity: 0.7; font.family: Fonts.main; font.pixelSize: 10 }
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); vb.run("\"$HOME/.local/bin/rice-dashboard\" open") } }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); vb.pop("calendar", parent) } }
         }
     }
 
@@ -417,8 +424,8 @@ PanelWindow {
         Btn { id: pbtn; icon: "power_settings_new"; glyph: String.fromCodePoint(0xF0425); tint: "#ff8a80"
             onHit: function(m) { vb.run("\"$HOME/.local/bin/rice-power\" " + vb.menuAt(pbtn)) } }
     }
-    // Weather, System, Date: their cards open at the top of the screen, beside this bar (Bar.qml shows them)
-    function pop(k) { run("mkdir -p \"$HOME/.cache/rice\"; printf '%s %s %s\\n' \"$(date +%s.%N)\" " + k + " " + (atRight ? (vb.screen ? vb.screen.width - 420 : 1500) : 230) + " > \"$HOME/.cache/rice/barpop-open\"") }
+    // the month, the weather, the system, the music: their cards open beside this bar, level with what you clicked (BarMenus.qml)
+    function pop(k, it) { run("mkdir -p \"$HOME/.cache/rice\"; printf '%s %s %s\\n' \"$(date +%s.%N)\" " + k + " \"" + menuAt(it) + "\" > \"$HOME/.cache/rice/barpop-open\"") }
     property var wx: null
     Trigger { path: vb.home + "/.cache/rice/weather.json"; every: 60000; onContent: function(t) { try { vb.wx = JSON.parse(t) } catch (e) { } } }
     Component { id: cWeather
@@ -426,17 +433,17 @@ PanelWindow {
             Column { id: wc; anchors.centerIn: parent; spacing: 0
                 WxIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 18; cond: vb.wx ? vb.wx.cond : ""; color: vb.goo ? gp.primary : vb.fg }
                 Text { anchors.horizontalCenter: parent.horizontalCenter; text: vb.wx ? vb.wx.temp + "°" : "--"; color: vb.fg; font.family: Fonts.main; font.pixelSize: 11 } }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); vb.pop("weather") } }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); vb.pop("weather", parent) } }
         }
     }
     Component { id: cSysmon
-        Btn { icon: "monitoring"; glyph: String.fromCodePoint(0xF0128); onHit: function(m) { vb.pop("system") } }
+        Btn { id: sbtn; icon: "monitoring"; glyph: String.fromCodePoint(0xF0128); onHit: function(m) { vb.pop("system", sbtn) } }
     }
     Component { id: cMusic
-        Btn { icon: "music_note"; glyph: String.fromCodePoint(0xF075A); onHit: function(m) { vb.pop("music") } }
+        Btn { id: mbtn; icon: "music_note"; glyph: String.fromCodePoint(0xF075A); onHit: function(m) { vb.pop("music", mbtn) } }
     }
     Component { id: cDate
-        Btn { icon: "calendar_month"; glyph: String.fromCodePoint(0xF00F0); onHit: function(m) { vb.pop("calendar") } }
+        Btn { id: dbtn; icon: "calendar_month"; glyph: String.fromCodePoint(0xF00F0); onHit: function(m) { vb.pop("calendar", dbtn) } }
     }
     Component { id: cViz
         BarViz { vertical: true; style: "bars"; count: 10; thick: vb.barW - 18; active: vb.on; color: vb.goo ? gp.primary : vb.fg }

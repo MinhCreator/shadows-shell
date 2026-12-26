@@ -357,7 +357,7 @@ Item {
             onChosen: function(x) { page.setv("clock", x) }
         }
         // the clock's digits, its place and the parts: Edit mode shows the lock screen itself
-        SettingRow { visible: page.depth; reserved: 150; label: I18n.t("Change it by hand"); desc: I18n.t("Edit mode: move and stretch the clock, pick its digits and colors, the side of the music")
+        SettingRow { visible: page.depth; reserved: 150; label: I18n.t("Widgets, the clock and the rest"); desc: I18n.t("Edit mode: put your widgets on it, move and stretch the clock, pick its digits and colors")
             Btn { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; sym: "edit"; text: I18n.t("Edit"); primary: true; onClicked: { Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/desktop-set\" edit on lock"]); if (page.ctl.closeNow) page.ctl.closeNow() } } }
         SettingRow { visible: page.depth && page.dep.ready !== true; reserved: 150; cardHeight: 84; label: I18n.t("Depth"); desc: page.depBusy || page.dep.busy === true ? I18n.t("Getting it, this takes a minute or two ...") : I18n.t("Two small models that find the person in a picture, about 300 MB, once. Everything runs on this computer")
             Btn { anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; sym: "download"; text: page.depBusy ? I18n.t("Downloading") : I18n.t("Get it"); primary: true; onClicked: if (!page.depBusy) { page.depBusy = true; depGet.running = true } } }

@@ -13,15 +13,21 @@ PanelWindow {
     id: ed
     property var root
     property string sel: ""
-    readonly property var cat: root ? root.allWidgets : []
+    // V9.1.7: whose widgets these are: the desktop's, or the lock screen's (LockDesk.qml)
+    LockDesk { id: ld; desk: ed.root; onTouched: if (ed.lockCfg.style !== "depth") ed.lset("style", "depth", false) }
+    readonly property var lockDesk: ld
+    readonly property var book: mode === "lock" ? ld : root
+    readonly property var cat: book ? book.allWidgets : []
     // V4.93: a widget of a family (Music, Weather, System, Date) shows the family's styles
-    readonly property var selInfo: root && sel !== "" ? root.infoOf(sel) : null
-    readonly property var selWin: sel !== "" && root && root.wins[sel] ? root.wins[sel] : null
+    readonly property var selInfo: book && sel !== "" ? book.infoOf(sel) : null
+    readonly property var selWin: sel !== "" && book && book.wins[sel] ? book.wins[sel] : null
     // ---------- desktop | lock | dock ----------
     property string mode: "desktop"
     function go(m) {
         if (m === mode) return
-        sel = ""; part = m === "lock" ? "clock" : ""; mode = m
+        settleT.stop(); settle()
+        sel = ""; part = m === "lock" ? "widgets" : ""; mode = m
+        past = []; future = []; settled = look(book)
         if (m === "lock") lockIn.restart()
         if (m === "dock") root.editSec = "dock"
         keys.forceActiveFocus()
@@ -38,13 +44,16 @@ PanelWindow {
     readonly property real ox: pv * (28 + (width - sideW - 84 - (root ? root.sw : 1920) * k1) / 2)
     readonly property real oy: pv * (84 + (height - 184 - (root ? root.sh : 1080) * k1) / 2)
     readonly property bool solid: pv > 0.001
-    function leave() { if (leaving) return; if (pv < 0.002) { root.finishEditing(); return } sel = ""; leaving = true; leaveT.start() }
+    function leave() { if (leaving) return; ld.flush(); if (pv < 0.002) { root.finishEditing(); return } sel = ""; leaving = true; leaveT.start() }
     Timer { id: leaveT; interval: 900; onTriggered: ed.root.finishEditing() }
     // Cancel: the first look again, and the lock screen as it was
     property string first: ""
+    property string lockFirst: ""
     function cancel() {
         settleT.stop()
-        if (first !== "" && look() !== first) put(first)
+        if (first !== "" && look(root) !== first) put(first, root)
+        if (lockFirst !== "" && look(ld) !== lockFirst) put(lockFirst, ld)
+        ld.flush()
         for (const k in lockWas) if (lockCfg[k] !== lockWas[k]) Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-lock", "set", k, String(lockWas[k] === true ? "on" : lockWas[k] === false ? "off" : lockWas[k])])
         leave()
     }
@@ -66,11 +75,11 @@ PanelWindow {
     property var lockCfg: ({})
     property var lockWas: ({})
     property int lockRev: 0
-    property string part: ""                  // clock | side | user | back
+    property string part: ""                  // widgets | clock | side | user | back
     property bool depthBusy: false
     readonly property var lockKeys: ["depth", "d_look", "d_stack", "d_size", "d_tall", "d_x", "d_y", "d_color", "d_dim", "d_side", "media", "notifications", "avatar", "power", "greeting", "date", "style"]
     Process { id: lockP; running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-lock", "state"]
-        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text), w = {}; ed.lockKeys.forEach(function(k) { w[k] = j[k] }); ed.lockWas = w; ed.lockCfg = j; ed.lockRev++ } catch (e) { } } } }
+        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text), w = {}; ed.lockKeys.forEach(function(k) { w[k] = j[k] }); ed.lockWas = w; ed.lockCfg = j; ed.lockRev++; ld.load(j); ed.lockFirst = ed.look(ld); if (ed.mode === "lock") ed.settled = ed.lockFirst } catch (e) { } } } }
     property var napps: []
     Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-lock", "notif-apps"]
         stdout: StdioCollector { onStreamFinished: { try { ed.napps = JSON.parse(text) } catch (e) { } if (ed.napps.length === 0) ed.napps = [{ app: "Discord", n: 2, icon: "" }, { app: "Telegram", n: 1, icon: "" }] } } }
@@ -173,13 +182,39 @@ PanelWindow {
             Item { visible: ed.solid && ed.barPart > 0; clip: true; width: parent.width; height: ed.barPart; y: ed.barRef && ed.barRef.atBottom ? parent.height - height : 0
                 Image { id: barImg; cache: false; asynchronous: true; mipmap: true; width: stage.width; height: stage.height; y: ed.barRef && ed.barRef.atBottom ? parent.height - stage.height : 0 } }
             Item { id: host; anchors.fill: parent; enabled: false }
+        }
+        Loader {
+            id: lockL
+            anchors.fill: parent; active: ed.mode === "lock" || opacity > 0
+            opacity: ed.mode === "lock" ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 320 } }
+            sourceComponent: LockFace {
+                edit: true; pal: lpal; cfg: ed.lockCfg; wall: ed.root ? ed.root.wallpaper : ""
+                cut: ed.lockCfg.depth !== false && Depth.on ? Depth.cut : ""
+                hh: ed.lockCfg.clock_24h === false ? String((ed.now.getHours() + 11) % 12 + 1) : ed.two(ed.now.getHours()); mm: ed.two(ed.now.getMinutes())
+                dateText: Tr.day(ed.now.getDay()) + ", " + ed.now.getDate() + " " + Tr.month(ed.now.getMonth(), true)
+                weather: BarSvc.wx ? BarSvc.wx.cond + "  " + BarSvc.wx.temp + "°" : ""
+                player: Player; napps: ed.napps
+                user: { const n = Quickshell.env("USER") || ""; return n.charAt(0).toUpperCase() + n.slice(1) }
+                faceSrc: ed.lockCfg.has_face ? "file://" + Quickshell.env("HOME") + "/.face" : ""
+                t: ed.lockT
+            }
+        }
+        NPal { id: lpal; theme: "shell"; alpha: 0.62 }
+        // the lock screen's own widgets
+        Loader { anchors.fill: parent; active: lockL.active && ld.ready; opacity: lockL.opacity
+            sourceComponent: LockWidgets { conf: ld.cfg.widgets; base: [ld.sw, ld.sh]; book: ld; soft: lockL.item ? lockL.item.frost : null; t: ed.lockT; enabled: false } }
+        Item { id: lockMarks; anchors.fill: parent; visible: ed.mode === "lock" && ed.lockT > 0.9 }
+        Item {
+            id: frames
+            anchors.fill: parent; visible: ed.mode === "desktop" || (ed.mode === "lock" && ed.lockT > 0.75)
             // ---------- one frame per widget on the desktop ----------
             Repeater {
-                model: ed.root && ed.mode === "desktop" ? ed.root.allWidgets : []
+                model: ed.book && ed.mode !== "dock" ? ed.book.allWidgets : []
                 delegate: Item {
                     id: fr
-                    readonly property var w: ed.root.wins[modelData.id] || null
-                    readonly property bool on: ed.root.enabledOf(modelData.id) && w !== null
+                    readonly property var w: ed.book.wins[modelData.id] || null
+                    readonly property bool on: ed.book.enabledOf(modelData.id) && w !== null
                     readonly property bool picked: ed.sel === modelData.id
                     visible: on
                     x: w ? w.px : 0
@@ -221,7 +256,7 @@ PanelWindow {
                         onPressed: function(m) {
                             moved = false
                             Sfx.play("select")
-                            ed.sel = modelData.id
+                            ed.sel = modelData.id; if (ed.mode === "lock") ed.part = "widgets"
                             keys.forceActiveFocus()
                             const g = mapToItem(stage, m.x, m.y)
                             sx = g.x; sy = g.y; ox = fr.w.px; oy = fr.w.py
@@ -246,7 +281,7 @@ PanelWindow {
                             ed.gv = null; ed.gh = null
                             fr.w.px = Math.round(fr.w.px); fr.w.py = Math.round(fr.w.py)
                             fr.w.dragging = false
-                            if (moved) ed.root.saveGeom(modelData.id)
+                            if (moved) ed.book.saveGeom(modelData.id)
                         }
                     }
 
@@ -328,7 +363,7 @@ PanelWindow {
                                     w.fw = Math.round(w.fw); w.fh = Math.round(w.fh)
                                     w.dragging = false
                                     if (parent.grip) ed.root.wset("clock", how.key, ed.root.cfg.clock[how.key] !== undefined ? ed.root.cfg.clock[how.key] : how.at)
-                                    ed.root.saveGeom(fr.wid)
+                                    ed.book.saveGeom(fr.wid)
                                 }
                             }
                         }
@@ -339,25 +374,6 @@ PanelWindow {
                 }
             }
         }
-        Loader {
-            id: lockL
-            anchors.fill: parent; active: ed.mode === "lock" || opacity > 0
-            opacity: ed.mode === "lock" ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 320 } }
-            sourceComponent: LockFace {
-                edit: true; pal: lpal; cfg: ed.lockCfg; wall: ed.root ? ed.root.wallpaper : ""
-                cut: ed.lockCfg.depth !== false && Depth.on ? Depth.cut : ""
-                hh: ed.lockCfg.clock_24h === false ? String((ed.now.getHours() + 11) % 12 + 1) : ed.two(ed.now.getHours()); mm: ed.two(ed.now.getMinutes())
-                dateText: Tr.day(ed.now.getDay()) + ", " + ed.now.getDate() + " " + Tr.month(ed.now.getMonth(), true)
-                weather: BarSvc.wx ? BarSvc.wx.cond + "  " + BarSvc.wx.temp + "°" : ""
-                player: Player; napps: ed.napps
-                user: { const n = Quickshell.env("USER") || ""; return n.charAt(0).toUpperCase() + n.slice(1) }
-                faceSrc: ed.lockCfg.has_face ? "file://" + Quickshell.env("HOME") + "/.face" : ""
-                t: ed.lockT
-            }
-        }
-        NPal { id: lpal; theme: "shell"; alpha: 0.62 }
-        Item { id: lockMarks; anchors.fill: parent; visible: ed.mode === "lock" && ed.lockT > 0.9 }
     }
     property real lockT: 0
     NumberAnimation { id: lockIn; target: ed; property: "lockT"; from: 0; to: 1; duration: 1500 }
@@ -377,7 +393,7 @@ PanelWindow {
     property var others: []
     function gather(id) {
         const l = []
-        for (const k in root.wins) { const w = root.wins[k]; if (k !== id && w && root.enabledOf(k) && !w.free) l.push({ x: w.px, y: w.py, w: w.dispW, h: w.dispH }) }
+        for (const k in book.wins) { const w = book.wins[k]; if (k !== id && w && book.enabledOf(k) && !w.free) l.push({ x: w.px, y: w.py, w: w.dispW, h: w.dispH }) }
         others = l
     }
     // one direction: v the place, size its length, c / cs the place and length in the other direction
@@ -405,8 +421,8 @@ PanelWindow {
     readonly property bool canUndo: past.length > 0
     readonly property bool canRedo: future.length > 0
     // the widgets as one text: what is the default is left out, so the same look is always the same text
-    function look() {
-        const c = root ? root.cfg : null
+    function look(d) {
+        const c = d ? d.cfg : null
         if (!c || !c.widgets) return ""
         function one(w) {
             const o = {}
@@ -422,17 +438,19 @@ PanelWindow {
         return JSON.stringify(l)
     }
     function settle() {
-        const n = look()
+        const n = look(book)
         if (n === "") return
         if (settled === "") { settled = n; return }
         if (n === settled) return
         past = past.concat([settled]).slice(-40); future = []; settled = n
     }
     Timer { id: settleT; interval: 600; onTriggered: if (ed.selWin && ed.selWin.dragging) restart(); else ed.settle() }
-    Connections { target: ed.root; function onCfgChanged() { settleT.restart() } }
-    Component.onCompleted: { settled = look(); first = settled; byTab(root.editSec !== "" ? root.editSec : root.editTab) }
-    function put(text) {
+    Connections { target: ed.book; function onCfgChanged() { settleT.restart() } }
+    Component.onCompleted: { settled = look(root); first = settled; byTab(root.editSec !== "" ? root.editSec : root.editTab) }
+    function put(text, d) {
+        const root = d || book
         const l = JSON.parse(text), c = JSON.parse(JSON.stringify(root.cfg))
+        if (root === ld) { ld.put({ clock: {}, widgets: l.widgets }); settled = text; if (sel !== "" && !ld.enabledOf(sel)) sel = ""; Sfx.play("select"); return }
         c.clock = Object.assign({ enabled: false }, l.clock)
         for (const k in c.widgets) c.widgets[k] = Object.assign({ enabled: false }, l.widgets[k] || {})
         settled = text
@@ -445,9 +463,9 @@ PanelWindow {
     function redo() { settleT.stop(); settle(); if (!canRedo) return; const t = future[future.length - 1]; past = past.concat([settled]); future = future.slice(0, -1); put(t) }
 
     function pick(id) {
-        if (!root.enabledOf(id)) root.addWidget(id)
+        if (!book.enabledOf(id)) book.addWidget(id)
         // a family: the widget of it that is on
-        if (root.families[id]) { const m = root.memberOn(id); sel = m !== "" ? m : root.families[id][0][1] } else sel = id
+        if (book.families[id]) { const m = book.memberOn(id); sel = m !== "" ? m : book.families[id][0][1] } else sel = id
         keys.forceActiveFocus()
     }
     function nudge(dx, dy) {
@@ -455,7 +473,7 @@ PanelWindow {
         if (!w) return
         w.px = Math.max(0, Math.min(root.sw - w.dispW, w.px + dx))
         w.py = Math.max(0, Math.min(root.sh - w.dispH, w.py + dy))
-        root.saveGeom(sel)
+        book.saveGeom(sel)
     }
 
     // ---------- keyboard ----------
@@ -466,8 +484,8 @@ PanelWindow {
             const step = (e.modifiers & Qt.ShiftModifier) ? 10 : 1
             if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Z) { if (e.modifiers & Qt.ShiftModifier) ed.redo(); else ed.undo(); e.accepted = true }
             else if ((e.modifiers & Qt.ControlModifier) && e.key === Qt.Key_Y) { ed.redo(); e.accepted = true }
-            else if (e.key === Qt.Key_Escape) { if (ed.sel !== "") ed.sel = ""; else if (ed.part !== "" && ed.mode === "lock" && ed.part !== "clock") ed.part = "clock"; else ed.leave(); e.accepted = true }
-            else if ((e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) && ed.sel !== "") { root.removeWidget(ed.sel); ed.sel = ""; e.accepted = true }
+            else if (e.key === Qt.Key_Escape) { if (ed.sel !== "") ed.sel = ""; else if (ed.mode === "lock" && ed.part !== "widgets") ed.part = "widgets"; else ed.leave(); e.accepted = true }
+            else if ((e.key === Qt.Key_Delete || e.key === Qt.Key_Backspace) && ed.sel !== "") { ed.book.removeWidget(ed.sel); ed.sel = ""; e.accepted = true }
             else if (e.key === Qt.Key_Left) { ed.nudge(-step, 0); e.accepted = true }
             else if (e.key === Qt.Key_Right) { ed.nudge(step, 0); e.accepted = true }
             else if (e.key === Qt.Key_Up) { ed.nudge(0, -step); e.accepted = true }
@@ -479,7 +497,7 @@ PanelWindow {
     // click on empty space: nothing selected
     MouseArea {
         anchors.fill: parent; z: -1
-        onClicked: { ed.sel = ""; if (ed.mode === "lock") ed.part = "back"; keys.forceActiveFocus() }
+        onClicked: { ed.sel = ""; if (ed.mode === "lock") ed.part = "widgets"; keys.forceActiveFocus() }
     }
 
     // the line a widget caught on
@@ -489,7 +507,7 @@ PanelWindow {
     // ---------- toolbar under the selected widget ----------
     Column {
         id: tb
-        visible: ed.selWin !== null && ed.mode === "desktop" && ed.root.enabledOf(ed.sel) && !ed.leaving
+        visible: ed.selWin !== null && ed.mode !== "dock" && ed.book.enabledOf(ed.sel) && !ed.leaving
         spacing: 8
         z: 20
         readonly property real fx: ed.selWin ? ed.ox + ed.selWin.px * ed.k : 0
@@ -515,7 +533,7 @@ PanelWindow {
                     if (ed.selInfo.free) { w.px = 0; w.fw = ed.root.sw }
                     else { const cx = w.px + w.dispW / 2, cy = w.py + w.dispH / 2; w.sc = 1
                            w.px = Math.max(0, Math.min(ed.root.sw - w.cw, cx - w.cw / 2)); w.py = Math.max(0, Math.min(ed.root.sh - w.ch, cy - w.ch / 2)) }
-                    ed.root.saveGeom(ed.sel)
+                    ed.book.saveGeom(ed.sel)
                 }
             }
             EdIcon {
@@ -524,12 +542,12 @@ PanelWindow {
                 active: ed.selInfo && ed.selInfo.free ? (ed.selWin ? ed.selWin.flp : false) : false
                 onClicked: {
                     const w = ed.selWin
-                    if (ed.selInfo.free) { w.flp = !w.flp; ed.root.wset(ed.sel, "flip", w.flp ? "on" : "off") }
-                    else { w.px = Math.round((ed.root.sw - w.dispW) / 2); w.py = Math.round((ed.root.sh - w.dispH) / 2); ed.root.saveGeom(ed.sel) }
+                    if (ed.selInfo.free) { w.flp = !w.flp; ed.book.wset(ed.sel, "flip", w.flp ? "on" : "off") }
+                    else { w.px = Math.round((ed.root.sw - w.dispW) / 2); w.py = Math.round((ed.root.sh - w.dispH) / 2); ed.book.saveGeom(ed.sel) }
                 }
             }
-            EdIcon { icon: ""; tip: Tr.t("Reset"); onClicked: ed.root.resetWidget(ed.sel) }
-            EdIcon { icon: ""; tip: Tr.t("Remove"); danger: true; onClicked: { ed.root.removeWidget(ed.sel); ed.sel = "" } }
+            EdIcon { icon: ""; tip: Tr.t("Reset"); onClicked: ed.book.resetWidget(ed.sel) }
+            EdIcon { icon: ""; tip: Tr.t("Remove"); danger: true; onClicked: { ed.book.removeWidget(ed.sel); ed.sel = "" } }
         }
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -538,15 +556,15 @@ PanelWindow {
                 up: !tb.below
                 visible: ed.selInfo && ed.selInfo.styles !== undefined && ed.sel !== "clock"
                 options: ed.selInfo && ed.selInfo.styles ? ed.selInfo.styles : []
-                current: ed.root.styleOf(ed.sel)
-                onChosen: function(v) { const n = ed.root.setStyle(ed.sel, v); if (n && n !== ed.sel) ed.sel = n }
+                current: ed.book.styleOf(ed.sel)
+                onChosen: function(v) { const n = ed.book.setStyle(ed.sel, v); if (n && n !== ed.sel) ed.sel = n }
             }
             EdDrop {
                 up: !tb.below
                 visible: ed.selInfo && ed.selInfo.opts !== undefined && !(ed.sel === "clock" && icl.isDrawn)
                 options: ed.selInfo && ed.selInfo.opts ? ed.selInfo.opts : []
-                current: ed.selInfo && ed.selInfo.opts ? ed.root.optOf(ed.sel, ed.selInfo.optKey, ed.selInfo.optDefault) : ""
-                onChosen: function(v) { ed.root.setOpt(ed.sel, ed.selInfo.optKey, v) }
+                current: ed.selInfo && ed.selInfo.opts ? ed.book.optOf(ed.sel, ed.selInfo.optKey, ed.selInfo.optDefault) : ""
+                onChosen: function(v) { ed.book.setOpt(ed.sel, ed.selInfo.optKey, v) }
             }
             EdSlider {
                 icon: ""
@@ -554,7 +572,7 @@ PanelWindow {
                 value: ed.selWin ? ed.selWin.op : 1
                 from: 0.1
                 onMoved: function(v) { if (ed.selWin) ed.selWin.op = v }
-                onDone: function(v) { ed.root.wset(ed.sel, "opacity", v.toFixed(2)) }
+                onDone: function(v) { ed.book.wset(ed.sel, "opacity", v.toFixed(2)) }
             }
             EdSlider {
                 visible: ed.selInfo && ed.selInfo.card === true
@@ -563,7 +581,7 @@ PanelWindow {
                 value: ed.selWin ? ed.selWin.bgv : 1
                 from: 0
                 onMoved: function(v) { if (ed.selWin) ed.selWin.bgv = v }
-                onDone: function(v) { ed.root.wset(ed.sel, "bg", v.toFixed(2)) }
+                onDone: function(v) { ed.book.wset(ed.sel, "bg", v.toFixed(2)) }
             }
         }
     }
@@ -596,7 +614,7 @@ PanelWindow {
                 if (!(m.modifiers & Qt.AltModifier) && Math.abs(x - W / 2) < 14) { x = W / 2; ed.gv = { p: W / 2, a: 0, b: H } } else ed.gv = null
                 ed.lset("d_x", Math.round(Math.max(0, Math.min(1, x / W)) * 1000) / 1000, live); ed.lset("d_y", Math.round(Math.max(0, Math.min(1, y / H)) * 1000) / 1000, live)
             }
-            onPressed: function(m) { ed.part = "clock"; moved = false; Sfx.play("select"); const q = mapToItem(stage, m.x, m.y); gx = q.x - mkC.of.x; gy = q.y - mkC.of.y; keys.forceActiveFocus() }
+            onPressed: function(m) { ed.sel = ""; ed.part = "clock"; moved = false; Sfx.play("select"); const q = mapToItem(stage, m.x, m.y); gx = q.x - mkC.of.x; gy = q.y - mkC.of.y; keys.forceActiveFocus() }
             onPositionChanged: function(m) { if (!pressed) return; if (!moved) { // where it stands now, at the size it has now
                     moved = true; ed.lset("d_size", Math.round((ed.lget("d_stack", false) ? mkC.of.height / 2.13 : mkC.of.height) / stage.height * 1000) / 1000, true) }
                 to(m, true) }
@@ -636,9 +654,9 @@ PanelWindow {
             } }
     }
     Mark { key: "side"; of: lockL.item ? lockL.item.sideItem : null; hot: sma.containsMouse; visible: of !== null && of.height > 10
-        MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); ed.part = "side"; keys.forceActiveFocus() } } }
+        MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); ed.sel = ""; ed.part = "side"; keys.forceActiveFocus() } } }
     Mark { key: "user"; of: lockL.item ? lockL.item.userItem : null; hot: uma.containsMouse
-        MouseArea { id: uma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); ed.part = "user"; keys.forceActiveFocus() } } }
+        MouseArea { id: uma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("select"); ed.sel = ""; ed.part = "user"; keys.forceActiveFocus() } } }
 
     // ---------- around the picture ----------
     readonly property real show: ready && !leaving ? 1 : 0
@@ -653,7 +671,7 @@ PanelWindow {
     }
     Text {
         x: 34; y: 58 - (1 - ed.ui) * 30; width: ed.width - 520; elide: Text.ElideRight; opacity: ed.ui * (ed.mode === "dock" ? 0 : 1)
-        text: ed.mode === "lock" ? Tr.t("Click a part to change it  ·  drag the clock, its lower edge stretches it") : ed.sel === "clock" && ed.clockPull ? Tr.t("Pull the upper or lower edge of the clock: it gets taller  ·  a corner makes it bigger") : Tr.t("Drag to move, pull a corner  ·  arrows nudge  ·  Ctrl+Z undoes  ·  Alt: no magnets"); color: pal.dim; font.family: Fonts.main; font.pixelSize: 12
+        text: ed.mode === "lock" ? Tr.t("Drag a widget or the clock  ·  a corner makes it bigger  ·  arrows nudge  ·  Ctrl+Z undoes") : ed.sel === "clock" && ed.clockPull ? Tr.t("Pull the upper or lower edge of the clock: it gets taller  ·  a corner makes it bigger") : Tr.t("Drag to move, pull a corner  ·  arrows nudge  ·  Ctrl+Z undoes  ·  Alt: no magnets"); color: pal.dim; font.family: Fonts.main; font.pixelSize: 12
     }
     Row {
         anchors.right: parent.right; anchors.rightMargin: 28 + ed.rightRoom; y: 22 + ed.topRoom - (1 - ed.ui) * 30; opacity: ed.ui; spacing: 8; z: 31
@@ -665,7 +683,7 @@ PanelWindow {
                 required property var modelData
                 readonly property bool main: modelData[0] === "done"
                 readonly property bool can: modelData[0] === "undo" ? ed.canUndo : modelData[0] === "redo" ? ed.canRedo : true
-                visible: modelData[2] !== "" || ed.mode === "desktop"
+                visible: modelData[2] !== "" || ed.mode !== "dock"
                 width: modelData[2] === "" ? 46 : hr.implicitWidth + 40; height: 46; radius: Look.sq ? 0 : (hbm.pressed ? 14 : 23)
                 color: main ? pal.primary : (hbm.containsMouse && can ? pal.cardHi : pal.card); opacity: can ? 1 : 0.4
                 Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
@@ -673,7 +691,7 @@ PanelWindow {
                     MIcon { anchors.verticalCenter: parent.verticalCenter; size: 19; name: hb.modelData[1]; glyph: ""; color: hb.main ? pal.inkPrimary : pal.fg }
                     Text { visible: hb.modelData[2] !== ""; anchors.verticalCenter: parent.verticalCenter; text: hb.modelData[2]; color: hb.main ? pal.inkPrimary : pal.fg; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold } }
                 MouseArea { id: hbm; anchors.fill: parent; hoverEnabled: true; cursorShape: hb.can ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: { const a = hb.modelData[0]; if (a === "done") { settleT.stop(); ed.leave() } else if (a === "cancel") ed.cancel(); else if (a === "undo") ed.undo(); else ed.redo() } }
+                    onClicked: { const a = hb.modelData[0]; if (a === "done") { settleT.stop(); ld.flush(); ed.leave() } else if (a === "cancel") ed.cancel(); else if (a === "undo") ed.undo(); else ed.redo() } }
             }
         }
     }
@@ -707,19 +725,51 @@ PanelWindow {
         ed: ed
         mode: ed.mode
         width: ed.sideW
-        x: ed.width - width - 28 - ed.rightRoom; y: 84 + ed.topRoom
+        x: ed.width - width - 28 - ed.rightRoom; y: 84 + ed.topRoom + ed.tabsH
         maxH: ed.height - y - 28
-        shown: ed.ready && !ed.leaving && ed.mode !== "lock" && !ed.clockPanel
+        shown: ed.ready && !ed.leaving && (ed.mode !== "lock" || ed.part === "widgets") && !ed.clockPanel
         z: 30
+    }
+    // V9.1.7: the lock screen: its widgets, its clock, the music, you and the picture, one tab each
+    readonly property real tabsH: mode === "lock" ? 64 : 0
+    Rectangle {
+        id: lt
+        z: 31
+        readonly property var all: [["widgets", "widgets", Tr.t("Widgets")], ["clock", "schedule", Tr.t("Clock")], ["side", "music_note", Tr.t("Music")], ["user", "person", Tr.t("You")], ["back", "wallpaper", Tr.t("Picture")]]
+        property real p: ed.ready && !ed.leaving && ed.mode === "lock" ? 1 : 0
+        Behavior on p { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
+        visible: p > 0.01; opacity: p
+        x: ed.width - width - 28 + 60 * (1 - p); y: 84; width: ed.sideW; height: 52; radius: Look.sq ? 0 : 26; color: pal.surface; border.width: 1; border.color: pal.line
+        readonly property int at: { for (let i = 0; i < all.length; i++) if (all[i][0] === ed.part) return i; return 0 }
+        readonly property real small: 46
+        readonly property real big: width - 12 - small * (all.length - 1)
+        Rectangle { x: 6 + lt.at * lt.small; y: 6; width: lt.big; height: 40; radius: Look.sq ? 0 : 20; color: pal.primary
+            Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } } }
+        Row { x: 6; y: 6
+            Repeater { model: lt.all
+                delegate: Item {
+                    id: lti
+                    required property var modelData
+                    required property int index
+                    readonly property bool on: lt.at === index
+                    width: on ? lt.big : lt.small; height: 40; clip: true
+                    Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
+                    Row { anchors.centerIn: parent; spacing: 7
+                        MIcon { anchors.verticalCenter: parent.verticalCenter; size: 19; name: lti.modelData[1]; glyph: ""; color: lti.on ? pal.inkPrimary : (ltm.containsMouse ? pal.fg : pal.dim) }
+                        Text { visible: lti.on; anchors.verticalCenter: parent.verticalCenter; text: lti.modelData[2]; color: pal.inkPrimary; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold } }
+                    MouseArea { id: ltm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); ed.sel = ""; ed.part = lti.modelData[0]; keys.forceActiveFocus() } }
+                }
+            }
+        }
     }
     Rectangle {
         id: ins
         z: 30
-        readonly property bool shown: ed.ready && !ed.leaving && (ed.mode === "lock" || ed.clockPanel)
+        readonly property bool shown: ed.ready && !ed.leaving && ((ed.mode === "lock" && ed.part !== "widgets") || ed.clockPanel)
         property real p: shown ? 1 : 0
         Behavior on p { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
         visible: p > 0.01; opacity: p
-        x: ed.width - width - 28 + 60 * (1 - p); y: 84; width: ed.sideW; height: Math.min(ed.height - 112, insF.contentHeight + 36); radius: Look.sq ? 0 : 30; color: pal.surface; border.width: 1; border.color: pal.line
+        x: ed.width - width - 28 + 60 * (1 - p); y: 84 + ed.tabsH; width: ed.sideW; height: Math.min(ed.height - 112 - ed.tabsH, insF.contentHeight + 36); radius: Look.sq ? 0 : 30; color: pal.surface; border.width: 1; border.color: pal.line
         Behavior on height { NumberAnimation { duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
         Frame { visible: Look.sq && Look.frameIn > 0 }
         MouseArea { anchors.fill: parent }

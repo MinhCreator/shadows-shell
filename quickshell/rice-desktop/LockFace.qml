@@ -41,6 +41,8 @@ Item {
     readonly property alias clockItem: clockBox
     readonly property alias sideItem: side
     readonly property alias userItem: pill
+    // the glass of the widgets (LockWidgets.qml)
+    readonly property Item frost: frostImg.status === Image.Ready && !Look.flat ? frostSoft : null
     clip: true
     component Copy: Digits { layer.enabled: true; text: digits.text; look: digits.look; stack: digits.stack; size: digits.size; tall: digits.tall; draw: digits.draw }
 

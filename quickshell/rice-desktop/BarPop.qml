@@ -11,7 +11,7 @@ import "pour.js" as P
 //   system    now, the last two minutes, what works the most (CardSystem.qml)
 //   calendar  the month, the holidays, the year (CardCalendar.qml)
 //   sound, bluetooth, wifi, battery, power   what were menus of their own until V8.20 (CardSound.qml ...)
-// hug (the Flow bar): the card is one piece with the bar, joined by two soft inward corners; else it floats below it.
+// hug: the card is one piece with the part of the bar it comes from (V9.1.7: in every style; Joint.qml), else it floats below it.
 // It closes with Esc, a click outside or the same module again.
 Item {
     id: pop
@@ -23,6 +23,14 @@ Item {
     property bool open: false
     property bool hug: false
     property color hugFill: "#141414"
+    // V9.1.7: the part of the bar it grows out of (Bar.qml: hostAt), the room between the two, a notch that opens for it, and
+    // whether the ends of the bar are the edges of the screen
+    property var hostOf: null
+    property var host: null
+    property real neckH: 0
+    property bool grows: false
+    property bool wall: true
+    readonly property alias joint: jt
     property var wx: null                       // the weather (the bar fetches it)
     property var st: ({})                       // the numbers (the bar reads them)
     property var sink: null                     // the speakers
@@ -52,7 +60,7 @@ Item {
     function toggle(k, x) {
         if (open && (later ? later[0] : kind) === k) { close(); return }
         if (open && t > 0.25) {
-            if (Math.abs(x - ax) > areaW * 0.4) { later = [k, x, fromW]; fold.restart(); return }
+            if (Math.abs(x - ax) > areaW * 0.4 || (hostOf && hostOf(x) !== host)) { later = [k, x, fromW]; fold.restart(); return }
             // the next one comes in from the side it is on
             Look.hush(480)
             const dir = x >= ax ? 1 : -1, was = leaf, next = leaf === la ? lb : la
@@ -67,6 +75,7 @@ Item {
         const other = leaf === la ? lb : la
         other.put(1); other.kind = ""
         leaf.put(0); leaf.kind = k; kind = k
+        host = hostOf ? hostOf(x) : null
         moving = false; ax = x; moving = true
         if (open) { tAnim.stop(); folding = false; t = 0; tAnim.to = 1; tAnim.duration = Look.ms(480); tAnim.start() } else open = true
     }
@@ -111,15 +120,22 @@ Item {
     property real gx: ax                        // where it is on its way to
     Behavior on gx { enabled: pop.moving && pop.t > 0.25; NumberAnimation { duration: pop.glide; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
     function pull(d) { return d < 46 ? 0 : (d < 92 ? (d - 46) * 2 : d) }
+    // nearly in line with its host: in line with it (no step of a few pixels between the two)
+    function snap(d) { const a = Math.abs(d); return a < 26 ? 0 : (a < 52 ? (a - 26) * 2 * (d < 0 ? -1 : 1) : d) }
     readonly property real wantX: {
-        const l = gx - width / 2, r = areaW - width - l
+        let l = gx - width / 2
         if (!hug) return Math.max(8, Math.min(areaW - width - 8, l))
+        if (host && host.hw < areaW - 1) {
+            const a = l - host.hx, b = l + width - host.hx - host.hw
+            l = Math.abs(a) <= Math.abs(b) ? host.hx + snap(a) : host.hx + host.hw + snap(b) - width
+        }
+        const r = areaW - width - l
         return l <= r ? pull(l) : areaW - width - pull(r)
     }
     x: wantX
     // how close the shape has come to that side while it pours out (0 .. 1)
-    readonly property real nearL: hug && t > 0.01 ? Math.max(0, 1 - Math.max(0, x + shape.x) / 24) : 0
-    readonly property real nearR: hug && t > 0.01 ? Math.max(0, 1 - Math.max(0, areaW - x - shape.x - shape.width) / 24) : 0
+    readonly property real nearL: hug && wall && t > 0.01 ? Math.max(0, 1 - Math.max(0, x + shape.x) / 24) : 0
+    readonly property real nearR: hug && wall && t > 0.01 ? Math.max(0, 1 - Math.max(0, areaW - x - shape.x - shape.width) / 24) : 0
     readonly property color fg: pal ? pal.fg : "#ECEDEE"
     readonly property color dim: pal ? pal.dim : "#A9ADB2"
     readonly property color acc: pal ? pal.primary : "#9ec9bd"
@@ -145,19 +161,14 @@ Item {
         Rectangle {
             id: bg
             anchors.fill: parent
-            readonly property real r: Look.sq ? 0 : Math.min(height / 2, width / 2, 28)
-            radius: r
-            topLeftRadius: pop.hug && pop.down ? 0 : r * (1 - pop.nearL); topRightRadius: pop.hug && pop.down ? 0 : r * (1 - pop.nearR)
-            bottomLeftRadius: pop.hug && !pop.down ? 0 : r * (1 - pop.nearL); bottomRightRadius: pop.hug && !pop.down ? 0 : r * (1 - pop.nearR)
-            color: pop.hug ? pop.hugFill : (pop.pal ? pop.pal.surface : "#141414")
-            border.width: pop.hug ? 0 : 1; border.color: pop.pal ? pop.pal.line : Qt.rgba(1, 1, 1, 0.06)
+            visible: !pop.hug
+            radius: Look.sq ? 0 : Math.min(height / 2, width / 2, 28)
+            color: pop.pal ? pop.pal.surface : "#141414"
+            border.width: 1; border.color: pop.pal ? pop.pal.line : Qt.rgba(1, 1, 1, 0.06)
             Frame { visible: Look.sq && Look.frameIn > 0 }
         }
-        readonly property real er: pop.hug ? Math.min(22, pop.h * 0.5) : 0
-        Ear { r: pop.nearL * 20; fill: pop.hugFill; turn: pop.down ? 0 : 3; x: -Math.min(0, shape.x); y: pop.down ? shape.height : -r }
-        Ear { r: pop.nearR * 20; fill: pop.hugFill; turn: pop.down ? 1 : 2; x: shape.width - r - Math.max(0, shape.x + shape.width - pop.width); y: pop.down ? shape.height : -r }
-        Ear { visible: pop.hug && !Look.sq && pop.nearL < 0.01; r: shape.er; fill: pop.hugFill; turn: pop.down ? 1 : 2; x: -r; y: pop.down ? 0 : shape.height - r }
-        Ear { visible: pop.hug && !Look.sq && pop.nearR < 0.01; r: shape.er; fill: pop.hugFill; turn: pop.down ? 0 : 3; x: shape.width; y: pop.down ? 0 : shape.height - r }
+        Joint { id: jt; anchors.fill: parent; visible: pop.hug; fill: pop.hugFill; down: pop.down; host: pop.hug ? pop.host : null; at: pop.x + shape.x
+            neckH: pop.neckH; grows: pop.grows; wallL: pop.nearL; wallR: pop.nearR }
         MouseArea { anchors.fill: parent }        // clicks inside do not fall through to the desktop
         Item {
             anchors.fill: parent

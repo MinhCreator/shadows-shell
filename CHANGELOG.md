@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.1.7: one piece
+- **The cards of the Flow bar, in every style.** The old card of the island (Today, System, About) is gone: Dynamic, Floating, Notch, Islands and Pills open the same cards with tabs now, and each pours out of the part of the bar you clicked and is one piece with it. From a pill it hangs on a short neck. The player you point at and the notifications of the island do the same, and beside a bar on the left or right the cards open level with what you clicked.
+- **Notch, everywhere.** Three notches: one in each corner of the screen and one in the middle, in the colors of your wallpaper. The one you use opens as wide as its card, also for the launcher and the game hub. A bar on the side has them too.
+- **Floating, made anew**: one calm rounded card. The dark patches on it are gone: every pill was drawn on a filled shadow, also in Dynamic and Islands.
+- **Flat is gone.** Flow takes its place, on the side edges and in Minimal mode too.
+- **Widgets on the lock screen.** Edit mode (`SUPER + ALT + W`) > Lock screen: every widget of the desktop, with its own place, size, style and transparency, magnets, undo, and one click to take over what stands on the desktop. They lie on frosted glass, play and pause your music, and change no setting while the screen is locked. The lock works without them should one fail to load.
+- **Numbers, Letters and Pac-Man are as big as the bar**, and in the island (they were two thirds of that there). The letters turn on real flaps: before, a letter was gone for a moment while it turned.
+- **A new visualizer: Strings.** Four strings that the music plucks, the bass the long one and the high notes the quick one. On the bar, and as a style of the widget. The graphics card draws it.
+- The focus widget is one timer for the desktop and the lock screen, and goes on after a restart of the shell.
+
 ## V9.1.6: sound and time
 - **An equalizer** (the music on the bar, then the sliders; `rice-equalizer`). Ten bands on one curve you pull like a rope: up and down for one band, sideways to draw it, the wheel for half a dB, a double click to put a band back. Eight ready curves and your own, and an ear to hold for how it sounds without. Every output keeps its own curve: plug the headphones in and theirs comes along. PipeWire does the work and the volume, the outputs and Bluetooth stay as they are; the loudest band sets how far everything is turned down first, so nothing clips. It needs WirePlumber 0.5 or newer, and says so when yours is older.
 - **Screen time** (the date on the bar, last tab; Settings > System > Screen time; `rice-usage`). Today in one number, the hours of the day, the apps that took the most, the last seven days, and a limit for any app that sends you a notification (nothing is closed). It is off until you turn it on. Only the names of the apps and seconds are kept, never a window title, on this computer; it does not count while the screen is locked or nobody is there, and one button forgets all of it.

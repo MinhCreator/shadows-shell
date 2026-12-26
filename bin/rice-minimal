@@ -2,7 +2,7 @@
 """rice-minimal: Minimal mode (Settings > Look & Feel > Minimal mode).
 
 Square corners everywhere (windows, the bar, the dock, panels, menus, widgets, Settings, Files, Music, the lock
-screen), window frames like a classic floating window manager, a flat bar and a terminal with room to breathe.
+screen), window frames like a classic floating window manager, a plain bar and a terminal with room to breathe.
 
   rice-minimal state                  JSON: {on, frame, width, solid, bar}
   rice-minimal on|off|toggle
@@ -207,8 +207,8 @@ def kitty(c):
 
 # ---------------- the bar ----------------
 def bar(c, had):
-    """the flat bar comes when Minimal mode (with Flat bar) turns on, and your own bar comes back when it turns off.
-    Only when it turns on or off: a bar style you choose while it is on stays (V5.00; an update made it flat again)"""
+    """the plain bar (Flow, square) comes when Minimal mode (with its bar) turns on, and your own bar comes back when it turns off.
+    Only when it turns on or off: a bar style you choose while it is on stays (V5.00; an update changed it again)"""
     want = c["on"] and c["bar"]
     if want == had:
         return
@@ -222,10 +222,10 @@ def bar(c, had):
     if want:
         c["prev_style"] = st.get("style", "dynamic")
         c["prev_ws"] = st.get("ws_style", "dots")
-        q([rb, "set", "style", "flat"])
+        q([rb, "set", "style", "flow"])
         q([rb, "set", "ws_style", "numbers"])
     elif "prev_style" in c:
-        if st.get("style") == "flat":
+        if st.get("style") == "flow":
             q([rb, "set", "style", c["prev_style"]])
         if st.get("ws_style") == "numbers":
             q([rb, "set", "ws_style", c.get("prev_ws", "dots")])

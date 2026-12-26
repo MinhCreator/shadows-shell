@@ -10,13 +10,12 @@ import QtQuick
 import QtQuick.Shapes
 
 // The DarkShadow bar: the bar of this shell, made in Quickshell (Settings > Bar).
-// Styles: flow (V8.10: one calm bar along the whole edge with round corners under its ends; its cards pour out of it),
-// flat, island (one pill), islands (a pill for each side), pills (a pill for each module), notch (the middle
-// grows out of the screen edge, the sides are islands), edge (like dynamic, but every part is one piece with the
-// screen edge, HugShape.qml), dynamic (Material 3: tonal pills in your theme color, the
-// launcher and the active workspace in your key color, soft state layers on hover, and in the middle an island that
-// grows into the player, the volume, the workspace, notifications and recording: DynIsland.qml). The old "google"
-// style is dynamic now. Auto-hide: it slides away and a thin strip at the edge brings it back.
+// Styles: flow (V8.10: one calm bar along the whole edge with round corners under its ends), floating (the same bar, a
+// rounded card a little below the edge), notch (V9.1.7: every part grows out of the edge: one in each corner, one in the middle),
+// dynamic (Material 3: tonal pills in your theme color), islands (a quiet pill for each side), pills (a pill for each module).
+// V9.1.7: in every style the cards pour out of the part of the bar you clicked and are one piece with it (Joint.qml); a notch opens
+// as wide as its card. The island in the middle grows into the player, the volume, the workspace, notifications and recording
+// (DynIsland.qml). Auto-hide: it slides away and a thin strip at the edge brings it back.
 // What sits where comes from ~/.config/rice/bar.json (layout: left, center, right).
 PanelWindow {
     id: bar
@@ -43,7 +42,7 @@ PanelWindow {
     Behavior on barK { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
     // the style asked for; the bar fades and settles into it (sty follows want once the old look has gone)
     readonly property string want: bc.style === "google" || bc.style === undefined ? "dynamic"
-        : (["flow", "flat", "islands", "pills", "notch", "floating"].indexOf(bc.style) >= 0 ? bc.style : "dynamic")
+        : (bc.style === "flat" ? "flow" : ["flow", "islands", "pills", "notch", "floating"].indexOf(bc.style) >= 0 ? bc.style : "dynamic")
     property string sty: "dynamic"
     property real swap: 0                       // 0 shown .. 1 gone (while the style changes)
     property bool styReady: false
@@ -70,21 +69,23 @@ PanelWindow {
     function comeBack() { backA.restart() }
     SequentialAnimation { id: backA; PauseAnimation { duration: 160 } NumberAnimation { target: bar; property: "swap"; to: 0; duration: 760; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } }
     readonly property bool notch: sty === "notch"
-    // V6.84: the notch holds the middle (the island and the center modules); the left and right modules are pills
-    // of their own beside it, as Settings shows it. notch_all puts every module in one wide notch (before V6.84)
+    // three notches, one for each side and the middle; notch_all puts every module in one wide notch
     readonly property bool notchAll: notch && bc.notch_all === true
     readonly property bool notchSides: notch && !notchAll
     // the atom and the moon logo move while the pointer is on them (Settings > Bar > Logo moves all the time:
     // on, as before; it redraws the bar every frame of the screen)
     readonly property bool logoMove: bc.logo_move === true
-    // floating = the Dynamic look on one rounded card that floats below the edge
+    // floating = the Flow bar as a rounded card below the edge (V9.1.7: without darker pills on it)
     readonly property bool card: sty === "floating"
-    readonly property bool dyn: sty === "dynamic" || card
     // flow: the colors and the state layers of the Dynamic style on one solid bar without pills
     readonly property bool flow: sty === "flow"
-    readonly property real flowR: flow && !Look.sq ? 20 : 0
+    readonly property real flowR: (flow || notch) && !Look.sq ? 20 : 0
     readonly property color flowFill: Look.sq ? gp.minSurface : Qt.rgba(gp.surface.r, gp.surface.g, gp.surface.b, Look.flat ? 1 : Math.min(1, alpha + 0.08))
-    readonly property bool goo: dyn || flow                              // the Material 3 look of the Dynamic style
+    readonly property bool goo: sty !== "islands" && sty !== "pills"     // the Material 3 look of the Dynamic style
+    // the launcher and the game hub pour out of these too (Pour.qml, Launcher.qml)
+    readonly property bool roots: flow || card || notch
+    readonly property real pourEdge: barH + gap
+    property var pourer: null                                     // the one that stands on the bar now (Pourer.qml)
     property var nf: null                                         // Notifs.qml, for the island
     readonly property bool islandNotifs: hasIsland && bc.island_dynamic !== false && bc.island_notifs !== false
     readonly property bool islandVolume: hasIsland && bc.island_dynamic !== false && bc.island_volume !== false
@@ -101,7 +102,7 @@ PanelWindow {
     property bool peek: false
     readonly property bool shownBar: (!hideOn || peek || !on || sticky)
     Timer { id: leaveT; interval: 700; onTriggered: bar.peek = false }
-    readonly property bool floating: sty !== "flat" && !flow
+    readonly property bool floating: !flow && !notch
     // V3.36: the island is the clock (an old "clock" in the layout is the island now)
     function noClock(l) { return (l || []).map(function(m) { return m === "clock" ? "island" : m }) }
     readonly property var layRaw: bc.layout ? ({ left: noClock(bc.layout.left), center: noClock(bc.layout.center), right: noClock(bc.layout.right) })
@@ -112,7 +113,7 @@ PanelWindow {
     // A layout from before that (no island in it, no island_off) still gets the island in the middle of the
     // middle zone, and the modules that were in the middle stay (they were lost: the zone became just the island)
     function withIsland(c) { const a = (c || []).slice(); a.splice(Math.floor(a.length / 2), 0, "island"); return a }
-    readonly property var lay: (dyn || flow) && bc.island_off !== true && !laid(layRaw, "island")
+    readonly property var lay: goo && bc.island_off !== true && !laid(layRaw, "island")
         ? ({ left: layRaw.left || [], center: withIsland(layRaw.center), right: layRaw.right || [] }) : layRaw
     readonly property bool hasIsland: on && laid(lay, "island")
     property Item islSlot: null                 // where the island sits in its zone
@@ -232,7 +233,7 @@ PanelWindow {
             on: cw.visible && bar.shownBar && bar.swap < 0.05
             readonly property var parts: {
                 const l = [], r = []
-                if (isl.cardItem.opacity > 0.98) { l.push(cwIsl); r.push(28) }
+                if (isl.cardT > 0.98) { l.push(cwIsl); r.push(28) }
                 if (trayMenu.visible) { l.push(cwMenu); r.push(24) }
                 if (barPop.t > 0.98) { l.push(cwPop); r.push(24) }
                 return { items: l, radii: r }
@@ -258,6 +259,10 @@ PanelWindow {
     // a card of the island or the tray menu is open: Esc, a click on the desktop (shell.qml) or another window closes it
     readonly property bool sticky: isl.sticky || trayMenu.open || barPop.open
     function closeCards() { isl.closeCards(); trayMenu.close(); barPop.close() }
+    // the bar moves or changes its style: what is open belongs to the old one
+    onVerticalChanged: closeCards()
+    onAtBottomChanged: closeCards()
+    onStyChanged: closeCards()
     onStickyChanged: if (sticky) keyCatch.forceActiveFocus()
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     // the island when it has grown out of the bar
@@ -277,11 +282,8 @@ PanelWindow {
             const l = [], r = []
             const pill = bar.barH / 2
             if (!bar.on) { }
-            else if (bar.sty === "flat" || bar.flow || bar.card) { l.push(bodyBg); r.push((bar.card ? 18 : 0)) }
-            else if (bar.notch) {
-                if (notchBg.visible) { l.push(notchBody); r.push(notchBg.corner) }
-                if (bar.notchSides) for (const z of [zl, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) }
-            }
+            else if (bar.flow || bar.card) { l.push(bodyBg); r.push((bar.card ? 18 : 0)) }
+            else if (bar.notch) { for (const z of [nl, nc, nr]) if (z.visible) { l.push(z.block); r.push(20) } }
             else if (body.soft) {
                 for (const z of [zl, zc, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) }
             }
@@ -641,8 +643,8 @@ PanelWindow {
     // the music, as a few moving bars (Settings > Bar > Modules: Visualizer)
     Component { id: mViz
         Item { property bool shown: true; width: vz.implicitWidth + 8; height: bar.barH
-            BarViz { id: vz; anchors.centerIn: parent; active: bar.on; style: "liquid"; size: "medium"
-                thick: Math.round(bar.barH * (style === "liquid" ? 0.64 : 0.5)); color: bar.goo || style !== "bars" ? gp.primary : bar.fg }
+            BarViz { id: vz; anchors.centerIn: parent; active: bar.on; style: "strings"; size: "medium"
+                thick: bar.barH - 8; color: gp.primary }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (bar.player) bar.player.togglePlaying() }
         }
     }
@@ -655,11 +657,44 @@ PanelWindow {
     readonly property var st: Stats.st
     StatsHold { on: (bar.on || bar.ghostOnly) && (bar.hasMod("sysmon") || (barPop.open && barPop.kind === "system")) }
     // a side bar (VBar.qml) opens these cards too: "TIME KIND [X [TAB]]" in ~/.cache/rice/barpop-open
-    Trigger { name: bar.extra ? "" : "barpop-open"; onFired: function(o) { const p = o.trim().split(" "); if (p[3] !== undefined) barPop.setTab(p[1], parseInt(p[3]) || 0); barPop.toggle(p[1] || "calendar", p[2] !== undefined ? parseFloat(p[2]) : 200) } }
+    Trigger { name: bar.extra ? "" : "barpop-open"; onFired: function(o) { const p = o.trim().split(" "); if (!bar.takesCards) { bar.askCard(p[1] || "calendar", p[3] !== undefined ? parseFloat(p[3]) : -1); return } if (p[3] !== undefined) barPop.setTab(p[1], parseInt(p[3]) || 0); barPop.toggle(p[1] || "calendar", p[2] !== undefined ? parseFloat(p[2]) : 200) } }
     function popAt(it, k) { const p = it.mapToItem(body, it.width / 2, 0); barPop.fromW = it.width + 16; barPop.toggle(k, p.x) }
+    // ---------- V9.1.7: the part of the bar a card comes out of ----------
+    readonly property color skin: flow || card || notch ? flowFill : bg
+    property var slots: []                       // the modules (the Pills style: each is a host of its own)
+    QtObject { id: whole; readonly property real hx: 0; readonly property real hw: body.width; readonly property real hr: bar.card ? 18 : 0 }
+    readonly property var pourHost: !roots ? null : (notch ? nc : whole)
+    function hostAt(x) {
+        if (vertical || !on) return null
+        if (flow || card) return whole
+        const l = []
+        if (notch) { for (const n of [nl, nc, nr]) if (n.there) l.push(n) }
+        else if (sty === "pills") { for (const s of slots) if (s && s.visible && s.shown) l.push(s.isle ? isl : s) }
+        else for (const z of [zl, zc, zr]) if (z.any) l.push(z.onlyIsland ? isl : z)
+        let best = null, d = 1e9
+        for (const h of l) { const e = x < h.hx ? h.hx - x : Math.max(0, x - h.hx - h.hw); if (e < d) { d = e; best = h } }
+        return best
+    }
+    // how round a host may still be at the side its card comes out of (right: its right corner)
+    function open1(c, h, right, r) { return c && c.host === h && c.height > 0.5 ? Math.min(r, right ? c.outR : c.outL) : r }
+    function outOf(h, right) { return open1(pourer, h, right, open1(isl.joint, h, right, open1(barPop.joint, h, right, h.hr))) }
+    function heldBy(h) { let k = 0; for (const c of [pourer, isl.joint, barPop.joint]) if (c && c.host === h) k = Math.max(k, Math.min(1, c.height / 26)); return k }
+    // and how far a notch opens for it
+    function wide1(c, h, right, v) { return c && c.host === h && c.height > 0.5 ? (right ? Math.max(v, h.hx + h.hw + (c.at + c.width - h.hx - h.hw) * c.reach) : Math.min(v, h.hx - (h.hx - c.at) * c.reach)) : v }
+    function wideOf(h, right) { const v = right ? h.hx + h.hw : h.hx; return wide1(pourer, h, right, wide1(isl.joint, h, right, wide1(barPop.joint, h, right, v))) }
+    // the module that shows this kind of card (a key opens it there too)
+    readonly property var modOf: ({ wifi: "network", sound: "volume", bluetooth: "bluetooth", battery: "battery", power: "power", weather: "weather", system: "sysmon", music: "music", calendar: "island" })
+    function slotOf(k) { for (const s of slots) if (s && s.visible && s.shown && s.mod === modOf[k]) return s; return null }
+    // a bar on the side, or none: the card opens in a window of its own (shell.qml, BarMenus.qml)
+    signal askCard(string kind, real y)
+    function openCard(k) { if (!takesCards) askCard(k, -1); else if (k === "calendar" && hasIsland) popAt(isl, k); else popKind(k, body.width / 2) }
     // V8.20: the same cards from a key or a script (rice-volume menu, rice-wifi ...; shell.qml): x on the screen, 0 = by the right end
     readonly property bool takesCards: on && !vertical
-    function popKind(k, x) { barPop.fromW = 40; barPop.toggle(k, isNaN(x) || x <= 0 ? body.width - 200 : x - gap) }
+    function popKind(k, x) {
+        const s = slotOf(k)
+        if (s) { popAt(s, k); return }
+        barPop.fromW = 40; barPop.toggle(k, isNaN(x) || x <= 0 ? body.width - 200 : x - gap)
+    }
     readonly property var holes: [hitBar, hitPop, hitMenu, hitIsl, hitRec]
 
     Component { id: mWeather
@@ -856,13 +891,19 @@ PanelWindow {
         readonly property bool onlyIsland: mods.length === 1 && mods[0] === "island"
         // the gap between modules lives inside each module, so a module that comes or goes slides the others
         readonly property real sp: bar.sty === "pills" ? 8 : (bar.goo ? 2 : 14)
+        // a card comes out of it (hostAt)
+        readonly property real hx: x
+        readonly property real hw: width
+        readonly property real hr: Look.sq ? 0 : height / 2
+        readonly property real oL: soft ? bar.outOf(zone, false) : radius
+        readonly property real oR: soft ? bar.outOf(zone, true) : radius
+        topLeftRadius: bar.atBottom ? oL : radius; topRightRadius: bar.atBottom ? oR : radius
+        bottomLeftRadius: bar.atBottom ? radius : oL; bottomRightRadius: bar.atBottom ? radius : oR
         width: Math.max(0, row.width - sp) + (soft && any && !onlyIsland ? (bar.goo ? 12 : 28) : 0)
         height: bar.barH
         radius: Look.sq ? 0 : (height / 2)
         color: soft && !onlyIsland ? (tint ? gp.container : bar.bg) : "transparent"
         Behavior on color { ColorAnimation { duration: 300 } }
-        border.width: soft && !onlyIsland ? 1 : 0
-        border.color: bar.line
         Frame { visible: Look.sq && Look.frameIn > 0 && zone.soft && !zone.onlyIsland }      // V4.98 Minimal mode
         Row {
             id: row
@@ -873,7 +914,15 @@ PanelWindow {
                 delegate: Item {
                     id: slot
                     readonly property bool shown: ld.status === Loader.Ready && ld.item && ld.item.shown !== false
-                    readonly property bool pill: bar.sty === "pills" && modelData !== "island"     // (the island is a pill already)
+                    readonly property string mod: modelData
+                    readonly property bool isle: modelData === "island"
+                    readonly property bool pill: bar.sty === "pills" && !isle     // (the island is a pill already)
+                    // where it is in the bar, for a card that comes out of it
+                    readonly property real hw: full
+                    readonly property real hx: zone.x + row.x + x + (width - full) / 2
+                    readonly property real hr: Look.sq ? 0 : height / 2
+                    Component.onCompleted: bar.slots = bar.slots.concat([slot])
+                    Component.onDestruction: if (bar) bar.slots = bar.slots.filter(function(s) { return s && s !== slot })
                     // Google: every module has room around it and a soft state layer when you point at it
                     readonly property bool lay: bar.goo && modelData !== "launcher" && modelData !== "island" && !zone.tint
                     // it grows in when it appears (a new module, music that starts) and folds away when it goes
@@ -895,12 +944,42 @@ PanelWindow {
                         color: bar.fg; opacity: sh.hovered ? 0.1 : 0
                         Behavior on opacity { NumberAnimation { duration: 160 } } }
                     Rectangle { visible: slot.pill; anchors.centerIn: parent; width: slot.full; height: bar.barH
-                        radius: Look.sq ? 0 : (height / 2); color: bar.bg; border.width: 1; border.color: bar.line
+                        radius: Look.sq ? 0 : (height / 2); color: bar.bg
+                        readonly property real oL: slot.pill ? bar.outOf(slot, false) : radius
+                        readonly property real oR: slot.pill ? bar.outOf(slot, true) : radius
+                        topLeftRadius: bar.atBottom ? oL : radius; topRightRadius: bar.atBottom ? oR : radius
+                        bottomLeftRadius: bar.atBottom ? radius : oL; bottomRightRadius: bar.atBottom ? radius : oR
                         Frame { } }      // V4.98 Minimal mode
                     Loader { id: ld; anchors.centerIn: parent; sourceComponent: bar.compFor(modelData) }
                 }
             }
         }
+    }
+
+    // ---------- V9.1.7 a notch: a part of the bar that is one piece with the edge of the screen. side: -1 in the left corner,
+    // 1 in the right one, 0 between them. It opens for a card that comes out of it ----------
+    component Notch: Item {
+        id: nt
+        property int side: 0
+        property bool there: false
+        property real hx: 0
+        property real hw: 0
+        readonly property real hr: Look.sq ? 0 : 20
+        readonly property real lx: side < 0 ? 0 : bar.wideOf(nt, false)
+        readonly property real rx: side > 0 ? body.width : bar.wideOf(nt, true)
+        readonly property real oL: side < 0 ? 0 : bar.outOf(nt, false)
+        readonly property real oR: side > 0 ? 0 : bar.outOf(nt, true)
+        readonly property alias block: nb
+        x: 0; y: 0; width: parent.width; height: bar.barH; opacity: bar.barK
+        Rectangle {
+            id: nb
+            x: nt.lx; width: Math.max(0, nt.rx - nt.lx); height: parent.height; color: bar.flowFill
+            topLeftRadius: bar.atBottom ? nt.oL : 0; topRightRadius: bar.atBottom ? nt.oR : 0
+            bottomLeftRadius: bar.atBottom ? 0 : nt.oL; bottomRightRadius: bar.atBottom ? 0 : nt.oR
+            Frame { visible: Look.sq && Look.frameIn > 0 }
+        }
+        Ear { visible: nt.side >= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; x: nb.x - r; y: bar.atBottom ? nt.height - r : 0 }
+        Ear { visible: nt.side <= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; x: nb.x + nb.width; y: bar.atBottom ? nt.height - r : 0 }
     }
 
     // ---------- the bar ----------
@@ -918,29 +997,43 @@ PanelWindow {
         }]
 
 
-        // flat / floating: one background behind everything
+        // a soft shadow round the parts that float. Only round them: it was filled, so every pill had a darker one inside (V9.1.7)
+        Repeater {
+            model: bar.shadowOn ? (bar.card ? [body] : (body.soft ? [zl, zc, zr] : [])) : []
+            delegate: Item {
+                id: sd
+                required property var modelData
+                visible: modelData.visible !== false && modelData.width > 0 && modelData.onlyIsland !== true && bar.barK > 0.01
+                // (not while a card is one piece with it: a line showed between the two)
+                opacity: bar.barK * (1 - bar.heldBy(modelData === body ? whole : modelData))
+                x: modelData === body ? 0 : modelData.x; y: 1; width: modelData.width; height: bar.barH
+                Repeater { model: 4
+                    Rectangle { required property int index; readonly property int w: index + 1; anchors.fill: parent; anchors.margins: -w; color: "transparent"; border.width: w; border.color: Qt.rgba(0, 0, 0, 0.04)
+                        radius: Look.sq ? 0 : (bar.card ? 18 : bar.barH / 2) + w } }
+            }
+        }
+
+        // flow / floating: one background behind everything
         Rectangle {
             id: bodyBg
             Frame { }      // V4.98 Minimal mode
             anchors.fill: parent
-            visible: (bar.sty === "flat" || bar.flow || bar.card) && bar.barK > 0.01
+            visible: (bar.flow || bar.card) && bar.barK > 0.01
             opacity: bar.barK
-            radius: Look.sq ? 0 : ((bar.card ? 18 : 0))
-            color: bar.card ? body.frameFill : (bar.flow ? bar.flowFill : bar.bg)
-            border.width: bar.card ? 1 : 0
-            border.color: bar.line
-            Rectangle { visible: bar.sty === "flat"; width: parent.width; height: 1; color: bar.line
-                anchors.bottom: bar.atBottom ? undefined : parent.bottom; anchors.top: bar.atBottom ? parent.top : undefined }
+            radius: bar.card && !Look.sq ? 18 : 0
+            readonly property real oL: bar.card && !Look.sq ? bar.outOf(whole, false) : 0
+            readonly property real oR: bar.card && !Look.sq ? bar.outOf(whole, true) : 0
+            topLeftRadius: bar.atBottom ? oL : radius; topRightRadius: bar.atBottom ? oR : radius
+            bottomLeftRadius: bar.atBottom ? radius : oL; bottomRightRadius: bar.atBottom ? radius : oR
+            color: bar.flowFill
         }
 
         // flow: the screen looks rounded under the bar
-        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; visible: bar.flow && !Look.sq && bar.barK > 0.01 && barPop.nearL < 0.6; x: 0; y: bar.atBottom ? -r : bar.barH }
-        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; visible: bar.flow && !Look.sq && bar.barK > 0.01 && barPop.nearR < 0.6; x: body.width - r; y: bar.atBottom ? -r : bar.barH }
+        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; visible: (bar.flow || (nl.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearL < 0.6; x: 0; y: bar.atBottom ? -r : bar.barH }
+        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; visible: (bar.flow || (nr.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearR < 0.6; x: body.width - r; y: bar.atBottom ? -r : bar.barH }
 
-        readonly property bool soft: bar.sty === "islands" || (bar.goo && !bar.flow)
-        readonly property real edge: (bar.flow ? 10 : bar.sty === "flat" ? 14 : (bar.card ? 8 : 0))
-        // floating: one background a step darker than the pills on it
-        readonly property color frameFill: Look.sq ? gp.minSurface : Qt.rgba(body.hbase.r, body.hbase.g, body.hbase.b, Look.flat ? 1 : Math.min(1, bar.alpha + 0.12))
+        readonly property bool soft: bar.sty === "islands" || bar.sty === "dynamic"
+        readonly property real edge: bar.roots ? 10 : 0
         // notch: every zone sits inside one notch in the middle of the edge
         readonly property real ngap: 22
         readonly property real nW: !bar.notchAll ? (zc.any ? zc.width : 0)
@@ -958,47 +1051,18 @@ PanelWindow {
         readonly property real nX: islMid ? Math.round(width / 2 - islRel) : Math.round((width - nW) / 2)
         readonly property real nHalf: islMid ? Math.max(islRel, nW - islRel) : nW / 2
 
-        // a soft shadow under every background (the bar floats above the wallpaper)
-        Repeater {
-            model: bar.shadowOn ? (bar.card ? [body] : (bar.sty === "islands" || (bar.goo && !bar.flow) ? [zl, zc, zr] : [])) : []
-            delegate: Item {
-                readonly property var src: modelData
-                visible: src.visible !== false && src.width > 0 && src.onlyIsland !== true && bar.barK > 0.01
-                opacity: bar.barK
-                x: src === body ? 0 : src.x; y: (src === body ? 0 : src.y) + 3
-                width: src.width; height: bar.barH
-                Rectangle { anchors.fill: parent; anchors.margins: -1; radius: Look.sq ? 0 : (bar.card && src === body ? 19 : height / 2); color: Qt.rgba(0, 0, 0, 0.18) }
-                Rectangle { anchors.fill: parent; anchors.margins: -3; radius: Look.sq ? 0 : (bar.card && src === body ? 21 : height / 2); color: Qt.rgba(0, 0, 0, 0.08) }
-            }
-        }
+        // ---------- the notches ----------
+        Notch { id: nl; side: -1; there: bar.notchSides && zl.any; visible: there && bar.barK > 0.01; hx: 0; hw: zl.x + zl.width + 16 }
+        Notch { id: nr; side: 1; there: bar.notchSides && zr.any; visible: there && bar.barK > 0.01; hx: zr.x - 16; hw: body.width - hx }
+        // (with nothing in the middle it is still there for the launcher)
+        Notch { id: nc; readonly property real pad: body.nW > 0 ? 18 : 0; there: bar.notch && body.nW > 0; visible: bar.notch && (there || rx - lx > 1) && bar.barK > 0.01
+            hx: Math.round(body.width / 2 - body.nHalf) - pad; hw: 2 * (body.width / 2 - hx) }
 
-        // the notch's body without its ears and the room for its shadow (niri blurs exactly this)
-        Item { id: notchBody; visible: bar.notch; x: notchBg.x + notchBg.ear; y: notchBg.y
-            width: Math.max(0, notchBg.width - 2 * notchBg.ear); height: notchBg.height }
-        // ---------- notch background (and its shadow) ----------
-        NotchShape {
-            id: notchBg
-            visible: bar.notch && bar.barK > 0.01 && body.nW > 0
-            opacity: bar.barK
-            flip: bar.atBottom
-            // a little more room round the middle alone, so it reads as a notch and not a tight sleeve
-            readonly property real pad: bar.notchSides ? 34 : 20
-            width: Math.round(2 * body.nHalf) + 2 * ear + 2 * pad
-            height: bar.barH + bar.gap
-            x: Math.round(body.width / 2 - body.nHalf) - ear - pad
-            y: bar.atBottom ? 0 : -bar.gap
-            fill: Look.sq ? gp.minSurface : Qt.rgba(0.02, 0.02, 0.025, Look.flat ? 1 : bar.alpha)
-            shadow: bar.shadowOn
-        }
-
-        // the darkest layer: the floating card under the pills
-        readonly property color hbase: Look.sq ? gp.minSurface : Qt.darker(gp.surface, 1.35)
-
-        Zone { id: zl; mods: bar.lay.left || []; soft: body.soft || bar.notchSides; opacity: bar.barK; visible: bar.barK > 0.01
+        Zone { id: zl; mods: bar.lay.left || []; soft: body.soft; opacity: bar.barK; visible: any && bar.barK > 0.01
             x: bar.notchAll ? body.nX : body.edge }
-        Zone { id: zc; mods: bar.lay.center || []; soft: body.soft; opacity: bar.barK; visible: bar.barK > 0.01
+        Zone { id: zc; mods: bar.lay.center || []; soft: body.soft; opacity: bar.barK; visible: any && bar.barK > 0.01
             x: Math.round(bar.notch ? body.nX + (bar.notchAll && zl.any ? zl.width + body.ngap : 0) : (body.width - width) / 2) }
-        Zone { id: zr; mods: bar.lay.right || []; soft: body.soft || bar.notchSides; opacity: bar.barK; visible: bar.barK > 0.01
+        Zone { id: zr; mods: bar.lay.right || []; soft: body.soft; opacity: bar.barK; visible: any && bar.barK > 0.01
             x: bar.notchAll ? body.nX + body.nW - width : body.width - width - body.edge }
 
         // ---------- dynamic: the island in the middle ----------
@@ -1007,18 +1071,20 @@ PanelWindow {
             // without the island module only its cards show (the clock, SUPER + ALT + D, notifications stay pop-ups)
             visible: bar.on || bar.ghostOnly
             ghost: !bar.on || !(bar.hasIsland && bar.islSlot !== null)
-            onInfoOpenChanged: if (infoOpen) barPop.close()
+            readonly property real hx: x
+            readonly property real hw: width
+            readonly property real hr: Look.sq ? 0 : height / 2
+            cardHost: bar.hostAt(x + width / 2)
             onPinnedChanged: if (pinned) barPop.close()
             bar: bar
             pal: gp
             nf: bar.nf
-            // in the notch it is the notch's own color, so at rest it is part of it
             areaW: body.width
-            fill: bar.notch ? notchBg.fill : bar.flow ? bar.flowFill : (bar.goo ? gp.surface : Qt.rgba(bar.bg.r, bar.bg.g, bar.bg.b, Math.min(1, bar.alpha + 0.14)))
+            fill: bar.skin
             // at rest it only casts a shadow when it stands alone (not inside the notch or a pill with modules)
             // V7.0 (issue #43): a bar that is one background (Island, Flat, Frame, Floating) holds the island like the
             // notch does: no darker pill of its own, which stood as tall as the bar and over its outline
-            flatRest: bar.notch || bar.flow || bar.sty === "flat" || bar.card || (!bar.islAlone && bar.sty !== "pills")
+            flatRest: bar.roots || (!bar.islAlone && bar.sty !== "pills")
             readonly property real cx: bar.islSlot ? bar.islSlot.bx + bar.islSlot.width / 2 : body.width / 2
             x: Math.round(Math.max(0, Math.min(body.width - width, cx - width / 2)))
             y: bar.atBottom ? bar.barH - height : 0
@@ -1041,8 +1107,10 @@ PanelWindow {
             st: bar.st
             sink: bar.sink
             barH: bar.barH
-            hug: bar.flow; hugFill: bar.flowFill
-            readonly property real away: bar.flow ? 0 : 8
+            hug: bar.on && !bar.vertical; hugFill: bar.skin
+            grows: bar.notch; wall: bar.flow || bar.notch; neckH: bar.roots ? 0 : 10
+            hostOf: function(x) { return bar.hostAt(x) }
+            readonly property real away: hug ? joint.neck : 8
             y: down ? bar.barH + away : -height - away
             z: 41
             // one card at a time: the island's card folds away when one of these opens, and the other way round
@@ -1063,34 +1131,20 @@ PanelWindow {
         Item {
             id: recIsland
             readonly property bool on: bar.recOn && !bar.hasIsland
-            width: recRow.width + 40 + (bar.notch ? 2 * 14 : 0)
+            width: recRow.width + 40
             height: 46
-            x: bar.notch ? body.nX + body.nW + 14 - width : body.width - width - body.edge
-            y: bar.atBottom ? -height - (bar.notch ? 0 : 6) : bar.barH + (bar.notch ? bar.gap - 1 : 6)
+            x: body.width - width - body.edge
+            y: bar.atBottom ? -height - 6 : bar.barH + 6
             opacity: on ? 1 : 0
             scale: on ? 1 : 0.85
             visible: opacity > 0.01
             transformOrigin: bar.atBottom ? Item.Bottom : Item.Top
             Behavior on opacity { NumberAnimation { duration: 220 } }
             Behavior on scale { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
-            NotchShape {
-                anchors.fill: parent
-                visible: bar.notch
-                flip: bar.atBottom
-                fill: notchBg.fill
-                shadow: bar.shadowOn
-            }
-            Rectangle {
-                anchors.fill: parent
-                visible: !bar.notch
-                radius: Look.sq ? 0 : (height / 2)
-                color: bar.bg
-                border.width: 1; border.color: bar.line
-            }
+            Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (height / 2); color: bar.skin }
             Row {
                 id: recRow
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: bar.notch ? (bar.atBottom ? 3 : -3) : 0
                 spacing: 16
                 // the red dot breathes while it records
                 Rectangle {

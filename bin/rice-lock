@@ -6,6 +6,7 @@
   rice-lock preview                             show the lock screen in a window (Esc closes it)
   rice-lock test                                lock for real, but it unlocks itself after 30 seconds (try the keyboard)
   rice-lock greet | notif | notif-count | notif-apps | weather | media     (text for the lock screen)
+  rice-lock widgets JSON                        the widgets on the lock screen (Edit mode > Lock screen): {"base": [W, H], "widgets": {ID: {...}}}
   rice-lock fingerprint                         JSON: is there a sensor with a finger enrolled (fprintd)
   rice-lock screen off|on                       (used by hypridle)
 
@@ -15,6 +16,7 @@ few seconds or quits without unlocking, hyprlock takes over, so you are never lo
 """
 import fcntl
 import json
+import math
 import os
 import re
 import shutil
@@ -61,6 +63,41 @@ CHOICES = {"d_look": DIGITS, "d_color": ["accent", "full", "white"], "d_side": [
            "input": ["pill", "box", "line"], "background": ["screenshot", "wallpaper", "color"]}
 
 
+# V9.1.7: the desktop's widgets on the lock screen, each with a place and a look of its own (LockWidgets.qml)
+LOCK_WIDGETS = ("visualizer", "media", "resources", "battery", "focus", "date", "sky", "player", "storage", "trio", "forecast", "music",
+                "datepill", "week", "count", "photo", "world", "net", "words")
+W_NUM = {"x": (-4000, 16000), "y": (-4000, 16000), "w": (40, 16000), "h": (20, 16000), "scale": (0.2, 4), "opacity": (0.05, 1), "bg": (0, 1),
+         "focus": (1, 240), "every": (0, 1440)}
+W_BOOL = ("enabled", "flip", "words")
+W_TEXT = ("style", "color", "edge", "bars", "shape", "gap", "gain", "cities", "day", "title", "photo")
+# what a widget shows, not how it looks: the same as on the desktop unless it says something else
+W_SAME = ("photo", "every", "cities", "day", "title", "words", "focus")
+
+
+def clean_widgets(w):
+    out = {}
+    for k, v in (w.items() if isinstance(w, dict) else []):
+        if k not in LOCK_WIDGETS or not isinstance(v, dict):
+            continue
+        o = {}
+        for n, x in v.items():
+            if n in W_BOOL and isinstance(x, bool):
+                o[n] = x
+            elif n in W_NUM and isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x):
+                o[n] = clamp(x, *W_NUM[n])
+            elif n in W_TEXT and isinstance(x, (str, int, float)) and not isinstance(x, bool):
+                o[n] = str(x)[:400]
+        out[k] = o
+    return out
+
+
+def clean_base(b):
+    try:
+        return [int(clamp(float(b[0]), 0, 16000)), int(clamp(float(b[1]), 0, 16000))]
+    except Exception:
+        return [0, 0]
+
+
 def die(m):
     sys.stderr.write(m + "\n")
     sys.exit(1)
@@ -102,6 +139,8 @@ def load():
                 c[k] = int(clamp(float(v), *INTS[k]))
             except Exception:
                 c[k] = d
+    c["widgets"] = clean_widgets(raw.get("widgets"))
+    c["wbase"] = clean_base(raw.get("wbase"))
     return c
 
 
@@ -505,18 +544,27 @@ FALLBACK = HOME + "/.cache/rice/lock-fallback"
 # the parts it shares with the desktop shell (copied from rice-desktop when they are newer)
 SHARED = ["Look", "Fonts", "DashFont", "MIcon", "T", "Blob", "ShapeImage", "WavyLine", "WavyArc",
           "RoundImage", "NPal", "Trigger", "Shadow", "Tr", "Digits", "Depth", "LockFace", "Frost", "Glyphs"]
+# ... and, when there are widgets on it, everything they are made of
+SHARED_WIDGETS = ["LockWidgets", "LockWidget", "WidgetBody", "WPal", "LumGrid", "Card", "CavaFeed", "CavaUser", "Frame", "Holi", "LiquidRing", "LiquidWave",
+                  "LyricLine", "Lyrics", "LyricsUser", "Player", "Sfx", "SfxBank", "SlowSpin", "SmoothWheel", "Sparkline", "Stats", "StatsHold", "Strings",
+                  "WxIcon", "MediaWidget", "ResourcesWidget", "BatteryWidget", "FocusWidget", "SkyWidget", "PlayerWidget", "StorageWidget",
+                  "TrioWidget", "ForecastWidget", "MusicCardWidget", "DatePillWidget", "WeekWidget", "CountWidget", "PhotoWidget", "WorldWidget",
+                  "NetWidget", "WordsWidget", "DateWidget", "VizWidget"]
 
 
-def sync_shared():
-    # V4.51 made the desktop's Player a singleton; an old copy of it here would stop the lock screen from loading
-    try:
-        os.remove(LOCKQS + "/Player.qml")
-    except OSError:
-        pass
-    for n in SHARED:
-        src, dst = QS + "/rice-desktop/%s.qml" % n, LOCKQS + "/%s.qml" % n
+def sync_shared(widgets=False):
+    # V4.51 made the desktop's Player a singleton; an old copy of it here would stop the lock screen from loading. Without
+    # widgets nothing they are made of stays here
+    if not widgets:
+        for n in SHARED_WIDGETS:
+            try:
+                os.remove(LOCKQS + "/%s.qml" % n)
+            except OSError:
+                pass
+    for n in [x + ".qml" for x in SHARED + (SHARED_WIDGETS if widgets else [])] + (["strings.frag.qsb"] if widgets else []):
+        src, dst = QS + "/rice-desktop/" + n, LOCKQS + "/" + n
         try:
-            if os.path.exists(src) and (not os.path.exists(dst) or open(src).read() != open(dst).read()):
+            if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):
                 tmp = dst + ".rice-new"
                 shutil.copyfile(src, tmp)
                 os.replace(tmp, dst)
@@ -568,7 +616,7 @@ def lock_now(preview=False, test=False):
         if not preview:
             hyprlock()
         return
-    sync_shared()
+    sync_shared(any(w.get("enabled") for w in c["widgets"].values()))
     os.makedirs(HOME + "/.cache/rice", exist_ok=True)
     # Background: Screenshot: what is on the screen now (taken before the lock covers it)
     # (the Depth style lets it fade into the wallpaper)
@@ -658,6 +706,17 @@ def main(argv):
                 out["cut"] = dj["cut"]
         except Exception:
             pass
+        # what the widgets show and how see-through they are is set for the desktop
+        try:
+            dj = json.load(open(DESKTOP))
+        except Exception:
+            dj = {}
+        for k, w in out["widgets"].items():
+            for n in W_SAME:
+                x = (dj.get("widgets", {}).get(k) or {}).get(n)
+                if n not in w and x is not None:
+                    w[n] = x
+        out["wlook"] = {"alpha": dj.get("widgetOpacity", 1), "adapt": dj.get("widgetAdapt", True) is not False, "blur": dj.get("widgetBlur", True) is not False}
         out["pam"] = "hyprlock" if os.path.exists("/etc/pam.d/hyprlock") else "login"
         out["shell_ok"] = bool(qs_bin()) and os.path.exists(LOCKQS + "/shell.qml")
         out["has_hyprlock"] = bool(shutil.which("hyprlock"))
@@ -713,6 +772,16 @@ def main(argv):
         if k == "clock_font" and fam and not font_installed(fam) and os.path.exists(BIN + "/rice-fonts"):
             subprocess.Popen(["bash", "-c", '"$1" >/dev/null 2>&1; "$2" apply', "_", BIN + "/rice-fonts", BIN + "/rice-lock"],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    elif cmd == "widgets":
+        try:
+            j = json.loads(argv[2])
+            w = j["widgets"]
+            assert isinstance(w, dict)
+        except Exception:
+            die('usage: rice-lock widgets \'{"base": [1920, 1080], "widgets": {"sky": {"enabled": true, "x": 40, "y": 60}}}\'')
+        c = load()
+        c["widgets"], c["wbase"] = clean_widgets(w), clean_base(j.get("base"))
+        save(c)
     elif cmd == "reset":
         if os.path.exists(CFG):
             os.remove(CFG)

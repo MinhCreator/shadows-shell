@@ -13,7 +13,7 @@ PanelWindow {
     property real cy: -1
     readonly property bool side: !fromDock && bc.enabled !== false && (bc.position === "left" || bc.position === "right")
     readonly property bool atRight: bc.position === "right"
-    readonly property real sideSpace: (bc.height ? bc.height + 4 : 42) + (bc.style === "flat" ? 0 : 16) + 8
+    readonly property real sideSpace: (bc.height ? bc.height + 4 : 42) + (["flow", "notch", "flat"].indexOf(bc.style) >= 0 ? 0 : 16) + 8
     readonly property bool atBottom: fromDock || bc.position === "bottom"
     readonly property real space: fromDock ? dockSpace : 12
     property alias open: card.open
@@ -28,6 +28,9 @@ PanelWindow {
     NiriBlur { win: ms; items: [card]; radius: Look.sq ? 0 : 28; on: card.open && card.t > 0.98 }
     MouseArea { anchors.fill: parent; onClicked: card.close() }
     Item { id: keys; focus: true; Keys.onEscapePressed: card.close() }
+    // what the bar would do for them
+    StatsHold { on: ms.visible && card.kind === "system" }
+    Timer { interval: 1800000; repeat: true; triggeredOnStart: true; running: ms.visible && (card.kind === "weather" || card.kind === "calendar"); onTriggered: BarSvc.refreshWx() }
     NPal { id: np; theme: "shell"; alpha: Math.min(1, (ms.bc.opacity !== undefined ? ms.bc.opacity : 0.72) + 0.08); cardAlpha: Look.tiles }
     BarPop {
         id: card
@@ -35,6 +38,7 @@ PanelWindow {
         areaW: ms.width
         down: !ms.atBottom || ms.side
         st: Stats.st
+        wx: BarSvc.wx
         // a side bar: it grows out of the edge, level with the icon
         x: ms.side ? (ms.atRight ? ms.width - ms.sideSpace - width : ms.sideSpace) : wantX
         edgeAt: ms.side ? (ms.atRight ? width - 30 : 30) : NaN

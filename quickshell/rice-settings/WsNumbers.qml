@@ -58,7 +58,7 @@ Item {
             readonly property real p: Math.max(0, 1 - Math.abs((index + 0.5) * wn.cw - mk.cx) / (wn.cw * 0.62))
             readonly property color c: wn.full(index) ? wn.fg : wn.dim
             x: index * wn.cw; width: wn.cw; height: wn.u; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            text: String(index + 1); font.family: wn.family; font.pixelSize: Math.max(5, Math.round(wn.u * 0.54)); font.weight: Font.Bold
+            text: String(index + 1); font.family: wn.family; font.pixelSize: Math.max(5, Math.round(wn.u * 0.58)); font.weight: Font.Bold
             color: Qt.rgba(c.r + (wn.ink.r - c.r) * p, c.g + (wn.ink.g - c.g) * p, c.b + (wn.ink.b - c.b) * p, 1)
             opacity: wn.full(index) || p > 0.3 ? 1 : 0.62; scale: 1 + 0.12 * p + (wn.hover === index ? 0.1 : 0)
         }

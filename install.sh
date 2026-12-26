@@ -1199,7 +1199,7 @@ reimagined_cleanup() {
   for x in I18nData StarField PresetPreview PresetScene LiquidWave PassField WavyRing ShapeImage AutostartPage NcMini PanelMock PopupMock ZoneCard; do rm -f "$HOME/.config/quickshell/rice-settings/$x.qml"; done
   for x in WeatherWidget CalendarWidget UserCard NotesWidget NowRingWidget PlayPillWidget LyricsWidget GaugeWidget \
     ProgressWidget WeatherPillsWidget TodoWidget Vibe VibeCover VibeEdge VibeWeather VibeLyrics VibeUser VizStrip \
-    Garland Snow HugShape ScreenFrame BlackHoleMark MusicPop VolumeMenu BatteryMenu WifiMenu BluetoothMenu PowerMenu; do
+    Garland Snow HugShape ScreenFrame BlackHoleMark NotchShape MusicPop VolumeMenu BatteryMenu WifiMenu BluetoothMenu PowerMenu; do
     rm -f "$HOME/.config/quickshell/rice-desktop/$x.qml"
   done
   rm -f "$HOME/.config/quickshell/rice-settings/MoonLogo.qml" "$HOME/.config/quickshell/rice-welcome/MoonLogo.qml"

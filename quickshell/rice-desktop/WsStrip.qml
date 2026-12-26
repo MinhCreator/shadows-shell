@@ -159,7 +159,7 @@ Item {
         function bind(k, f) { item[k] = Qt.binding(f) }
         onLoaded: {
             bind("n", function() { return wsm.count }); bind("act", function() { return wsm.fi }); bind("occ", function() { return wsm.occs }); bind("hover", function() { return wsm.over })
-            bind("u", function() { return Math.min(26, Math.round(wsm.h * 0.68)) })
+            bind("u", function() { return Math.max(16, Math.min(32, Math.round(wsm.h * 0.74))) })
             bind("acc", function() { return host.wsTint(host.focusedId) }); bind("ink", function() { return wsm.gp ? wsm.gp.inkPrimary : "black" })
             bind("fg", function() { return host.goo ? wsm.gp.fg : host.fg }); bind("dim", function() { return host.goo ? wsm.gp.dim : host.dim })
             bind("cont", function() { return host.goo ? wsm.gp.container : Qt.rgba(0.27, 0.27, 0.28, 1) })

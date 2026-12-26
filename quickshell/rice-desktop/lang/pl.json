@@ -794,5 +794,9 @@
  "Only the names of the apps are counted, and it never leaves this computer.": "Liczą się tylko nazwy aplikacji i nic nie opuszcza tego komputera.",
  "%1 less than yesterday at this time": "%1 mniej niż wczoraj o tej porze",
  "%1 more than yesterday at this time": "%1 więcej niż wczoraj o tej porze",
- "It counts from now on": "Liczy od teraz"
+ "It counts from now on": "Liczy od teraz",
+ "Notification": "Powiadomienie",
+ "The same as on the desktop": "Tak samo jak na pulpicie",
+ "Drag a widget or the clock  ·  a corner makes it bigger  ·  arrows nudge  ·  Ctrl+Z undoes": "Przeciągnij widżet albo zegar  ·  róg powiększa  ·  strzałki przesuwają  ·  Ctrl+Z cofa",
+ "Strings": "Struny"
 }

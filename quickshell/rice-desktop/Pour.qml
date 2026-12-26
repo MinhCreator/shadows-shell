@@ -3,8 +3,8 @@ import Quickshell.Wayland
 import QtQuick
 import "pour.js" as P
 
-// V9.1.2: a window that is one big card and comes out of the bar. With the Flow bar it is one piece with it and pours out of its
-// middle; over a game (or with another bar) it drops in from the edge of the screen. The window is as big as the card, so a
+// V9.1.2: a window that is one big card and comes out of the bar. With the Flow, Floating and Notch bars it is one piece with it and
+// pours out of its middle; over a game (or with another bar) it drops in from the edge of the screen. The window is as big as the card, so a
 // frame of its way in costs the card and not the whole screen. What it shows goes inside; `t` runs evenly from 0 to 1.
 PanelWindow {
     id: pw
@@ -23,7 +23,7 @@ PanelWindow {
     property bool pre: false                    // the clear sheet behind it (Catch.qml) comes first, so it lies below
     function show() {
         if (pre) return
-        hug = !!bar && bar.flow && bar.on && !bar.vertical && !(ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen)
+        hug = !!bar && bar.roots && bar.on && !bar.vertical && !(ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen)
         up = hug ? bar.atBottom : false
         pre = true
         Qt.callLater(function() { if (pw.pre) { pw.open = true; goT.restart() } })
@@ -49,7 +49,7 @@ PanelWindow {
     color: "transparent"
     anchors { top: !pw.up; bottom: pw.up }
     readonly property int off: hug ? 0 : 12
-    readonly property real edge: hug && bar.shownBar ? bar.barH + bar.gap * 2 : 0
+    readonly property real edge: hug && bar.shownBar ? bar.pourEdge : 0
     margins { top: pw.edge; bottom: pw.edge }
     implicitWidth: cardW + 52
     implicitHeight: Math.max(room, cardH) + off + 34
@@ -76,9 +76,10 @@ PanelWindow {
             border.width: pw.hug ? 0 : 1; border.color: pw.pal ? pw.pal.line : Qt.rgba(1, 1, 1, 0.06)
             Frame { }
         }
-        readonly property real er: pw.hug && !Look.sq ? Math.min(22, height * 0.5) : 0
+        readonly property real er: pw.hug && !bar.notch && !Look.sq ? Math.min(22, height * 0.5) : 0
         Ear { r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 2 : 1; x: -r; y: pw.up ? shape.height - r : 0 }
         Ear { r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 3 : 0; x: shape.width; y: pw.up ? shape.height - r : 0 }
+        Pourer { bar: pw.bar; on: pw.hug && pw.visible; sx: pw.spot.x - 26 + shape.x; w: shape.width; h: shape.height }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         Item {
             anchors.fill: parent; clip: true
