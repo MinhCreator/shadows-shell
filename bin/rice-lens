@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""rice-lens: the whole screen in your language. Everything written on it is read (tesseract), translated and laid over the
+place it stood at (ScreenLens.qml). Esc closes it.
+
+  rice-lens            the screen you are on
+  rice-lens read PNG   JSON lines for a picture: {"boxes": [...]}, then {"text": {number: translation}} as they come
+
+The picture never leaves this computer and is removed right away; the text goes to translate-shell (trans) when you have it,
+else to Google's translator, like the translation of the screenshot tool.
+"""
+import concurrent.futures
+import csv
+import importlib.machinery
+import importlib.util
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+BIN = os.path.dirname(os.path.realpath(__file__))
+sys.dont_write_bytecode = True
+_l = importlib.machinery.SourceFileLoader("hotcorner", BIN + "/rice-hotcorner")
+_s = importlib.util.spec_from_loader("hotcorner", _l)
+hc = importlib.util.module_from_spec(_s)
+_l.exec_module(hc)
+WORD = re.compile(r"[^\W\d_]{2,}")
+
+
+def say(o):
+    print(json.dumps(o, ensure_ascii=False), flush=True)
+
+
+def blocks(tsv):
+    """tesseract's words, put together: lines that stand under each other in one paragraph are one box"""
+    lines = {}
+    for w in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+        try:
+            conf, t = float(w["conf"]), (w["text"] or "").strip()
+            x, y, ww, h = (int(w[k]) for k in ("left", "top", "width", "height"))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if conf < 45 or not t or h < 6 or h > 220:
+            continue
+        lines.setdefault((int(w["block_num"]), int(w["par_num"]), int(w["line_num"])), []).append((x, y, ww, h, t, conf))
+    rows = []
+    for k in sorted(lines):
+        # a wide hole in a line: two columns that tesseract took for one
+        parts, cur = [], []
+        for w in sorted(lines[k]):
+            if cur and w[0] - (cur[-1][0] + cur[-1][2]) > 2.2 * max(c[3] for c in cur):
+                parts.append(cur)
+                cur = []
+            cur.append(w)
+        parts.append(cur)
+        for ws in parts:
+            hs = sorted(w[3] for w in ws)
+            b = {"x": ws[0][0], "y": min(w[1] for w in ws), "r": max(w[0] + w[2] for w in ws), "b": max(w[1] + w[3] for w in ws),
+                 "lh": hs[len(hs) // 2], "n": 1, "t": " ".join(w[4] for w in ws), "c": sum(w[5] for w in ws) / len(ws)}
+            # an icon read as a letter or two: only what tesseract is really sure of
+            if b["c"] >= (85 if sum(c.isalpha() for c in b["t"]) < 5 else 58):
+                rows.append(b)
+    # a sentence goes on in the next line when the line before is long, does not end there, and the two stand close under each
+    # other in the same size; the short lines of a menu stay on their own
+    out = []
+    for b in sorted(rows, key=lambda b: (b["y"], b["x"])):
+        p = next((p for p in reversed(out) if -0.3 * p["lh"] <= b["y"] - p["b"] < 1.15 * p["lh"] and abs(b["x"] - p["x"]) < 1.6 * p["lh"] and 0.68 < b["lh"] / p["lh"] < 1.47
+                  and len(p["last"]) >= 28 and not re.search(r"[.!?:][\"\u201d')]*$", p["last"]) and p["lr"] - p["x"] > 0.6 * (b["r"] - b["x"])), None)
+        if p:
+            p.update(r=max(p["r"], b["r"]), x=min(p["x"], b["x"]), b=max(p["b"], b["b"]), n=p["n"] + 1, last=b["t"], lr=b["r"],
+                     t=p["t"][:-1] + b["t"] if p["t"].endswith("-") else p["t"] + " " + b["t"])
+        else:
+            out.append(dict(b, last=b["t"], lr=b["r"]))
+    # only what has words in it (no icons read as letters, no numbers)
+    return [b for b in out if WORD.search(b["t"]) and sum(c.isalpha() for c in b["t"]) >= 0.45 * len(b["t"].replace(" ", ""))][:160]
+
+
+def same(a, b):
+    return re.sub(r"\W", "", a).lower() == re.sub(r"\W", "", b).lower()
+
+
+def read(pic):
+    if not shutil.which("tesseract"):
+        return say({"why": "tesseract"})
+    code, langs = hc.q(["tesseract", "--list-langs"], timeout=5)
+    have = [x.strip() for x in langs.splitlines()[1:] if x.strip() and x.strip() != "osd"]
+    to = hc.my_lang()
+    want = [x for x in ("eng", hc.TESS_LANG.get(to, "")) if x in have] or have[:1]
+    if not want:
+        return say({"why": "tesseract"})
+    try:
+        r = subprocess.run(["tesseract", pic, "-", "-l", "+".join(want), "--psm", "11", "tsv"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        return say({"why": "slow"})
+    bs = blocks(r.stdout)
+    # letters like g and b make a line look higher than it is: lines of about one size near each other get one size
+    for b in bs:
+        near = sorted(o["lh"] for o in bs if 0.68 < o["lh"] / b["lh"] < 1.47 and abs(o["y"] - b["y"]) < 9 * b["lh"])
+        b["size"] = near[len(near) // 2]
+    say({"boxes": [{"s": b["size"], "x": b["x"], "y": b["y"], "w": b["r"] - b["x"], "h": b["b"] - b["y"], "n": b["n"], "t": b["t"]} for b in bs]})
+    if not bs:
+        return None
+    # several at once in one question (a line each), and one by one when the lines came back mixed up
+    groups, cur, size = [], [], 0
+    for i, b in enumerate(bs):
+        if cur and (size + len(b["t"]) > 1400 or len(cur) >= 24):
+            groups.append(cur)
+            cur, size = [], 0
+        cur.append(i)
+        size += len(b["t"]) + 1
+    groups.append(cur)
+
+    def one(i):
+        return hc.translate(bs[i]["t"], to)[0].replace("\n", " ").strip()
+
+    def many(g):
+        out = hc.translate("\n".join(bs[i]["t"] for i in g), to)[0]
+        ls = [x.strip() for x in out.split("\n")]
+        if out and len(ls) == len(g):
+            return dict(zip(g, ls))
+        return {i: one(i) for i in g} if out else {}
+    got = 0
+    with concurrent.futures.ThreadPoolExecutor(4) as ex:
+        for f in concurrent.futures.as_completed([ex.submit(many, g) for g in groups]):
+            d = f.result()
+            got += len([1 for v in d.values() if v])
+            # what was in your language already stays as it is
+            say({"text": {str(i): ("" if same(v, bs[i]["t"]) else v) for i, v in d.items() if v}})
+    say({"done": got, "why": "" if got else "offline"})
+    return None
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) == 2 and a[0] == "read":
+        read(a[1])
+        return 0
+    if a:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    name, scale, _, _ = hc.focused_output()
+    if not name:
+        code, out = hc.q(["grim", "-h"], timeout=3)
+        name = ""
+    if not shutil.which("grim"):
+        hc.notify("Screenshot tool missing", "Install grim (and slurp for regions)", "dialog-warning")
+        return 1
+    run = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    pic = "%s/rice-lens-%d.png" % (run, int(time.time() * 1000))
+    code, _ = hc.q(["grim", "-l", "0"] + (["-o", name] if name else []) + [pic], timeout=10)
+    if code != 0 or not os.path.exists(pic):
+        return 1
+    os.chmod(pic, 0o600)
+    with open(hc.CACHE + "/lens-open", "w") as f:
+        f.write("%.3f %s %s\n" % (time.time(), pic, name or "-"))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

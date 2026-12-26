@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: wi
     property var bp: null
-    readonly property var ph: [nets.implicitHeight, det.implicitHeight]
+    readonly property var ph: [nets.implicitHeight, det.implicitHeight, vpn.implicitHeight]
     implicitHeight: ph[bp ? bp.tab : 0] || 240
     Component.onCompleted: { WifiSvc.users++; WifiSvc.msg = ""; WifiSvc.askFor = "" }
     Component.onDestruction: { WifiSvc.users = Math.max(0, WifiSvc.users - 1); WifiSvc.askFor = "" }
@@ -68,6 +68,7 @@ Item {
         CardEmpty { visible: nets.none; anchors.centerIn: undefined; x: (parent.width - width) / 2; y: hero.height + 26; bp: wi.bp; icon: "wifi_find"; busy: true; text: Tr.t("Looking for networks…") }
         Text { id: er; visible: WifiSvc.msg !== ""; x: 8; y: hero.height + 8; width: parent.width - 16; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: WifiSvc.msg; color: "#ffb4ab"; font.family: Fonts.main; font.pixelSize: 12 }
     }
+    CardVpn { id: vpn; bp: wi.bp; nth: 2; live: on && wi.bp.open }
     CardPage {
         id: det
         bp: wi.bp; nth: 1

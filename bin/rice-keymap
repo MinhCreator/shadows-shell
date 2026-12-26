@@ -21,7 +21,7 @@ CONF = os.path.expanduser("~/.config/rice/keys.conf")
 DEFAULTS = {
     "terminal": "SUPER + Return", "launcher": "SUPER + R", "launcher2": "ALT + Space", "settings": "SUPER + U",
     "wallpaper": "SUPER + W", "quick": "SUPER + A", "cc": "SUPER + N", "gamebar": "SUPER + G",
-    "hud": "SUPER + SHIFT + G", "emoji": "SUPER + period",
+    "hud": "SUPER + SHIFT + G", "emoji": "SUPER + period", "lens": "SUPER + SHIFT + T",
     "dashboard": "SUPER + ALT + D", "lock": "SUPER + L", "close": "SUPER + Q", "float": "SUPER + SHIFT + V", "clipboard": "SUPER + V",
     "shot": "Print", "shotfull": "SHIFT + Print", "record": "SUPER + SHIFT + R", "widgets": "SUPER + ALT + W",
     "fullscreen": "SUPER + SHIFT + F", "maximize": "SUPER + CTRL + F", "browser": "SUPER + B", "taskview": "SUPER + TAB", "switcher": "ALT + TAB", "keys": "SUPER + slash",
@@ -52,6 +52,7 @@ COMMON_TAIL = [
     ("Screenshots and recording", "screenshot_monitor", [
         ["Print", "Screenshot tool: region, window, screen, text, translate, color", "shot"],
         ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
+        ["Super + Shift + T", "Translate everything on the screen", "lens"],
         ["Super + Shift + S", "Screenshot tool", ""],
         ["Super + Shift + R", "Record menu (again: stop)", "record"]]),
     ("Sound, brightness, music", "volume_up", [

@@ -117,6 +117,7 @@ def lua_text(c):
                    'pcall(hl.window_rule, { name = "rice-flat-opaque", match = { class = ".*" }, opacity = "1.0 override 1.0 override" })\n')
     if g:
         out.append("-- gaming mode\n")
+        out.append('pcall(hl.config, { decoration = { screen_shader = "" } })\n')
         if not c["keep_anim"]:
             out.append("pcall(hl.config, { animations = { enabled = false } })\n")
         if not c["keep_shadows"]:

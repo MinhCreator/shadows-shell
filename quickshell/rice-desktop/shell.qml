@@ -706,6 +706,9 @@ ShellRoot {
     Timer { id: menusT; interval: 120000; repeat: true; running: menusL.active; onTriggered: if (menusL.item && !menusL.item.visible) menusL.active = false }
     // Print: the screenshot tool (the screen frozen, then Region / Window / Screen / Color), and the record menu
     LazyPanel { name: "snip-open"; Snip { } }
+    // V9.1.8: the screen in your language, and the password window
+    LazyPanel { name: "lens-open"; ScreenLens { } }
+    Extras { }
     // what the screenshot tool read (text, a translation, a color)
     LazyPanel { name: "snip-result"; SnipResult { } }
     // V6.55: after a screenshot: the preview card, the editor, and pictures pinned on the screen

@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+# a NetworkManager made of a file
+import json,os,sys,time
+F=os.environ.get('FAKENM') or '/tmp/dt/nm.json'
+try: d=json.load(open(F))
+except Exception: d=[]
+a=sys.argv[1:]
+def save(): json.dump(d,open(F,'w'))
+def esc(s): return s.replace('\\','\\\\').replace(':','\\:')
+if 'show' in a:
+    f=a[a.index('-f')+1].split(',')
+    for c in d+[{'UUID':'99999999-0000-0000-0000-000000000000','TYPE':'802-11-wireless','ACTIVE':'yes','NAME':'Dom:5G'}]: print(':'.join(esc(c[k]) for k in f))
+elif 'up' in a or 'down' in a:
+    u=a[a.index('uuid')+1]; c=next((c for c in d if c['UUID']==u),None)
+    if not c: sys.exit(10)
+    time.sleep(float(os.environ.get('NMWAIT','1.2')) if 'up' in a else .1)
+    if 'up' in a and c['NAME'].startswith('Zepsuty'): print('Error: Connection activation failed: timed out',file=sys.stderr); sys.exit(4)
+    if 'up' in a and c['NAME'].startswith('Tajny'): print('Error: Secrets were required, but not provided',file=sys.stderr); sys.exit(4)
+    c['ACTIVE']='yes' if 'up' in a else 'no'; save()
+elif 'import' in a:
+    t=a[a.index('type')+1]; p=a[a.index('file')+1]
+    if t=='openvpn': print("Error: failed to find VPN plugin for openvpn.",file=sys.stderr); sys.exit(1)
+    n=os.path.basename(p)[:-5]; assert len(n)<=15; assert open(p).read()
+    d.append({'UUID':'%08d-0000-0000-0000-000000000000'%(len(d)+1),'TYPE':'wireguard','ACTIVE':'yes','NAME':n}); save()
+elif 'modify' in a:
+    next(c for c in d if c['UUID']==a[a.index('uuid')+1])['auto']=a[-1]; save()
+elif 'delete' in a: d[:]=[c for c in d if c['UUID']!=a[a.index('uuid')+1]]; save()
+elif 'radio' in a: print('enabled')
+elif 'networking' in a: print('enabled')
+elif 'general' in a: print('enabled:enabled')

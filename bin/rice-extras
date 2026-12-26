@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# rice-extras: the switches of the extras (~/.config/rice/extras.json).
+#   rice-extras state                JSON
+#   rice-extras askpass on|off       the shell's own window for the administrator's password, or the one you had before
+#   rice-extras take-over            the shell calls it before it registers: the other password agents of this session stop
+set -u
+F="$HOME/.config/rice/extras.json"
+# (the name it had before V9.1.8)
+O="$HOME/.config/rice/private.json"
+[ ! -e "$F" ] && [ -s "$O" ] && mv "$O" "$F"
+A='hyprpolkitagent|polkit-gnome-authentication-agent-1|polkit-kde-authentication-agent-1|polkit-mate-authentication-agent-1|lxqt-policykit-agent|lxpolkit|xfce-polkit'
+U="$(id -u)"
+stop_others() {
+  systemctl --user stop hyprpolkitagent.service plasma-polkit-agent.service >/dev/null 2>&1
+  pkill -u "$U" -f "(^|/)($A)( |\$)" 2>/dev/null
+  return 0
+}
+start_other() {
+  pgrep -u "$U" -f "(^|/)($A)( |\$)" >/dev/null 2>&1 && return 0
+  systemctl --user start hyprpolkitagent.service >/dev/null 2>&1 && return 0
+  local a
+  for a in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/libexec/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/libexec/polkit-gnome-authentication-agent-1 /usr/lib/polkit-kde-authentication-agent-1; do
+    [ -x "$a" ] && { setsid -f "$a" >/dev/null 2>&1 </dev/null; return 0; }
+  done
+  return 1
+}
+case "${1:-state}" in
+  state) if [ -s "$F" ]; then cat "$F"; else echo '{"askpass": false}'; fi ;;
+  askpass)
+    case "${2:-}" in on) v=true ;; off) v=false ;; *) echo "usage: rice-extras askpass on|off" >&2; exit 2 ;; esac
+    mkdir -p "${F%/*}"; printf '{"askpass": %s}\n' "$v" >"$F.tmp" && mv "$F.tmp" "$F"
+    # (off: the shell lets go first, then the other one can take the place)
+    if [ "$v" = false ]; then sleep 1; start_other || { echo "No other password window is installed (hyprpolkitagent)" >&2; exit 1; }; fi ;;
+  take-over) stop_others ;;
+  give-back) start_other ;;
+  *) sed -n '2,5p' "$0" >&2; exit 2 ;;
+esac

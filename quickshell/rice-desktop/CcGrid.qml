@@ -20,6 +20,7 @@ Item {
         wifi: ["Wi-Fi", "wifi", [2, 1], [1, 1], [4, 2]], bluetooth: ["Bluetooth", "bluetooth", [2, 1], [1, 1], [4, 2]],
         volume: ["Volume", "volume_up", [4, 1], [1, 1], [6, 2]], bright: ["Brightness", "brightness_6", [4, 1], [1, 1], [6, 2]], mic: ["Microphone", "mic", [2, 1], [1, 1], [6, 2]],
         dnd: ["Do Not Disturb", "do_not_disturb_on", [1, 1], [1, 1], [4, 2]], nightlight: ["Night light", "nightlight", [1, 1], [1, 1], [4, 2]], awake: ["Keep awake", "coffee", [1, 1], [1, 1], [4, 2]],
+        vpn: ["VPN", "vpn_key", [2, 1], [1, 1], [4, 2]],
         airplane: ["Airplane", "airplanemode_active", [1, 1], [1, 1], [4, 2]], record: ["Record", "radio_button_checked", [1, 1], [1, 1], [4, 2]], shot: ["Screenshot", "screenshot_region", [1, 1], [1, 1], [4, 2]],
         profile: ["Power mode", "balance", [2, 1], [1, 1], [4, 2]], battery: ["Battery", "battery_full", [2, 1], [1, 1], [4, 2]], terminal: ["Terminal", "terminal", [1, 1], [1, 1], [4, 2]],
         files: ["Files", "folder", [1, 1], [1, 1], [4, 2]], picker: ["Color picker", "colorize", [1, 1], [1, 1], [4, 2]], wallpaper: ["Wallpaper", "wallpaper", [1, 1], [1, 1], [4, 2]],

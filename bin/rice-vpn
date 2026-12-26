@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""rice-vpn: your VPNs (NetworkManager: WireGuard, OpenVPN and what else it has a plugin for).
+
+  rice-vpn list               JSON: {ok, why, vpns: [{id, name, kind, on}]}
+  rice-vpn up [ID] | down [ID] | toggle [ID]    ID: from the list; without: the one you used last (down: all of them)
+  rice-vpn import [FILE]      add a .conf (WireGuard) or .ovpn (OpenVPN) file; without FILE a window asks for it
+  rice-vpn remove ID          take one away
+
+NetworkManager keeps the keys and passwords, this only switches. Which one was used last: ~/.config/rice/vpn.json.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+CFG = HOME + "/.config/rice/vpn.json"
+UUID = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
+
+
+def run(cmd, timeout=12):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=dict(os.environ, LC_ALL="C.UTF-8"))
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def split(line):
+    """one line of nmcli -t: the fields are parted by ":", a ":" inside is written "\\:" """
+    out, cur, esc = [], "", False
+    for ch in line:
+        if esc:
+            cur, esc = cur + ch, False
+        elif ch == "\\":
+            esc = True
+        elif ch == ":":
+            out.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return out + [cur]
+
+
+def vpns():
+    r = run(["nmcli", "-t", "-f", "UUID,TYPE,ACTIVE,NAME", "connection", "show"])
+    if not r or r.returncode != 0:
+        return None
+    out = []
+    for ln in r.stdout.splitlines():
+        f = split(ln)
+        if len(f) == 4 and f[1] in ("vpn", "wireguard"):
+            out.append({"id": f[0], "name": f[3], "kind": "WireGuard" if f[1] == "wireguard" else "VPN", "on": f[2] == "yes"})
+    return sorted(out, key=lambda v: v["name"].lower())
+
+
+def last(v=None):
+    if v is None:
+        try:
+            with open(CFG) as f:
+                return str(json.load(f).get("last", ""))
+        except (OSError, ValueError, AttributeError):
+            return ""
+    os.makedirs(os.path.dirname(CFG), exist_ok=True)
+    with open(CFG + ".tmp", "w") as f:
+        json.dump({"last": v}, f)
+    os.replace(CFG + ".tmp", CFG)
+    return v
+
+
+def fail(t):
+    print(t, file=sys.stderr)
+    return 1
+
+
+def up(v):
+    r = run(["nmcli", "-w", "25", "connection", "up", "uuid", v["id"]], 30)
+    if r and r.returncode == 0:
+        last(v["id"])
+        return 0
+    e = (r.stderr if r else "").lower()
+    if "secret" in e or "password" in e:
+        # it wants a password that is not saved: a terminal can ask for it
+        t = HOME + "/.local/bin/rice-term"
+        if os.access(t, os.X_OK):
+            subprocess.Popen([t, "-e", "nmcli", "--ask", "connection", "up", "uuid", v["id"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            last(v["id"])
+            return fail("It asks for a password: type it in the terminal")
+    return fail("No answer from the VPN" if not r or "timeout" in e or "timed out" in e else "The VPN did not connect")
+
+
+def add(path):
+    if not path:
+        if not shutil.which("zenity"):
+            return fail("Install zenity, or: rice-vpn import FILE")
+        r = run(["zenity", "--file-selection", "--title=VPN", "--file-filter=WireGuard, OpenVPN | *.conf *.ovpn"], 600)
+        path = r.stdout.strip() if r and r.returncode == 0 else ""
+        if not path:
+            return 3                                 # nothing chosen
+    if not os.path.isfile(path):
+        return fail("There is no such file")
+    kind = "openvpn" if path.lower().endswith(".ovpn") else "wireguard"
+    if kind == "wireguard":
+        try:
+            with open(path, errors="replace") as f:
+                t = f.read(65536)
+        except OSError:
+            return fail("The file cannot be read")
+        if "[Interface]" not in t:
+            if re.search(r"^\s*(client|remote)\b", t, re.M):
+                kind = "openvpn"
+            else:
+                return fail("That is not a WireGuard or OpenVPN file")
+    before = {v["id"] for v in vpns() or []}
+    src, tmp = path, ""
+    if kind == "wireguard":
+        # the name of the file becomes the name of the network interface: at most 15 plain characters
+        n = re.sub(r"[^A-Za-z0-9_-]", "", os.path.basename(path).rsplit(".", 1)[0])[:15] or "vpn"
+        if n + ".conf" != os.path.basename(path):
+            tmp = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or HOME + "/.cache/rice", "rice-vpn-%d" % os.getpid())
+            os.makedirs(tmp, mode=0o700)
+            src = tmp + "/" + n + ".conf"
+            with os.fdopen(os.open(src, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f, open(path, errors="replace") as g:
+                f.write(g.read())
+    try:
+        r = run(["nmcli", "connection", "import", "type", kind, "file", src], 30)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if not r or r.returncode != 0:
+        e = (r.stderr if r else "").lower()
+        return fail("Install networkmanager-openvpn for OpenVPN files" if kind == "openvpn" and "plugin" in e else "NetworkManager did not take the file")
+    for v in vpns() or []:
+        if v["id"] not in before:
+            # NetworkManager turns a new WireGuard on at once, and again at every start: you decide
+            run(["nmcli", "connection", "modify", "uuid", v["id"], "connection.autoconnect", "no"])
+            if v["on"]:
+                run(["nmcli", "connection", "down", "uuid", v["id"]])
+            last(v["id"])
+            print(v["name"])
+    return 0
+
+
+def main():
+    a = sys.argv[1:]
+    cmd, arg = a[0] if a else "list", a[1] if len(a) > 1 else ""
+    if cmd not in ("list", "up", "down", "toggle", "import", "remove"):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    if not shutil.which("nmcli"):
+        if cmd == "list":
+            print(json.dumps({"ok": False, "why": "It needs NetworkManager", "vpns": []}))
+            return 0
+        return fail("It needs NetworkManager")
+    if cmd == "import":
+        return add(arg)
+    l = vpns()
+    if cmd == "list":
+        print(json.dumps({"ok": l is not None, "why": "" if l is not None else "NetworkManager is not running", "vpns": l or [], "last": last()}))
+        return 0
+    if l is None:
+        return fail("NetworkManager is not running")
+    if arg and not UUID.match(arg):
+        return fail("There is no such VPN")
+    on = [v for v in l if v["on"]]
+    it = next((v for v in l if v["id"] == (arg or last())), None) or (l[0] if l and not arg else None)
+    if cmd == "toggle":
+        cmd = "down" if (it and it["on"]) or (not arg and on) else "up"
+    if cmd == "down":
+        bad = 0
+        for v in [v for v in on if not arg or v["id"] == arg]:
+            r = run(["nmcli", "connection", "down", "uuid", v["id"]], 20)
+            bad += not r or r.returncode != 0
+        return fail("The VPN did not stop") if bad else 0
+    if not it:
+        return fail("There is no such VPN" if arg else "No VPN yet")
+    if cmd == "remove":
+        r = run(["nmcli", "connection", "delete", "uuid", it["id"]]) if arg else None
+        return 0 if r and r.returncode == 0 else fail("It could not be removed")
+    # one at a time: two would fight over where everything goes
+    for v in on:
+        if v["id"] != it["id"]:
+            run(["nmcli", "connection", "down", "uuid", v["id"]], 20)
+    was = [v for v in on if v["id"] != it["id"]]
+    code = up(it)
+    if code and was:
+        # it did not work: back through the one before, instead of silently through none
+        run(["nmcli", "-w", "25", "connection", "up", "uuid", was[0]["id"]], 30)
+        last(was[0]["id"])
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

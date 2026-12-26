@@ -240,6 +240,7 @@ def default_binds(f, term, files):
         ("Mod+N", 'hotkey-overlay-title="Control center"', run(b + "rice-cc")),
         ("Mod+A", 'hotkey-overlay-title="Quick switches"', run(b + "rice-dashboard", "open", "control")),
         ("Mod+G", 'hotkey-overlay-title="Game bar"', run(b + "rice-gamebar")),
+        ("Mod+Shift+T", 'hotkey-overlay-title="Translate the screen"', run(b + "rice-lens")),
         ("Mod+Shift+G", 'hotkey-overlay-title="Performance overlay"', run(b + "rice-hud", "toggle")),
         ("Mod+Shift+Period", 'hotkey-overlay-title="Emoji"', run(b + "rice-emoji")),
         ("Mod+Alt+W", 'hotkey-overlay-title="Edit the desktop widgets"', run(b + "desktop-set", "edit", "toggle")),
@@ -344,7 +345,7 @@ def default_binds(f, term, files):
 # action id -> the key niri has for it by default
 ACTION_KEYS = {
     "terminal": "Mod+Return", "launcher": "Mod+D", "launcher2": "Alt+Space", "settings": "Mod+U", "wallpaper": "Mod+W",
-    "quick": "Mod+A", "cc": "Mod+N", "gamebar": "Mod+G", "hud": "Mod+Shift+G", "emoji": "Mod+Shift+Period", "dashboard": "Mod+Alt+D", "lock": "Mod+L", "close": "Mod+Q",
+    "quick": "Mod+A", "cc": "Mod+N", "gamebar": "Mod+G", "hud": "Mod+Shift+G", "lens": "Mod+Shift+T", "emoji": "Mod+Shift+Period", "dashboard": "Mod+Alt+D", "lock": "Mod+L", "close": "Mod+Q",
     "float": "Mod+Shift+V", "clipboard": "Mod+V", "shot": "Print", "shotfull": "Shift+Print", "record": "Mod+Shift+R", "widgets": "Mod+Alt+W",
     "taskview": "Mod+Tab", "switcher": "Alt+Tab", "keys": "Mod+Slash",
 }

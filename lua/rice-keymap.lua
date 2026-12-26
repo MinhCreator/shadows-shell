@@ -21,6 +21,7 @@ RK.actions = {
     quick     = { "SUPER + A",         exec(BIN .. "rice-dashboard open control") },
     cc        = { "SUPER + N",         exec(BIN .. "rice-cc") },
     gamebar   = { "SUPER + G",         exec(BIN .. "rice-gamebar") },
+    lens      = { "SUPER + SHIFT + T", exec(BIN .. "rice-lens"), true },
     hud       = { "SUPER + SHIFT + G", exec(BIN .. "rice-hud toggle"), true },
     emoji     = { "SUPER + period",    exec(BIN .. "rice-emoji"), true },
     dashboard = { "SUPER + ALT + D",   exec(BIN .. "rice-dashboard open") },

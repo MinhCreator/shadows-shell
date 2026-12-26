@@ -442,7 +442,7 @@ FloatingWindow {
         { name: "Performance overlay", icon: "\uf0e4" },      // 43 (V9.00)
         { name: "Keys on screen", icon: "\uf11c" },   // 44 (V9.00)
         { name: "Screen time", icon: "\uf017" },    // 45 (V9.1.6)
-        { name: "", icon: "" }      // 46 (V6.60)
+        { name: "Extras", icon: "\uf023" }      // 46
     ]
 
 
@@ -456,7 +456,7 @@ FloatingWindow {
         { group: "desk", name: "Desktop", icon: "\uf108", sym: "desktop_windows", pages: [29, 12, 25, 36, 4, 42, 11], caption: I18n.t("Look & feel, widgets, windows, window rules, %1 and the lock screen", wmLabel) },
         { group: "bar", name: "Bar & launcher", icon: "\uf0c9", sym: "toolbar", pages: [2, 6, 7], caption: I18n.t("The bar, the dynamic island and the launcher") },
         { group: "snd", name: "Sound & language", icon: "\uf028", sym: "graphic_eq", pages: [1, 10, 26], caption: I18n.t("Sounds, notifications, language and region") },
-        { group: "sys", name: "System", icon: "\uf013", sym: "settings", pages: [41, 45, 30, 31, 28, 5, 23], caption: I18n.t("Care, keybinds, languages, monitors, recording and keyboard") },
+        { group: "sys", name: "System", icon: "\uf013", sym: "settings", pages: [41, 46, 45, 30, 31, 28, 5, 23], caption: I18n.t("Care, keybinds, languages, monitors, recording and keyboard") },
         { group: "game", name: "Gaming", icon: "\uf11b", sym: "sports_esports", pages: [16, 43, 44], caption: I18n.t("Play without distractions") },
         { group: "about", name: "About", icon: "\uf05a", sym: "info", pages: [17], caption: I18n.t("Version, system and credits") },
         { group: "upd", name: "Update Center", icon: "\uf021", sym: "system_update_alt", pages: [35], caption: I18n.t("Get the newest version, right here") }
@@ -1020,6 +1020,7 @@ FloatingWindow {
             PageSlot { nav: win; idx: 42; cur: win.page; file: "CanvasPage.qml" }
             PageSlot { nav: win; idx: 43; cur: win.page; file: "HudPage.qml" }
             PageSlot { nav: win; idx: 44; cur: win.page; file: "KeysPage.qml" }
+            PageSlot { nav: win; idx: 46; cur: win.page; file: "ExtrasPage.qml" }
             PageSlot { nav: win; idx: 45; cur: win.page; file: "UsagePage.qml" }
             PageSlot { nav: win; idx: 36; cur: win.page; file: "WindowRulesPage.qml" }
         }

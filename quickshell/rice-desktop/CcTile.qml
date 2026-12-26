@@ -27,7 +27,7 @@ Item {
         case "wifi": return cc.sv.wifi === true
         case "bluetooth": return cc.sv.bluetooth === true
         case "dnd": return cc.nf && cc.nf.shellMode ? cc.nf.dnd : cc.sv.dnd === true
-        case "nightlight": case "awake": case "airplane": return cc.sv[k] === true
+        case "nightlight": case "awake": case "airplane": case "vpn": return cc.sv[k] === true
         case "record": return cc.recording
         case "profile": return cc.sv.profile === "performance"
         }
@@ -50,6 +50,7 @@ Item {
         case "wifi": return on && cc.ssid !== "" ? cc.ssid : "Wi-Fi"
         case "bluetooth": return on && cc.btDev !== "" ? cc.btDev : "Bluetooth"
         case "record": return on ? cc.recTime : Tr.t("Record")
+        case "vpn": return on && cc.sv.vpn_name ? cc.sv.vpn_name : "VPN"
         case "battery": return cc.battPct + "%"
         case "weather": return cc.wx ? cc.wx.temp + "°" : Tr.t("Weather")
         }
@@ -62,14 +63,17 @@ Item {
         case "profile": return cc.sv.profile === "performance" ? Tr.t("Performance") : (cc.sv.profile === "power-saver" ? Tr.t("Power saver") : Tr.t("Balanced"))
         case "battery": return cc.charging ? Tr.t("Charging") : Tr.t("On battery")
         case "weather": return cc.wx ? Tr.wx(cc.wx.cond) : ""
+        case "vpn": return on ? Tr.t("Connected") : (cc.sv.have && cc.sv.have.vpn === false ? Tr.t("Add one") : Tr.t("Off"))
         case "dnd": case "nightlight": case "awake": case "airplane": return on ? Tr.t("On") : Tr.t("Off")
         }
         return ""
     }
-    readonly property bool more: k === "wifi" || k === "bluetooth"
+    readonly property bool more: k === "wifi" || k === "bluetooth" || k === "vpn"
     function go() {
+        // no VPN yet: the page where you add one
+        if (k === "vpn" && !(cc.sv.have && cc.sv.have.vpn === true)) { Sfx.play("click"); goMore(); return }
         switch (k) {
-        case "wifi": case "bluetooth": case "dnd": case "nightlight": case "awake": case "airplane": Sfx.play(on ? "switch-off" : "switch-on"); cc.flip(k); return
+        case "wifi": case "bluetooth": case "dnd": case "nightlight": case "awake": case "airplane": case "vpn": Sfx.play(on ? "switch-off" : "switch-on"); cc.flip(k); return
         }
         Sfx.play("click")
         switch (k) {
@@ -85,7 +89,11 @@ Item {
         case "weather": cc.hide(); cc.sh("echo \"$(date +%s%N) weather " + Math.round(cc.sw - 230) + "\" > \"$HOME/.cache/rice/barpop-open\""); break
         }
     }
-    function goMore() { cc.hide(); cc.bin([k === "wifi" ? "rice-wifi" : "rice-bluetooth", String(Math.round(cc.sw - 300))]) }
+    function goMore() {
+        cc.hide()
+        if (k === "vpn") { cc.sh("echo \"$(date +%s%N) wifi " + Math.round(cc.sw - 300) + " 2\" > \"$HOME/.cache/rice/barpop-open\""); return }
+        cc.bin([k === "wifi" ? "rice-wifi" : "rice-bluetooth", String(Math.round(cc.sw - 300))])
+    }
 
     readonly property color ink: on ? cc.inkPrimary : cc.fg
     readonly property color ink2: on ? Qt.rgba(cc.inkPrimary.r, cc.inkPrimary.g, cc.inkPrimary.b, 0.72) : cc.dim

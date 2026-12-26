@@ -60,7 +60,7 @@ PanelWindow {
     function isFav(path) { return favs.indexOf(path) >= 0 }
     function keep(file, text) { Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/rice\" && printf '%s\\n' \"$2\" > \"$HOME/.config/rice/$1\"", "_", file, text]) }
     function toggleFav(path) {
-        if (!path) return
+        if (!path || path.indexOf("net:") === 0) return
         favs = isFav(path) ? favs.filter(function(x) { return x !== path }) : favs.concat([path])
         keep("walls-favs.json", JSON.stringify(favs))
         Sfx.play("click")
@@ -77,7 +77,59 @@ PanelWindow {
         } }
     }
     readonly property int nLive: all.filter(function(w) { return w.live === true }).length
+    // V9.1.8: the tab Internet (rice-wallnet): what you type is asked there, a found one is fetched when you set it
+    readonly property bool net: kind === "net"
+    property string netSrc: "wallhaven"
+    property var netSrcs: [{ id: "wallhaven", name: "Wallhaven", key: false, needs: false }]
+    property var netItems: []                         // {key, name, by, w, h, src}
+    property var netThumbs: ({})
+    property int netPage: 0
+    property bool netMore: false
+    property string netWhy: ""
+    property string netKey: ""                        // the one that is being fetched
+    property real netPart: 0
+    property string netAsked: "-"
+    Process { id: srcP; command: [Quickshell.env("HOME") + "/.local/bin/rice-wallnet", "sources"]; stdout: StdioCollector { onStreamFinished: { try { wp.netSrcs = JSON.parse(text) } catch (e) { } } } }
+    Process { id: netP
+        property bool first: true
+        stdout: SplitParser { onRead: function(line) {
+            let j; try { j = JSON.parse(line) } catch (e) { return }
+            if (j.thumb) { const n = Object.assign({}, wp.netThumbs); n[j.thumb] = j.file; wp.netThumbs = n; return }
+            if (!j.items) return
+            wp.netWhy = j.why || ""; wp.netMore = j.more === true
+            const seen = {}; const old = netP.first ? [] : wp.netItems; for (const o of old) seen[o.key] = true
+            wp.netItems = old.concat(j.items.filter(function(x) { return !seen[x.key] }))
+            if (netP.first) { wp.go(0, true); ftA.restart() }
+        } }
+        onExited: wp.netLook()
+    }
+    property bool netAgain: false
+    function netAsk(page) {
+        const w = netSrc + " " + query.trim()
+        if (page === 1) { if (w === netAsked && netWhy === "") return; netAsked = w; netWhy = "" }
+        if (netP.running) { if (page > 1) return; netAgain = true; netP.running = false; return }
+        netPage = page; netP.first = page === 1
+        netP.command = [Quickshell.env("HOME") + "/.local/bin/rice-wallnet", "search", netSrc, String(page)].concat(query.trim() === "" ? [] : [query.trim()]); netP.running = true
+    }
+    // the one that was asked while another answer was still coming in; the next page when you come near the end
+    function netLook() { if (netAgain) { netAgain = false; netAsked = "-"; netAsk(1) } else if (net && open && netMore && netItems.length > 0 && sel > netItems.length - 9) netAsk(netPage + 1) }
+    onSelChanged: if (net) netLook()
+    onNetSrcChanged: if (net) { netItems = []; netAsk(1) }
+    Timer { id: netT; interval: 650; onTriggered: if (wp.net && wp.open) wp.netAsk(1) }
+    Process { id: getP
+        stdout: SplitParser { onRead: function(line) {
+            let j; try { j = JSON.parse(line) } catch (e) { return }
+            if (j.part !== undefined) wp.netPart = j.part
+            if (j.path) { wp.netPart = 1; if (wp.open || wp.t > 0) wp.apply(j.path); list.running = true }
+            if (j.why) wp.netWhy = "get"
+        } }
+        onExited: wp.netKey = "" }
+    function fetch(w) { if (getP.running) return; netKey = w.net.key; netPart = 0; if (netWhy === "get") netWhy = ""; Sfx.play("click"); getP.command = [Quickshell.env("HOME") + "/.local/bin/rice-wallnet", "get", w.net.key]; getP.running = true }
+    // Enter, a click on the big one, the button
+    function isNow(w) { return w.net ? current.indexOf("/" + w.net.key + ".") >= 0 : w.path === current }
+    function take(w) { if (!w) return; if (w.net) fetch(w); else apply(w.path) }
     readonly property var shown: {
+        if (wp.net) return netItems.map(function(x) { const f = wp.netThumbs[x.key] || ""; return { path: "net:" + x.key, name: x.by && x.by !== "Wallhaven" ? x.by + "  ·  " + x.w + " × " + x.h : x.w + " × " + x.h, thumb: f, live: false, net: x } })
         const q = query.toLowerCase()
         return all.filter(function(w) {
             if (wp.kind === "pics" && w.live === true) return false
@@ -101,9 +153,9 @@ PanelWindow {
         for (let i = 0; i < shown.length; i++) if (shown[i].path === current) { go(i, true); return }
         go(0, true)
     }
-    onShownChanged: { if (centered) go(Math.min(sel, shown.length - 1), true) }
-    onQueryChanged: if (open) { go(0, true); ftA.restart() }
-    onKindChanged: if (open) { centered = false; center(); centered = true; ftA.restart() }
+    onShownChanged: { if (centered && !net) go(Math.min(sel, shown.length - 1), true) }
+    onQueryChanged: if (open) { if (net) netT.restart(); else { go(0, true); ftA.restart() } }
+    onKindChanged: if (open && kind === "net") { srcP.running = true; go(0, true); ftA.restart(); netAsk(1) } else if (open) { centered = false; center(); centered = true; ftA.restart() }
     // the list changed (you typed, another chip): the cards come in again
     property real ft: 1
     NumberAnimation { id: ftA; target: wp; property: "ft"; from: 0; to: 1; duration: 480; easing.type: Easing.Linear }
@@ -133,7 +185,7 @@ PanelWindow {
         pulse.restart()
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-dashboard\" wall \"$1\"", "_", path])
     }
-    function shuffle() { if (shown.length > 1) { let i = sel; while (i === sel) i = Math.floor(Math.random() * shown.length); go(i); apply(shown[i].path) } }
+    function shuffle() { if (shown.length > 1) { let i = sel; while (i === sel) i = Math.floor(Math.random() * shown.length); go(i); take(shown[i]) } }
     Timer { id: focusT; interval: 60; onTriggered: search.forceActiveFocus() }
     // the wheel: one wallpaper per notch; a touchpad adds up until it is one
     property real wheelAcc: 0
@@ -236,7 +288,7 @@ PanelWindow {
                 asynchronous: true
                 cache: true
                 sourceSize.width: 1400; sourceSize.height: 900
-                source: still && w && w.live !== true ? "file://" + w.path : ""
+                source: still && w && w.live !== true ? (w.net ? (w.thumb ? "file://" + w.thumb : "") : "file://" + w.path) : ""
                 opacity: status === Image.Ready && still ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 220 } }
             }
@@ -284,7 +336,7 @@ PanelWindow {
                 readonly property real d: idx - wp.pos
                 readonly property real it: wp.cin(d)
                 readonly property bool focus0: idx === wp.sel
-                readonly property bool cur: w !== null && w.path === wp.current
+                readonly property bool cur: w !== null && wp.isNow(w)
                 readonly property real rad: Math.min(width / 2, wp.lerp(Math.min(1, Math.abs(d)), 30, 22))
                 visible: w !== null && Math.abs(d) <= wp.reach + 0.5
                 width: wp.cw(d); height: wp.chh(d)
@@ -332,7 +384,7 @@ PanelWindow {
                 Rectangle {
                     id: starB
                     readonly property bool fav: card.w !== null && wp.isFav(card.w.path)
-                    visible: card.width > 90 && (card.focus0 || fav)
+                    visible: card.width > 90 && (card.focus0 || fav) && !(card.w && card.w.net)
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                     width: 40; height: 40; radius: Look.sq ? 0 : (stM.containsMouse ? 14 : 20)
                     color: fav ? pal.primary : Qt.rgba(0, 0, 0, 0.5)
@@ -358,7 +410,7 @@ PanelWindow {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { if (card.focus0) { if (card.w) wp.apply(card.w.path) } else wp.go(card.idx) }
+                    onClicked: { if (card.focus0) wp.take(card.w); else wp.go(card.idx) }
                     onWheel: function(e) { wp.wheel(-(e.angleDelta.y !== 0 ? e.angleDelta.y : e.angleDelta.x)) }
                 }
             }
@@ -368,13 +420,13 @@ PanelWindow {
         Column {
             anchors.centerIn: parent
             spacing: 12
-            visible: wp.shown.length === 0 && wp.loaded
+            visible: wp.shown.length === 0 && wp.loaded && !(wp.net && netP.running)
             opacity: wp.et
             Item { width: 72; height: 72; anchors.horizontalCenter: parent.horizontalCenter
                 Blob { anchors.fill: parent; kind: Look.shape; color: pal.container }
-                MIcon { anchors.centerIn: parent; size: 32; filled: true; name: wp.all.length === 0 ? "wallpaper" : "search_off"; glyph: ""; color: pal.inkContainer } }
+                MIcon { anchors.centerIn: parent; size: 32; filled: true; name: wp.net ? (wp.netWhy === "key" ? "vpn_key" : wp.netWhy === "" ? "search_off" : "cloud_off") : wp.all.length === 0 ? "wallpaper" : "search_off"; glyph: ""; color: pal.inkContainer } }
             Text { anchors.horizontalCenter: parent.horizontalCenter
-                text: wp.all.length === 0 ? Tr.t("No wallpapers yet") : (wp.kind === "live" && wp.nLive === 0 ? Tr.t("No live wallpapers: put videos in a wallpaper folder")
+                text: wp.net ? (wp.netWhy === "key" ? Tr.t("It needs your own free key: Settings > System > Extras") : wp.netWhy === "wait" ? Tr.t("Too many questions, wait a minute") : wp.netWhy !== "" ? Tr.t("No answer (offline?)") : Tr.t("Nothing matches")) : wp.all.length === 0 ? Tr.t("No wallpapers yet") : (wp.kind === "live" && wp.nLive === 0 ? Tr.t("No live wallpapers: put videos in a wallpaper folder")
                     : (wp.kind === "favs" && wp.favs.length === 0 ? Tr.t("No favourites yet: the star on a wallpaper (or Ctrl+S) keeps it here") : Tr.t("Nothing matches")))
                 color: "white"; font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.Medium }
         }
@@ -382,14 +434,17 @@ PanelWindow {
         Row {
             anchors.centerIn: parent
             spacing: wp.gap
-            visible: !wp.loaded
+            visible: !wp.loaded || (wp.net && wp.shown.length === 0 && netP.running)
             Repeater { model: [0.36, 1, 0.36]
                 Rectangle { width: wp.heroW * modelData; height: wp.carH * (modelData === 1 ? 1 : 0.9); anchors.verticalCenter: parent.verticalCenter
                     radius: Look.sq ? 0 : (26); color: pal.card
-                    SequentialAnimation on opacity { running: !wp.loaded && wp.open; loops: Animation.Infinite
+                    SequentialAnimation on opacity { running: (!wp.loaded || (wp.net && netP.running)) && wp.open; loops: Animation.Infinite
                         NumberAnimation { to: 0.45; duration: 650 } NumberAnimation { to: 1; duration: 650 } } } }
         }
     }
+    // a found one on its way: a line under the big card
+    Rectangle { visible: wp.netKey !== ""; x: (parent.width - width) / 2; y: car.y + car.height + 8; width: wp.heroW * 0.6; height: 6; radius: 3; color: Qt.rgba(1, 1, 1, 0.2)
+        Rectangle { height: 6; radius: 3; color: pal.primary; width: Math.max(6, parent.width * wp.netPart); Behavior on width { NumberAnimation { duration: 160 } } } }
     // picking one: a flash of your key color on the big card
     QtObject { id: flashS; property real v: 0 }
     QtObject { id: starS; property real v: 0 }
@@ -435,7 +490,7 @@ PanelWindow {
                     Keys.onPressed: function(e) {
                         const k = e.key
                         if (k === Qt.Key_Escape) { if (search.text !== "") search.text = ""; else wp.open = false }
-                        else if (k === Qt.Key_Return || k === Qt.Key_Enter) { if (wp.shown[wp.sel]) wp.apply(wp.shown[wp.sel].path) }
+                        else if (k === Qt.Key_Return || k === Qt.Key_Enter) wp.take(wp.shown[wp.sel])
                         else if (k === Qt.Key_Right || k === Qt.Key_Down) wp.go(wp.sel + 1)
                         else if (k === Qt.Key_Left || k === Qt.Key_Up) wp.go(wp.sel - 1)
                         else if (k === Qt.Key_PageDown) wp.go(wp.sel + 5)
@@ -443,8 +498,8 @@ PanelWindow {
                         else if (k === Qt.Key_Home && search.text === "") wp.go(0)
                         else if (k === Qt.Key_End && search.text === "") wp.go(wp.shown.length - 1)
                         else if (k === Qt.Key_S && (e.modifiers & Qt.ControlModifier)) { if (wp.shown[wp.sel]) wp.toggleFav(wp.shown[wp.sel].path) }
-                        else if (k === Qt.Key_Tab) wp.kind = ({ all: "pics", pics: "live", live: "favs", favs: "all" })[wp.kind] || "all"
-                        else if (k === Qt.Key_Backtab) wp.kind = ({ all: "favs", favs: "live", live: "pics", pics: "all" })[wp.kind] || "all"
+                        else if (k === Qt.Key_Tab) wp.kind = ({ all: "pics", pics: "live", live: "favs", favs: "net", net: "all" })[wp.kind] || "all"
+                        else if (k === Qt.Key_Backtab) wp.kind = ({ all: "net", net: "favs", favs: "live", live: "pics", pics: "all" })[wp.kind] || "all"
                         else return
                         e.accepted = true
                     }
@@ -455,7 +510,7 @@ PanelWindow {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Repeater {
-                    model: [{ k: "all", n: Tr.t("All"), i: "apps" }, { k: "pics", n: Tr.t("Pictures"), i: "image" }, { k: "live", n: Tr.t("Live"), i: "play_circle" }, { k: "favs", n: Tr.t("Favourites"), i: "star" }]
+                    model: [{ k: "all", n: Tr.t("All"), i: "apps" }, { k: "pics", n: Tr.t("Pictures"), i: "image" }, { k: "live", n: Tr.t("Live"), i: "play_circle" }, { k: "favs", n: Tr.t("Favourites"), i: "star" }, { k: "net", n: Tr.t("Internet"), i: "travel_explore" }]
                     delegate: Rectangle {
                         id: ch
                         readonly property bool on: wp.kind === modelData.k
@@ -479,6 +534,11 @@ PanelWindow {
                     }
                 }
             }
+            // where to look (a click: the next one)
+            Rectangle { visible: wp.net; anchors.verticalCenter: parent.verticalCenter; width: srcT.implicitWidth + 32; height: 44; radius: Look.sq ? 0 : (srcM.pressed ? 12 : 22); color: srcM.containsMouse ? pal.cardHi : pal.card
+                Behavior on radius { NumberAnimation { duration: 180 } }
+                Text { id: srcT; anchors.centerIn: parent; text: { for (const s of wp.netSrcs) if (s.id === wp.netSrc) return s.name; return wp.netSrc } color: pal.primary; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Bold }
+                MouseArea { id: srcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); const l = wp.netSrcs; let i = 0; for (let k = 0; k < l.length; k++) if (l[k].id === wp.netSrc) i = k; wp.netSrc = l[(i + 1) % l.length].id } } }
             IconBtn { icon: wp.flow ? "view_carousel" : "view_array"; onHit: wp.setView(wp.flow ? "carousel" : "coverflow") }
             IconBtn { icon: "shuffle"; onHit: wp.shuffle() }
             IconBtn { icon: "close"; onHit: wp.open = false }
@@ -496,14 +556,14 @@ PanelWindow {
         Column {
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Text { text: (wp.sel + 1) + " / " + wp.shown.length + (wp.dirs > 1 ? "  ·  " + wp.dirs + Tr.t(" folders") : "")
+            Text { text: (wp.sel + 1) + " / " + wp.shown.length + (wp.net ? (wp.netMore ? "+" : "") : wp.dirs > 1 ? "  ·  " + wp.dirs + Tr.t(" folders") : "")
                 color: "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { text: Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
+            Text { text: wp.net ? (wp.netWhy === "get" ? Tr.t("The picture did not arrive, try again") : Tr.t("Enter fetches it in full and sets it. It stays in your wallpaper folder")) : Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
         }
         // Set as wallpaper, or "In use" when it is the one you have (the button turns into a pill with a check)
         Rectangle {
             id: setB
-            readonly property bool inUse: wp.shown[wp.sel] !== undefined && wp.shown[wp.sel].path === wp.current
+            readonly property bool inUse: wp.shown[wp.sel] !== undefined && wp.isNow(wp.shown[wp.sel])
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             width: setRow.implicitWidth + 40; height: 52
             radius: Look.sq ? 0 : (setM.pressed ? 14 : 26)
@@ -517,11 +577,11 @@ PanelWindow {
                 spacing: 8
                 MIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; filled: true; name: setB.inUse ? "check_circle" : "wallpaper"; glyph: ""
                     color: setB.inUse ? pal.inkContainer : pal.inkPrimary }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: setB.inUse ? Tr.t("In use") : Tr.t("Set as wallpaper")
+                Text { anchors.verticalCenter: parent.verticalCenter; text: setB.inUse ? Tr.t("In use") : (wp.net ? (wp.netKey !== "" ? Tr.t("Fetching ...") + " " + Math.round(wp.netPart * 100) + "%" : Tr.t("Fetch and set")) : Tr.t("Set as wallpaper"))
                     color: setB.inUse ? pal.inkContainer : pal.inkPrimary; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
             }
             MouseArea { id: setM; anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: if (wp.shown[wp.sel] && !setB.inUse) wp.apply(wp.shown[wp.sel].path) }
+                onClicked: if (wp.shown[wp.sel] && !setB.inUse) wp.take(wp.shown[wp.sel]) }
         }
     }
 

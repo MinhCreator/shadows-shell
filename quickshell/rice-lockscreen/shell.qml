@@ -103,7 +103,7 @@ ShellRoot {
         onCompleted: function(result) {
             console.log("[lock] PAM finished:", result === PamResult.Success ? "right password" : "result " + result)
             if (lockShell.phase !== "checking") return      // the attempt was given up (checkT): its result is old
-            if (result === PamResult.Success) { lockShell.phase = "done"; lockShell.pending = ""; if (fpam.active) fpam.abort(); lockShell.unlock(); return }
+            if (result === PamResult.Success) { lockShell.phase = "done"; lockShell.pending = ""; if (fpam.active) fpam.abort(); if (facePam.active) facePam.abort(); lockShell.unlock(); return }
             lockShell.fail(lockShell.msg !== "" ? lockShell.msg : (result === PamResult.MaxTries ? Tr.t("Too many tries, wait a moment") : Tr.t("That is not the password")))
         }
     }
@@ -122,7 +122,7 @@ ShellRoot {
             console.log("[lock] fingerprint:", result === PamResult.Success ? "recognized" : "result " + result)
             if (lockShell.phase === "done") return
             if (result === PamResult.Success) {
-                lockShell.fp = "off"; lockShell.phase = "done"; lockShell.pass = ""; lockShell.unlock(); return
+                lockShell.fp = "off"; lockShell.phase = "done"; lockShell.pass = ""; if (facePam.active) facePam.abort(); lockShell.unlock(); return
             }
             // nobody touched it for its whole wait (pam_fprintd gives up after 30 s): just wait again, quietly
             if (Date.now() - lockShell.fpSince > 25000) { lockShell.fp = "waiting"; fpRetry.restart(); return }
@@ -141,8 +141,34 @@ ShellRoot {
         else { console.warn("[lock] the fingerprint check did not start"); fp = "off" }
     }
     onFpOnChanged: if (fpOn) Qt.callLater(fpStart)
+    // ---------- V9.1.8: your face (Howdy). A third check of its own. It only looks after a key or a click, and not in the first
+    // seconds: else the screen would open again at once while you still sit in front of it ----------
+    readonly property bool faceOn: !preview && cfg.face === true && cfg.face_ok === true && (cfg.fp_dir || "") !== ""
+    property string fc: "off"               // off | looking | wrong
+    property int fcTries: 0
+    property real lockedAt: Date.now()
+    PamContext {
+        id: facePam
+        configDirectory: lockShell.cfg.fp_dir || "/etc/pam.d"
+        config: "face"
+        onCompleted: function(result) {
+            console.log("[lock] face:", result === PamResult.Success ? "recognized" : "result " + result)
+            if (lockShell.phase === "done") return
+            if (result === PamResult.Success) { lockShell.fc = "off"; lockShell.phase = "done"; lockShell.pass = ""; if (fpam.active) fpam.abort(); lockShell.unlock(); return }
+            lockShell.fcTries++; lockShell.fc = "wrong"; fcCalm.restart()
+        }
+        // (a module that asks for something: this check has no answer, the password field is there for that)
+        onResponseRequiredChanged: if (responseRequired) abort()
+        onError: function(e) { console.warn("[lock] face PAM error", e); lockShell.fc = "off" }
+    }
+    Timer { id: fcCalm; interval: 2500; onTriggered: if (lockShell.fc === "wrong") lockShell.fc = "off" }
+    Timer { interval: 12000; running: lockShell.fc === "looking"; onTriggered: { if (facePam.active) facePam.abort(); lockShell.fc = "off" } }
+    function faceLook() {
+        if (!faceOn || fc !== "off" || phase === "done" || facePam.active || fcTries >= 5 || Date.now() - lockedAt < 3000) return
+        if (facePam.start()) fc = "looking"
+    }
     // after a wake from sleep the reader may need a new ask: a click or a key brings it back
-    function fpAgain() { if (fpOn && fp === "off" && fpTries < 6 && phase !== "done") fpStart() }
+    function fpAgain() { faceLook(); if (fpOn && fp === "off" && fpTries < 6 && phase !== "done") fpStart() }
 
     property int wait: 0                     // seconds left before the next try
     Timer { id: waitT; interval: 1000; repeat: true
@@ -172,7 +198,7 @@ ShellRoot {
     WlSessionLock {
         id: lock
         locked: !lockShell.preview
-        onSecureChanged: { console.log("[lock] the compositor locked the session:", secure); if (secure) { lockShell.tellLocked(); lockShell.say("lock"); lockShell.secureTick++ } }
+        onSecureChanged: { console.log("[lock] the compositor locked the session:", secure); if (secure) { lockShell.lockedAt = Date.now(); lockShell.tellLocked(); lockShell.say("lock"); lockShell.secureTick++ } }
         WlSessionLockSurface {
             color: "black"
             LockView { anchors.fill: parent; focus: true; scr: screen }

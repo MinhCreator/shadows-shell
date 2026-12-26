@@ -1,6 +1,27 @@
 {
-  "version": "9.1.7",
+  "version": "9.1.8",
   "slides": [
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "One version, everything in it",
+      "body": "Wallpapers from the internet, a VPN card, the whole screen translated and softer white are for everyone now.",
+      "points": [
+        "SUPER + SHIFT + T translates what is on the screen",
+        "SUPER + W, then the tab Internet"
+      ],
+      "page": 46
+    },
+    {
+      "kind": "New features",
+      "art": "login",
+      "title": "Off until you want them",
+      "body": "The password window and the face unlock change how you log in, so you turn them on yourself.",
+      "points": [
+        "Settings > System > Extras"
+      ],
+      "page": 46
+    },
     {
       "kind": "New look",
       "art": "bar",

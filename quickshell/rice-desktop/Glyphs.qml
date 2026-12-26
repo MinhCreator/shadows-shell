@@ -14,7 +14,7 @@ QtObject {
         "dashboard": 0xF056E, "date_range": 0xF0679, "delete": 0xF01B4, "desktop_windows": 0xF0379, "developer_board": 0xF061A, "device_thermostat": 0xF050F, "devices": 0xF0FB0, "dns": 0xF01D6,
         "do_not_disturb_on": 0xF0376, "dock_to_bottom": 0xF10A9, "download": 0xF01DA, "ecg_heart": 0xF05F6, "eco": 0xF032A, "edit": 0xF03EB, "equalizer": 0xF0EA2, "expand_more": 0xF0140,
         "favorite": 0xF02D1, "flight": 0xF001D, "foggy": 0xF0591, "folder": 0xF024B, "folder_open": 0xF0770, "format_color_fill": 0xF0266, "format_size": 0xF027F, "fullscreen": 0xF0293,
-        "gif_box": 0xF0D78, "graphic_eq": 0xF147D, "group": 0xF0849, "hard_drive": 0xF02CA, "headphones": 0xF02CB, "hearing": 0xF07C5, "instant_mix": 0xF066A, "timelapse": 0xF051A, "help": 0xF02D7, "hourglass_top": 0xF078C, "humidity_percentage": 0xF058E,
+        "gif_box": 0xF0D78, "graphic_eq": 0xF147D, "group": 0xF0849, "hard_drive": 0xF02CA, "headphones": 0xF02CB, "vpn_key": 0xF0306, "face": 0xF0C7B, "travel_explore": 0xF0AC2, "cloud_off": 0xF0164, "download_done": 0xF0E1E, "admin_panel_settings": 0xF0004, "hearing": 0xF07C5, "instant_mix": 0xF066A, "timelapse": 0xF051A, "help": 0xF02D7, "hourglass_top": 0xF078C, "humidity_percentage": 0xF058E,
         "image": 0xF02E9, "image_search": 0xF0977, "info": 0xF02FC, "interests": 0xF0831, "keyboard": 0xF030C, "keyboard_arrow_up": 0xF0143, "lan": 0xF0317, "language": 0xF059F,
         "layers": 0xF0328, "light_mode": 0xF0599, "link_off": 0xF0338, "list": 0xF0279, "location_on": 0xF034E, "lock": 0xF033E, "lock_open": 0xF033F, "logout": 0xF0343,
         "lyrics": 0xF0BC2, "memory": 0xF035B, "memory_alt": 0xF035B, "mic": 0xF036C, "mic_off": 0xF036D, "monitoring": 0xF012A, "more_horiz": 0xF01D8, "more_vert": 0xF01D9,

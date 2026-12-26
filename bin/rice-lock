@@ -6,6 +6,7 @@
   rice-lock preview                             show the lock screen in a window (Esc closes it)
   rice-lock test                                lock for real, but it unlocks itself after 30 seconds (try the keyboard)
   rice-lock greet | notif | notif-count | notif-apps | weather | media     (text for the lock screen)
+  rice-lock face | face-setup                   JSON: can your face unlock (Howdy); set it up in a terminal
   rice-lock widgets JSON                        the widgets on the lock screen (Edit mode > Lock screen): {"base": [W, H], "widgets": {ID: {...}}}
   rice-lock fingerprint                         JSON: is there a sensor with a finger enrolled (fprintd)
   rice-lock screen off|on                       (used by hypridle)
@@ -47,6 +48,8 @@ DEFAULTS = {
     "media": True, "resources": False, "notifications": True, "weather": False,
     # V5.03: unlock with a finger too (fprintd), next to the password
     "fingerprint": False,
+    # V9.1.8: unlock with your face (Howdy), next to the password
+    "face": False,
     # V8.10: the Depth style: the clock behind the person in the wallpaper, its digits, where it is (-1: found by itself),
     # its size (parts of the screen's height) and shape, and the side of the music and the notifications
     "depth": True, "d_look": "line", "d_stack": False, "d_size": 0.32, "d_tall": 2.0, "d_x": -1.0, "d_y": -1.0,
@@ -525,6 +528,64 @@ def fingerprint():
     return {"ok": why == "", "why": why, "dir": PAMDIR}
 
 
+def face():
+    """{"ok", "why", "step"}: is Howdy there, a camera, your face, and may the lock screen (that is you, not root) read it"""
+    u = os.environ.get("USER") or os.path.basename(HOME)
+    mod = next((p for p in (d + "/security/pam_howdy.so" for d in ("/usr/lib", "/usr/lib64", "/lib/security", "/usr/lib/x86_64-linux-gnu", "/usr/local/lib", "/usr/local/lib64",
+                                                                    "/run/current-system/sw/lib")) if os.path.exists(p)), "")
+    why, step = "", ""
+    if not mod:
+        why, step = "Howdy is not installed", "install"
+    elif not any(re.fullmatch(r"video\d+", x) for x in (os.listdir("/dev") if os.path.isdir("/dev") else [])):
+        why, step = "No camera found", ""
+    else:
+        m = next((d for d in ("/etc/howdy/models", "/usr/local/etc/howdy/models", "/lib/security/howdy/models") if os.path.isdir(d)), "/etc/howdy/models")
+        f = "%s/%s.dat" % (m, u)
+        try:
+            os.stat(f)
+            if not os.access(f, os.R_OK) or not os.access(os.path.dirname(m) + "/config.ini", os.R_OK):
+                why, step = "The lock screen may not read your face yet", "allow"
+        except FileNotFoundError:
+            why, step = "Howdy does not know your face yet", "add"
+        except OSError:
+            why, step = "The lock screen may not read your face yet", "allow"
+    if mod:
+        try:
+            os.makedirs(PAMDIR, exist_ok=True)
+            want = "# DarkShadowShell lock screen: a face only (the password is checked on its own)\nauth required %s\n" % mod
+            if not os.path.exists(PAMDIR + "/face") or open(PAMDIR + "/face").read() != want:
+                open(PAMDIR + "/face", "w").write(want)
+        except OSError:
+            pass
+    return {"ok": why == "", "why": why, "step": step, "dir": PAMDIR}
+
+
+# what the setup runs, one step after another, in a terminal where you see it (it asks for your password)
+FACE_SETUP = r"""
+b=$(tput bold); n=$(tput sgr0); u=$(id -un)
+echo; echo "${b}Face unlock (Howdy)${n}"; echo
+if ! ls /usr/lib/security/pam_howdy.so /usr/lib64/security/pam_howdy.so /lib/security/pam_howdy.so >/dev/null 2>&1; then
+  h=$(command -v paru || command -v yay || true)
+  if [ -z "$h" ]; then echo "Install Howdy 3 first (Arch: howdy from the AUR, with paru or yay), then run this again."; read -r -p "Enter closes "; exit; fi
+  echo "1. Install Howdy 3 from the AUR with ${h##*/} (it builds for a while; read what it shows)"; read -r -p "   Go on? [y/N] " a; [ "$a" = y ] || exit
+  "$h" -S howdy || { read -r -p "That did not work. Enter closes "; exit; }
+fi
+c=/etc/howdy; [ -d "$c" ] || c=/usr/local/etc/howdy
+echo; echo "2. The camera: Howdy needs to know which one. Cameras here:"; ls /dev/v4l/by-path/ 2>/dev/null | sed 's/^/   /'
+echo "   An infrared camera (Windows Hello) is safe; an ordinary webcam can be fooled with a photo of you."
+sudo grep -n '^device_path' "$c/config.ini"; read -r -p "   Open the settings to change it? [y/N] " a; [ "$a" = y ] && sudo howdy config
+echo; echo "3. Look at the camera, Howdy learns your face"
+sudo test -e "$c/models/$u.dat" || sudo howdy add || { read -r -p "That did not work. Enter closes "; exit; }
+echo; echo "4. The lock screen runs as you, not as root. It has to be able to read your own face file ($c/models/$u.dat)."
+echo "   Every program you start can read it then too."; read -r -p "   Allow it? [y/N] " a
+if [ "$a" = y ]; then
+  if command -v setfacl >/dev/null; then sudo setfacl -m "u:$u:rx" "$c" "$c/models" && sudo setfacl -m "u:$u:r" "$c/config.ini" "$c/models/$u.dat" && echo "   Done."
+  else echo "   setfacl is missing (package acl)."; fi
+fi
+echo; echo "Turn it on: Settings > System > Extras > Unlock with your face"; read -r -p "Enter closes "
+"""
+
+
 # ---------------- the lock screen itself ----------------
 QS = HOME + "/.config/quickshell"
 LOCKQS = QS + "/rice-lockscreen"
@@ -724,7 +785,17 @@ def main(argv):
             fp = fingerprint()
             out["fp_ok"] = fp["ok"]
             out["fp_dir"] = fp["dir"]
+        if out.get("face"):
+            fc = face()
+            out["face_ok"], out["fp_dir"] = fc["ok"], fc["dir"]
         print(json.dumps(out))
+        return
+    if cmd == "face":
+        print(json.dumps(face()))
+        return
+    if cmd == "face-setup":
+        term = HOME + "/.local/bin/rice-term"
+        subprocess.Popen([term, "-e", "bash", "-c", FACE_SETUP], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return
     if cmd in ("now", "preview", "test"):
         lock_now(preview=cmd == "preview", test=cmd == "test")

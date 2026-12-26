@@ -16,6 +16,7 @@ rule({ name = "rice-calendar-float", match = { class = "org.gnome.Calendar" }, f
 -- full-screen layers that animate themselves: no extra pop-in from Hyprland
 pcall(hl.layer_rule, { name = "rice-welcome-noanim", match = { namespace = "rice-welcome" }, no_anim = true })
 pcall(hl.layer_rule, { name = "rice-arrive-noanim", match = { namespace = "rice-arrive" }, no_anim = true })
+pcall(hl.layer_rule, { name = "rice-lens-noanim", match = { namespace = "^(rice-lens|rice-askpass)$" }, no_anim = true })
 pcall(hl.layer_rule, { name = "rice-catch-noanim", match = { namespace = "rice-catch" }, no_anim = true })
 -- V9.1.2: these move by themselves: Hyprland's own pop-in and fade on top of it made them start late and heavy (and pulled the
 -- launcher off the bar it grows out of)

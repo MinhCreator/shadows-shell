@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.1.8: extras, for everyone
+All of them are in Settings > System > Extras. There is one version of the shell now.
+- **Wallpapers from the internet** (`SUPER + W`, the tab Internet; `rice-wallnet`). Wallhaven works at once, Pexels and Unsplash with a free key of your own, which stays on this computer.
+- **The screen in your language** (`SUPER + SHIFT + T`; `rice-lens`). Everything written on the screen turns into your language where it stands. It needs tesseract with your languages; the picture stays here, the text goes to the translator.
+- **VPN** (`rice-vpn`): the last tab of the Wi-Fi card and a tile in the control center. WireGuard and OpenVPN files, through NetworkManager.
+- **Soft white** (`hypr-set soft`, Hyprland): bright pages and windows are softened, dark things stay as they are. Off until you turn it on.
+- **A password window in the look of the shell** (polkit). Off until you turn it on; when it cannot take over, the one you had comes back.
+- **Unlock with your face** (Howdy), next to the password. Off until you turn it on. It was tested without a real camera so far, and only an infrared camera is safe: a webcam can be fooled with a photo.
+
 ## V9.1.7: one piece
 - **The cards of the Flow bar, in every style.** The old card of the island (Today, System, About) is gone: Dynamic, Floating, Notch, Islands and Pills open the same cards with tabs now, and each pours out of the part of the bar you clicked and is one piece with it. From a pill it hangs on a short neck. The player you point at and the notifications of the island do the same, and beside a bar on the left or right the cards open level with what you clicked.
 - **Notch, everywhere.** Three notches: one in each corner of the screen and one in the middle, in the colors of your wallpaper. The one you use opens as wide as its card, also for the launcher and the game hub. A bar on the side has them too.

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import fcntl
+import glob
 import json
 import os
 import re
@@ -311,6 +312,9 @@ def generate(s):
     if (a.get("speed") and int(a["speed"]) != 100) or a.get("style") or old_lines():
         for ln in anim_lines(int(a.get("speed") or 100), a.get("style")):
             L.append("pcall(function() %s end)" % ln)
+    on, lv = soft(s)
+    if on and os.path.exists(soft_path(lv)):
+        L.append("pcall(hl.config, %s)" % nest("decoration.screen_shader", soft_path(lv)))
     if "shadow_int" in s:
         L.append("pcall(hl.config, %s)" % shadow_lua(s["shadow_int"]))
     if s["kbd"].get("layouts"):
@@ -1287,6 +1291,80 @@ def cmd_kbd_remember():
     print("Keyboard layout kept: " + k["layouts"])
 
 
+SHADER = HOME + "/.config/hypr/rice-soft-white.frag"
+
+
+def soft_shader(level):
+    """bright places of the screen a little darker, everything else as it is. The brighter, the more; what was brighter stays
+    brighter, so text on a white page is as easy to read"""
+    top = 1.0 - 0.55 * level / 100.0
+    return """#version 300 es
+// made by hypr-set (Settings > System > Extras > Soft white)
+precision highp float;
+in vec2 v_texcoord;
+uniform sampler2D tex;
+layout(location = 0) out vec4 fragColor;
+const float TOP = %.4f;
+const float KNEE = %.4f;
+void main() {
+    vec4 c = texture(tex, v_texcoord);
+    float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+    float s = l > KNEE ? KNEE + (l - KNEE) * (TOP - KNEE) / (1.0 - KNEE) : l;
+    fragColor = vec4(c.rgb * (s / max(l, 0.0001)), c.a);
+}
+""" % (top, top * 0.6)
+
+
+def soft(s):
+    c = s.get("soft") if isinstance(s.get("soft"), dict) else {}
+    try:
+        lv = int(clamp(int(c.get("level", 50)), 10, 100))
+    except (TypeError, ValueError):
+        lv = 50
+    return c.get("on") is True, lv
+
+
+def cmd_soft(v):
+    """soft on | off | toggle | 10 .. 100 | state: white pages and bright flashes are softened by a screen shader (Hyprland)"""
+    s = load()
+    on, lv = soft(s)
+    if v == "state":
+        print(json.dumps({"on": on and not NIRI, "level": lv, "ok": not NIRI}))
+        return
+    if NIRI:
+        die("only on Hyprland")
+    if v == "toggle":
+        on = not on
+    elif v in ("on", "off"):
+        on = v == "on"
+    else:
+        try:
+            lv = int(clamp(int(v), 10, 100))
+        except ValueError:
+            die("soft: on, off, toggle or 10 .. 100")
+    s["soft"] = {"on": on, "level": lv}
+    # a new name for every strength: Hyprland reads a shader again only when its path changes
+    for f in glob.glob(SHADER[:-5] + "*.frag"):
+        if f != soft_path(lv):
+            os.remove(f)
+    if on:
+        write_atomic(soft_path(lv), soft_shader(lv))
+    save(s)
+    # (not while a game wants the screen for itself: rice-effects takes it away then)
+    ev("hl.config(%s)" % nest("decoration.screen_shader", soft_path(lv) if on and not gaming() else ""))
+
+
+def soft_path(lv):
+    return SHADER[:-5] + "-%d.frag" % lv
+
+
+def gaming():
+    try:
+        return "gaming mode\n" in open(HOME + "/.config/hypr/rice-gaming.lua").read()
+    except OSError:
+        return False
+
+
 def cmd_eco(v):
     """on battery (rice-performance live, called by the shell): fewer blur passes and the Feather style, only in the running
     Hyprland. Nothing is saved: off, a reload or a new login brings your own settings back"""
@@ -1368,7 +1446,7 @@ def main(a):
         "state": (0, cmd_state), "set": (2, cmd_set), "gaps-once": (0, cmd_gaps_once), "border-mode": (1, cmd_border_mode),
         "border-color": (2, cmd_border_color), "anim-enabled": (1, cmd_anim_enabled),
         "anim-speed": (1, cmd_anim_speed), "monitor-save-all": (0, cmd_monitor_save_all), "anim-style": (1, cmd_anim_style), "binds": (0, cmd_binds), "bind-add": (2, cmd_bind_add), "bind-off": (1, cmd_bind_off), "bind-on": (1, cmd_bind_on),
-        "kbd-remember": (0, cmd_kbd_remember), "regen": (0, cmd_regen), "eco": (1, cmd_eco),
+        "kbd-remember": (0, cmd_kbd_remember), "regen": (0, cmd_regen), "eco": (1, cmd_eco), "soft": (1, cmd_soft),
         "bind-del": (1, cmd_bind_del), "keycheck": (0, cmd_keycheck), "keycheck-fix": (0, lambda: cmd_keycheck("fix")), "autostart": (0, cmd_autostart), "autostart-add": (1, cmd_autostart_add),
         "autostart-del": (1, cmd_autostart_del), "autostart-toggle": (1, cmd_autostart_toggle),
         "monitors": (0, cmd_monitors), "monitor-apply": (4, cmd_monitor_apply),

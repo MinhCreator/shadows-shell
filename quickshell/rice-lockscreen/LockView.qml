@@ -33,6 +33,8 @@ FocusScope {
     function hint() {
         if (root && root.phase === "checking") return Tr.t("Checking ...")
         if (isPreview) return Tr.t("Password (preview, Esc closes)")
+        if (root && root.fc === "looking") return Tr.t("Looking for your face ...")
+        if (root && root.fc === "wrong") return Tr.t("That is not your face: type the password")
         if (fpShown && fpState === "wrong") return Tr.t("Not recognized, try again")
         if (fpShown && fpState === "waiting") return Tr.t("Password or fingerprint")
         return Tr.t("Enter your password")

@@ -130,6 +130,8 @@ def state():
         "awake": awake_on(),
         "nightlight": night_on(),
     }
+    v = vpn()
+    s["vpn"], s["vpn_name"], s["have"]["vpn"] = bool(v[0]), v[0], v[1]
     s["profile"] = profile_get()
     # "powerprofilesctl": power modes work (over D-Bus too, so tuned-ppd counts)
     s["have"]["powerprofilesctl"] = bool(s["profile"])
@@ -144,6 +146,20 @@ def state():
         if u["installed"]:
             s["units"].append(dict(u, name=name, scope=scope, label=label, desc=desc))
     print(json.dumps(s))
+
+
+def vpn():
+    """(the name of the VPN that is on or "", is there any)"""
+    if not shutil.which("nmcli"):
+        return "", False
+    on, some = "", False
+    for ln in out(["nmcli", "-t", "-f", "TYPE,ACTIVE,NAME", "connection", "show"]).splitlines():
+        f = ln.split(":", 2)
+        if len(f) == 3 and f[0] in ("vpn", "wireguard"):
+            some = True
+            if f[1] == "yes" and not on:
+                on = f[2].replace("\\:", ":")
+    return on, some
 
 
 def bar_state():
@@ -187,6 +203,10 @@ def setv(key, on):
         run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0" if on else "1"])
     elif key == "mic":
         run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "0" if on else "1"])
+    elif key == "vpn":
+        r = run([BIN + "/rice-vpn", "up" if on else "down"], 60)
+        if r and r.returncode:
+            bg(["notify-send", "-a", "DarkShadowShell Reimagined", "-i", "network-vpn", "VPN", r.stderr.strip()[:200]])
     elif key == "airplane":
         # everything wireless off (or back on)
         run(["nmcli", "radio", "all", "off" if on else "on"], 10)
