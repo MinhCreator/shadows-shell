@@ -2,19 +2,20 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Effects
 
 // SUPER + W: your wallpapers on a Material 3 hero carousel. The one in focus is big in the middle, the ones next to
 // it get narrower the farther they are, so you see a lot of them without a wall of pictures. Wheel, arrows or a
 // click move the focus; Enter (or a click on the big one) sets it. Type to search; Tab goes through All, Pictures
 // and Live. Esc or a click outside closes it.
 // Light on memory: only 15 cards are ever made (they show whatever is near the focus), the pictures are the small
-// previews of rice-walls, and only the big card loads the wallpaper itself (sharp). The cards are cut round by one
-// mask for all of them, not one graphics effect per card.
+// previews of rice-walls, and only the big card loads the wallpaper itself (sharp), once you stay on it. V9.1.9: every card
+// draws itself in one go (wallcard.frag). Before, all of them went into a layer as wide as the screen, their shapes into a
+// second one and a mask over both, on every frame: that was what stuttered on a laptop.
 // Settings > Wallpaper can turn this picker off, or the shell's wallpapers altogether (rice-walls picker|manage).
-// V6.55: two ways to look (the button beside shuffle): the carousel, or Coverflow (the cards turn in 3D around the
-// one in the middle). A star on the big card (or Ctrl+S) keeps it in Favourites, a tab of its own. Both are kept
-// in ~/.config/rice/walls-view and walls-favs.json.
+// V9.1.9: four ways to look (the button beside the colors, or Ctrl+1 to 4). Stage: the wallpaper over the whole screen, as it
+// would be, with a rail of the others below (WallStage.qml). Grid: many at once (WallGrid.qml). The carousel, and Coverflow
+// (the cards turn in 3D around the one in the middle). Your wallpapers can be looked up by color too (rice-walls reads them).
+// A star (or Ctrl+S) keeps one in Favourites, a tab of its own. ~/.config/rice/walls-look and walls-favs.json.
 PanelWindow {
     screen: Mon.screen
     id: wp
@@ -26,7 +27,7 @@ PanelWindow {
     readonly property real et: ease(t)
     onOpenChanged: {
         t = open ? 1 : 0
-        if (open) { query = ""; search.text = ""; kind = "all"; centered = false; list.running = true; prefsP.running = true; focusT.restart() }
+        if (open) { query = ""; search.text = ""; kind = "all"; hue = ""; more = ""; centered = false; tries = 0; list.running = true; prefsP.running = true; focusT.restart() }
     }
     NPal { id: pal; theme: "shell"; alpha: Look.panel; cardAlpha: Look.tiles }
 
@@ -35,7 +36,7 @@ PanelWindow {
     Timer { id: closeT; property bool done: false; interval: 900; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
     // V9.1.3: (the timer is still "done" from the last time: the window went away and came back at the start of every close)
     Connections { target: wp; function onOpenChanged() { if (wp.open) closeT.done = false } }
-    NiriBlur { win: wp; items: [bar]; radius: Look.sq ? 0 : (bar.radius); on: wp.open && wp.et > 0.97 }
+    NiriBlur { win: wp; items: wp.stage ? [] : wp.grid ? [bar, gridL] : [bar]; radius: Look.sq ? 0 : (bar.radius); on: wp.open && wp.et > 0.97 }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore
@@ -49,13 +50,23 @@ PanelWindow {
     property var all: []
     property string listText: ""
     property string current: ""
+    property string now: ""                           // its picture (of a live one: a frame)
     property int dirs: 1
     property bool loaded: false
     property string query: ""
     property string kind: "all"                       // all | pics | live | favs
     // V6.55: the view, and your favourites (paths)
-    property string view: "carousel"                  // carousel | coverflow
+    property string view: "stage"                     // stage | grid | carousel | coverflow
+    readonly property var views: ["stage", "grid", "carousel", "coverflow"]
     readonly property bool flow: view === "coverflow"
+    readonly property bool stage: view === "stage"
+    readonly property bool grid: view === "grid"
+    // the second row under the toolbar: "" | view | hue
+    property string more: ""
+    property string hue: ""
+    readonly property var hues: ["red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "grey"]
+    readonly property var hueColor: ({ red: "#ef5350", orange: "#ffa04d", yellow: "#ffd54f", green: "#66bb6a", teal: "#4db6ac", blue: "#5c9dff", purple: "#a67cf0", pink: "#f48fb1", grey: "#9aa0a6" })
+    readonly property var hueHave: { const o = {}; for (const w of all) for (const h of (w.hues || [])) o[h] = (o[h] || 0) + 1; return o }
     property var favs: []
     function isFav(path) { return favs.indexOf(path) >= 0 }
     function keep(file, text) { Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/rice\" && printf '%s\\n' \"$2\" > \"$HOME/.config/rice/$1\"", "_", file, text]) }
@@ -66,13 +77,15 @@ PanelWindow {
         Sfx.play("click")
         starPop.restart()
     }
-    function setView(v) { view = v; keep("walls-view", v); go(sel, true) }
+    function setView(v) { if (v === view || views.indexOf(v) < 0) return; view = v; keep("walls-look", v); go(sel, true); ftA.restart() }
+    function setHue(h) { hue = hue === h ? "" : h; centered = false; center(); centered = true; ftA.restart() }
     Process {
         id: prefsP
-        command: ["bash", "-c", "cat \"$HOME/.config/rice/walls-view\" 2>/dev/null; echo; cat \"$HOME/.config/rice/walls-favs.json\" 2>/dev/null"]
+        command: ["bash", "-c", "cat \"$HOME/.config/rice/walls-look\" 2>/dev/null; echo; cat \"$HOME/.config/rice/walls-favs.json\" 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: {
             const l = text.split("\n")
-            wp.view = (l[0] || "").trim() === "coverflow" ? "coverflow" : "carousel"
+            const v = (l[0] || "").trim()
+            wp.view = wp.views.indexOf(v) >= 0 ? v : "stage"
             try { const f = JSON.parse(l.slice(1).join("\n").trim() || "[]"); if (Array.isArray(f)) wp.favs = f.filter(function(x) { return typeof x === "string" }) } catch (e) { }
         } }
     }
@@ -135,6 +148,7 @@ PanelWindow {
             if (wp.kind === "pics" && w.live === true) return false
             if (wp.kind === "live" && w.live !== true) return false
             if (wp.kind === "favs" && wp.favs.indexOf(w.path) < 0) return false
+            if (wp.hue !== "" && (w.hues || []).indexOf(wp.hue) < 0) return false
             return q === "" || w.name.toLowerCase().indexOf(q) >= 0
         })
     }
@@ -143,11 +157,22 @@ PanelWindow {
     property real pos: 0
     property bool snap: true
     Behavior on pos { enabled: !wp.snap; NumberAnimation { duration: 460; easing.type: Easing.OutQuint } }
+    property int way: 1                                // where you went last, for the stage
     function go(i, now) {
         if (shown.length === 0) { sel = 0; return }
-        sel = Math.max(0, Math.min(shown.length - 1, i))
-        snap = !!now; pos = sel; snap = false
+        const n = shown.length
+        const to = loop ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))
+        // in a ring the short way round
+        let by = loop && !now ? to - ((goal % n) + n) % n : to - goal
+        if (loop && !now) by = by > n / 2 ? by - n : by < -n / 2 ? by + n : by
+        if (by !== 0) way = by > 0 ? 1 : -1
+        sel = to
+        snap = !!now; goal = now ? to : goal + by; pos = goal; snap = false
     }
+    // V9.1.9: enough of them to fill both sides: after the last one comes the first
+    readonly property bool loop: !grid && !net && shown.length > 2 * reach + 1
+    property int goal: 0
+    function nth(i) { const n = shown.length; return n === 0 ? null : loop ? shown[((i % n) + n) % n] : i >= 0 && i < n ? shown[i] : null }
     property bool centered: false
     function center() {
         for (let i = 0; i < shown.length; i++) if (shown[i].path === current) { go(i, true); return }
@@ -169,16 +194,17 @@ PanelWindow {
                 try {
                     const j = JSON.parse(text)
                     wp.listText = text
-                    wp.all = j.walls || []; wp.current = j.current || ""; wp.dirs = (j.dirs || []).length
+                    wp.all = j.walls || []; wp.current = j.current || ""; wp.now = j.still || ""; wp.dirs = (j.dirs || []).length
                 } catch (e) { }
             }
             wp.loaded = true
             if (!wp.centered) { wp.center(); wp.centered = true }
         } }
     }
-    // previews are made in the background the first time: look again a bit later (only while some are missing)
-    readonly property bool missing: all.some(function(w) { return !w.thumb || w.thumb === w.path })
-    Timer { interval: 3000; running: wp.open && wp.missing; repeat: true; onTriggered: if (!list.running) list.running = true }
+    // previews and colors are made in the background the first time: look again a bit later (only while some are missing)
+    readonly property bool missing: all.some(function(w) { return !w.thumb || w.thumb === w.path || w.cols === undefined })
+    property int tries: 0
+    Timer { interval: wp.tries < 5 ? 1500 : 4000; running: wp.open && wp.missing && wp.tries < 60; repeat: true; onTriggered: { wp.tries++; if (!list.running) list.running = true } }
     function apply(path) {
         current = path
         Sfx.play("click")
@@ -202,14 +228,21 @@ PanelWindow {
             onWheel: function(e) { wp.wheel(-(e.angleDelta.y !== 0 ? e.angleDelta.y : e.angleDelta.x)) } }
     }
 
+    // the wallpaper itself is read when you stay on it, not for every one you pass: a big one held up the previews
+    property bool still: false
+    readonly property bool at: open && Math.abs(pos - goal) < 0.01
+    onAtChanged: if (at) stillT.restart(); else { stillT.stop(); still = false }
+    Timer { id: stillT; interval: 140; onTriggered: wp.still = wp.at }
+
     // ---------- the carousel ----------
     // hero card H wide; the next ones L1, then thin strips S (all as tall as the hero, a little shorter farther out)
-    readonly property real carH: Math.min(height * 0.5, 470)
-    readonly property real heroW: Math.min(width * 0.5, carH * 1.62)
-    readonly property real l1W: heroW * 0.36
-    readonly property real stripW: Math.max(40, heroW * 0.12)
+    // (the stage: the same row, small, along the bottom)
+    readonly property real carH: stage ? Math.max(110, Math.min(176, height * 0.155)) : Math.min(height * 0.5, 470)
+    readonly property real heroW: stage ? carH * 1.6 : Math.min(width * 0.5, carH * 1.62)
+    readonly property real l1W: stage ? carH * 0.82 : heroW * 0.36
+    readonly property real stripW: stage ? carH * 0.46 : Math.max(40, heroW * 0.12)
     readonly property real gap: 10
-    readonly property int reach: 7                       // cards on each side of the focus
+    readonly property int reach: stage ? Math.max(7, Math.min(16, Math.ceil((width / 2 - heroW / 2 - l1W) / (stripW + gap)) + 1)) : 7    // cards on each side of the focus
     // the middle of the card `a` places from the focus, and its width (between whole places: in between)
     function anchorC(a) {
         if (a <= 0) return 0
@@ -218,113 +251,60 @@ PanelWindow {
         return c1 + l1W / 2 + gap + stripW / 2 + (a - 2) * (stripW + gap)
     }
     function anchorW(a) { return a <= 0 ? heroW : (a <= 1 ? l1W : stripW) }
+    // "dark-forest" as you would write it
+    function nice(w) { if (w.net) return w.name; const n = w.name.replace(/[-_]+/g, " ").trim(); return n === "" ? w.name : n[0].toUpperCase() + n.slice(1) }
+    function enc(p) { return p.split("/").map(encodeURIComponent).join("/") }
     function lerp(f, a, b) { return a + (b - a) * f }
     // Coverflow (V6.55): every card as big, the side ones turned toward the middle and stacked close together
     readonly property real cfW: Math.min(width * 0.42, carH * 1.5)
     function cfx(d) { const ad = Math.abs(d), s = d < 0 ? -1 : 1; return s * (ad <= 1 ? ad * cfW * 0.66 : cfW * 0.66 + (ad - 1) * cfW * 0.17) }
     function cx(d) { if (flow) return cfx(d); const ad = Math.abs(d), a = Math.floor(ad), f = ad - a; return (d < 0 ? -1 : 1) * lerp(f, anchorC(a), anchorC(a + 1)) }
     function cw(d) { if (flow) return cfW; const ad = Math.abs(d), a = Math.floor(ad), f = ad - a; return lerp(f, anchorW(a), anchorW(a + 1)) }
-    function chh(d) { if (flow) return carH * (1 - 0.24 * Math.min(1, Math.abs(d))); return carH * (1 - 0.1 * Math.min(1, Math.abs(d)) - 0.025 * Math.max(0, Math.min(3, Math.abs(d) - 1))) }
+    function chh(d) { if (stage) return carH * (1 - 0.2 * Math.min(1, Math.abs(d))); if (flow) return carH * (1 - 0.24 * Math.min(1, Math.abs(d))); return carH * (1 - 0.1 * Math.min(1, Math.abs(d)) - 0.025 * Math.max(0, Math.min(3, Math.abs(d) - 1))) }
     function ry(d) { return flow ? -Math.max(-1, Math.min(1, d)) * 44 : 0 }
     function zz(d) { return flow ? 50 - Math.abs(d) * 4 : 0 }
     // opening: the hero rises first, the others follow outwards; a new list: the same, quicker
     function cin(d) { const k = Math.min(Math.abs(d), 6); return Math.min(wp.ease((wp.t - k * 0.06) / 0.6), wp.ease((wp.ft - k * 0.05) / 0.55)) }
     readonly property int base: Math.round(pos)
-    readonly property var slots: { const l = []; for (let k = -reach; k <= reach; k++) l.push(k); return l }
+    readonly property var slots: { const l = []; if (grid) return l; for (let k = -reach; k <= reach; k++) l.push(k); return l }
+
+    WallStage {
+        id: stg
+        anchors.fill: parent
+        dpr: Math.max(1, wp.screen ? wp.screen.devicePixelRatio : 1)
+        dir: wp.way
+        zoom: 1 + 0.06 * (1 - wp.et)
+        readonly property var w: wp.stage && wp.shown.length > 0 ? wp.shown[Math.min(wp.sel, wp.shown.length - 1)] : null
+        // the one you stay on (a video: one picture of it; one from the internet: its preview)
+        // nothing found: what stays there, or the wallpaper you have
+        readonly property string pic: w === null ? (wp.stage && wp.loaded && !ready ? wp.now : "") : w.live === true || w.net ? w.thumb : w.path
+        readonly property string aim: wp.stage && wp.open && (wp.still || w === null) && pic !== "" ? "file://" + wp.enc(pic) : ""
+        // (the same one as before the picker was closed, or another view: it was let go meanwhile, so it is read again)
+        onAimChanged: if (aim !== "") { if (want === aim) look(); else want = aim }
+        opacity: there * wp.clamp01(wp.et * 1.25)
+        visible: opacity > 0.004
+        property real there: wp.stage && ready ? 1 : 0
+        Behavior on there { NumberAnimation { duration: Look.ms(360); easing.type: Easing.OutCubic } }
+    }
+    Connections { target: wp; function onVisibleChanged() { if (!wp.visible) stg.drop() } function onStageChanged() { if (!wp.stage) stg.drop() } }
+
+    // many at once
+    Loader {
+        id: gridL
+        active: wp.grid
+        readonly property real from: bar.height + 28 + 22
+        width: Math.min(parent.width - 96, 1480); height: Math.max(200, parent.height - from - foot.height - 28 - 34)
+        x: (parent.width - width) / 2; y: from + (1 - wp.et) * 50
+        opacity: wp.clamp01(wp.et * 1.4)
+        sourceComponent: WallGrid { picker: wp; colors: pal }
+    }
 
     Item {
         id: car
+        visible: !wp.grid
         width: parent.width; height: wp.carH
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: 10
+        y: wp.stage ? parent.height - height - Math.round(parent.height * 0.04) : (parent.height - height) / 2 + 10
         opacity: Math.min(1, wp.et * 1.6)
-
-        // the pictures (drawn into one layer) ...
-        Item {
-            id: pics
-            anchors.fill: parent
-            visible: false
-            layer.enabled: true
-            Repeater {
-                model: wp.slots
-                delegate: Item {
-                    id: pc
-                    readonly property int idx: wp.base + modelData
-                    readonly property var w: idx >= 0 && idx < wp.shown.length ? wp.shown[idx] : null
-                    readonly property real d: idx - wp.pos
-                    readonly property real it: wp.cin(d)
-                    // (no `visible` here: inside a hidden layer source, items with their own visible were left out
-                    // of the picture; an empty slot is see-through instead)
-                    opacity: w !== null && Math.abs(d) <= wp.reach + 0.5 ? it * (1 - wp.clamp01((Math.abs(d) - wp.reach + 1.5) / 2)) : 0
-                    width: wp.cw(d); height: wp.chh(d)
-                    x: car.width / 2 + wp.cx(d) - width / 2
-                    y: (car.height - height) / 2 + (1 - it) * 70
-                    z: wp.zz(d)
-                    transform: Rotation { origin.x: pc.width / 2; origin.y: pc.height / 2; axis.x: 0; axis.y: 1; axis.z: 0; angle: wp.ry(pc.d) }
-                    Rectangle { anchors.fill: parent; color: pal.card }
-                    Image {
-                        anchors.fill: parent
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: true
-                        sourceSize.width: 640; sourceSize.height: 400
-                        // the small preview; a picture without one yet is read small (never at full size)
-                        source: pc.w && pc.w.thumb ? "file://" + pc.w.thumb : ""
-                        opacity: status === Image.Ready ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 180 } }
-                    }
-                }
-            }
-            // the big one, sharp: the wallpaper itself (a picture), once the carousel has stopped on it
-            Image {
-                id: hero
-                readonly property var w: wp.shown.length > 0 && wp.sel < wp.shown.length ? wp.shown[wp.sel] : null
-                readonly property bool still: Math.abs(wp.pos - wp.sel) < 0.01
-                width: wp.cw(wp.sel - wp.pos); height: wp.chh(wp.sel - wp.pos)
-                x: (car.width - width) / 2 + wp.cx(wp.sel - wp.pos)
-                y: (car.height - height) / 2 + (1 - wp.cin(0)) * 70
-                z: 100
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: true
-                sourceSize.width: 1400; sourceSize.height: 900
-                source: still && w && w.live !== true ? (w.net ? (w.thumb ? "file://" + w.thumb : "") : "file://" + w.path) : ""
-                opacity: status === Image.Ready && still ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-            }
-        }
-        // ... and their round shapes, all in one mask
-        Item {
-            id: masks
-            anchors.fill: parent
-            visible: false
-            layer.enabled: true
-            Repeater {
-                model: wp.slots
-                delegate: Rectangle {
-                    id: mk
-                    readonly property int idx: wp.base + modelData
-                    readonly property real d: idx - wp.pos
-                    readonly property real it: wp.cin(d)
-                    opacity: idx >= 0 && idx < wp.shown.length && Math.abs(d) <= wp.reach + 0.5 ? 1 : 0
-                    width: wp.cw(d); height: wp.chh(d)
-                    x: car.width / 2 + wp.cx(d) - width / 2
-                    y: (car.height - height) / 2 + (1 - it) * 70
-                    z: wp.zz(d)
-                    transform: Rotation { origin.x: mk.width / 2; origin.y: mk.height / 2; axis.x: 0; axis.y: 1; axis.z: 0; angle: wp.ry(mk.d) }
-                    radius: Look.sq ? 0 : (Math.min(width / 2, wp.lerp(Math.min(1, Math.abs(d)), 30, 22)))
-                    color: "white"
-                }
-            }
-        }
-        MultiEffect {
-            anchors.fill: parent
-            source: pics
-            maskEnabled: true
-            maskSource: masks
-            maskThresholdMin: 0.5
-            maskSpreadAtMin: 1.0
-        }
 
         // what sits on the cards: the one you have, LIVE, the name, the pointer
         Repeater {
@@ -332,43 +312,64 @@ PanelWindow {
             delegate: Item {
                 id: card
                 readonly property int idx: wp.base + modelData
-                readonly property var w: idx >= 0 && idx < wp.shown.length ? wp.shown[idx] : null
+                readonly property var w: wp.nth(idx)
                 readonly property real d: idx - wp.pos
                 readonly property real it: wp.cin(d)
-                readonly property bool focus0: idx === wp.sel
+                readonly property bool focus0: idx === wp.goal
                 readonly property bool cur: w !== null && wp.isNow(w)
-                readonly property real rad: Math.min(width / 2, wp.lerp(Math.min(1, Math.abs(d)), 30, 22))
+                readonly property real rad: Math.min(width / 2, wp.lerp(Math.min(1, Math.abs(d)), wp.stage ? 24 : 30, 22))
                 visible: w !== null && Math.abs(d) <= wp.reach + 0.5
                 width: wp.cw(d); height: wp.chh(d)
                 x: car.width / 2 + wp.cx(d) - width / 2
-                y: (car.height - height) / 2 + (1 - it) * 70
+                y: (wp.stage ? car.height - height : (car.height - height) / 2) + (1 - it) * 70 - lift
+                property real lift: wp.stage && cm.containsMouse && !focus0 ? 10 : 0
+                Behavior on lift { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 z: wp.zz(d)
                 transform: Rotation { origin.x: card.width / 2; origin.y: card.height / 2; axis.x: 0; axis.y: 1; axis.z: 0; angle: wp.ry(card.d) }
                 opacity: it * (1 - wp.clamp01((Math.abs(d) - wp.reach + 1.5) / 2))
 
+                // the small preview; one without it yet is read small (never at full size). The far ones fade into the dark
+                WallCardPic {
+                    anchors.fill: parent
+                    readW: card.w && card.w.net ? 1400 : 640; readH: card.w && card.w.net ? 900 : 400
+                    file: card.w && card.w.thumb ? "file://" + wp.enc(card.w.thumb) : ""
+                    base: pal.card
+                    rad: Look.sq ? 0 : card.rad
+                    dim: (wp.stage ? 0.24 : 0.38) * wp.clamp01(Math.abs(card.d) - 0.6)
+                }
+                // the big one, sharp: the wallpaper itself (a picture), once you stay on it
+                Loader {
+                    anchors.fill: parent
+                    active: card.focus0 && wp.still && !wp.stage && card.w !== null && card.w.live !== true && !card.w.net
+                    sourceComponent: WallCardPic { readW: 1400; readH: 900; file: "file://" + wp.enc(card.w ? card.w.path : ""); rad: Look.sq ? 0 : card.rad; opacity: show }
+                }
                 // picking it: a flash of your key color
                 Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (card.rad); color: pal.primary; opacity: card.focus0 ? flashS.v : 0 }
                 // a soft light while the pointer is on a card that is not in focus
                 Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (card.rad); color: "white"; opacity: cm.containsMouse && !card.focus0 ? 0.1 : 0
                     Behavior on opacity { NumberAnimation { duration: 150 } } }
-                // the far ones fade into the dark
-                Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (card.rad); color: "black"; opacity: 0.38 * wp.clamp01(Math.abs(card.d) - 0.6) }
                 // the one you have: your key color around it
                 Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (card.rad); color: "transparent"; border.width: 3; border.color: pal.primary
-                    opacity: card.cur ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+                    opacity: card.cur && !wp.stage ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
+                // the stage: a ring a little away from the one you look at
+                Rectangle { visible: wp.stage; anchors.fill: parent; anchors.margins: -6; radius: Look.sq ? 0 : card.rad + 6; color: "transparent"; border.width: 3; border.color: pal.primary
+                    opacity: 1 - wp.clamp01(Math.abs(card.d) * 2.2) }
                 // a video without its preview yet
                 MIcon { anchors.centerIn: parent; visible: card.w !== null && card.w.live === true && !card.w.thumb && card.width > 60
                     size: 30; filled: true; name: "movie"; glyph: ""; color: pal.dim }
                 // LIVE
-                Rectangle {
-                    visible: card.w !== null && card.w.live === true && card.width > 110
+                Loader {
+                    active: card.w !== null && card.w.live === true
+                    visible: card.width > 110
                     anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 14
+                    sourceComponent: Rectangle {
                     width: lvT.implicitWidth + 30; height: 26; radius: Look.sq ? 0 : (13); color: Qt.rgba(0, 0, 0, 0.58)
                     Rectangle { x: 11; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: Look.sq ? 0 : (3.5); color: "#ff5a5a"
                         SequentialAnimation on opacity { running: wp.open && card.focus0; loops: Animation.Infinite
                             NumberAnimation { to: 0.25; duration: 700 } NumberAnimation { to: 1; duration: 700 } } }
                     Text { id: lvT; x: 23; anchors.verticalCenter: parent.verticalCenter; text: "LIVE"; color: "white"
                         font.family: Fonts.main; font.pixelSize: 10; font.weight: Font.Bold; font.letterSpacing: 1 }
+                }
                 }
                 // the one you have: a check in your shape, it spins in
                 Item {
@@ -377,14 +378,14 @@ PanelWindow {
                     scale: card.cur ? 1 : 0; rotation: card.cur ? 0 : -120
                     Behavior on scale { NumberAnimation { duration: 460; easing.type: Easing.OutBack; easing.overshoot: 2 } }
                     Behavior on rotation { NumberAnimation { duration: 460; easing.type: Easing.OutCubic } }
-                    Blob { anchors.fill: parent; kind: Look.shape; color: pal.primary }
+                    Loader { anchors.fill: parent; active: card.cur || parent.scale > 0.01; sourceComponent: Blob { kind: Look.shape; color: pal.primary } }
                     MIcon { anchors.centerIn: parent; size: 18; filled: true; name: "check"; glyph: ""; color: pal.inkPrimary }
                 }
                 // V6.55: a favourite: a star; on the big one you can click it
                 Rectangle {
                     id: starB
                     readonly property bool fav: card.w !== null && wp.isFav(card.w.path)
-                    visible: card.width > 90 && (card.focus0 || fav) && !(card.w && card.w.net)
+                    visible: !wp.stage && card.width > 90 && (card.focus0 || fav) && !(card.w && card.w.net)
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 14
                     width: 40; height: 40; radius: Look.sq ? 0 : (stM.containsMouse ? 14 : 20)
                     color: fav ? pal.primary : Qt.rgba(0, 0, 0, 0.5)
@@ -400,10 +401,10 @@ PanelWindow {
                     anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 14
                     width: Math.min(parent.width - 28, nmT.implicitWidth + 26); height: 30; radius: Look.sq ? 0 : (15)
                     color: Qt.rgba(0, 0, 0, 0.5)
-                    opacity: card.focus0 && Math.abs(card.d) < 0.3 ? 1 : 0
+                    opacity: !wp.stage && card.focus0 && Math.abs(card.d) < 0.3 ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                     Text { id: nmT; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 26); elide: Text.ElideRight
-                        text: card.w ? card.w.name : ""; color: "white"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
+                        text: card.w ? wp.nice(card.w) : ""; color: "white"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
                 }
                 MouseArea {
                     id: cm
@@ -415,32 +416,33 @@ PanelWindow {
                 }
             }
         }
-
-        // nothing to show
-        Column {
-            anchors.centerIn: parent
-            spacing: 12
-            visible: wp.shown.length === 0 && wp.loaded && !(wp.net && netP.running)
-            opacity: wp.et
-            Item { width: 72; height: 72; anchors.horizontalCenter: parent.horizontalCenter
-                Blob { anchors.fill: parent; kind: Look.shape; color: pal.container }
-                MIcon { anchors.centerIn: parent; size: 32; filled: true; name: wp.net ? (wp.netWhy === "key" ? "vpn_key" : wp.netWhy === "" ? "search_off" : "cloud_off") : wp.all.length === 0 ? "wallpaper" : "search_off"; glyph: ""; color: pal.inkContainer } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter
-                text: wp.net ? (wp.netWhy === "key" ? Tr.t("It needs your own free key: Settings > System > Extras") : wp.netWhy === "wait" ? Tr.t("Too many questions, wait a minute") : wp.netWhy !== "" ? Tr.t("No answer (offline?)") : Tr.t("Nothing matches")) : wp.all.length === 0 ? Tr.t("No wallpapers yet") : (wp.kind === "live" && wp.nLive === 0 ? Tr.t("No live wallpapers: put videos in a wallpaper folder")
-                    : (wp.kind === "favs" && wp.favs.length === 0 ? Tr.t("No favourites yet: the star on a wallpaper (or Ctrl+S) keeps it here") : Tr.t("Nothing matches")))
-                color: "white"; font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.Medium }
-        }
-        // still reading the list: three soft cards breathe
-        Row {
-            anchors.centerIn: parent
-            spacing: wp.gap
-            visible: !wp.loaded || (wp.net && wp.shown.length === 0 && netP.running)
-            Repeater { model: [0.36, 1, 0.36]
-                Rectangle { width: wp.heroW * modelData; height: wp.carH * (modelData === 1 ? 1 : 0.9); anchors.verticalCenter: parent.verticalCenter
-                    radius: Look.sq ? 0 : (26); color: pal.card
-                    SequentialAnimation on opacity { running: (!wp.loaded || (wp.net && netP.running)) && wp.open; loops: Animation.Infinite
-                        NumberAnimation { to: 0.45; duration: 650 } NumberAnimation { to: 1; duration: 650 } } } }
-        }
+    }
+    // nothing to show (on the stage: on a card of its own, the picture behind it can be bright)
+    Rectangle { anchors.fill: none_; anchors.margins: -26; visible: none_.visible && wp.stage; opacity: wp.et; radius: Look.sq ? 0 : 32; color: Qt.rgba(pal.surface.r, pal.surface.g, pal.surface.b, 0.94) }
+    Column {
+        id: none_
+        anchors.centerIn: parent
+        spacing: 12
+        visible: wp.shown.length === 0 && wp.loaded && !(wp.net && netP.running)
+        opacity: wp.et
+        Item { width: 72; height: 72; anchors.horizontalCenter: parent.horizontalCenter
+            Blob { anchors.fill: parent; kind: Look.shape; color: pal.container }
+            MIcon { anchors.centerIn: parent; size: 32; filled: true; name: wp.net ? (wp.netWhy === "key" ? "vpn_key" : wp.netWhy === "" ? "search_off" : "cloud_off") : wp.all.length === 0 ? "wallpaper" : "search_off"; glyph: ""; color: pal.inkContainer } }
+        Text { anchors.horizontalCenter: parent.horizontalCenter
+            text: wp.net ? (wp.netWhy === "key" ? Tr.t("It needs your own free key: Settings > System > Extras") : wp.netWhy === "wait" ? Tr.t("Too many questions, wait a minute") : wp.netWhy !== "" ? Tr.t("No answer (offline?)") : Tr.t("Nothing matches")) : wp.all.length === 0 ? Tr.t("No wallpapers yet") : (wp.kind === "live" && wp.nLive === 0 ? Tr.t("No live wallpapers: put videos in a wallpaper folder")
+                : (wp.kind === "favs" && wp.favs.length === 0 ? Tr.t("No favourites yet: the star on a wallpaper (or Ctrl+S) keeps it here") : Tr.t("Nothing matches")))
+            color: "white"; font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.Medium }
+    }
+    // still reading the list: three soft cards breathe
+    Row {
+        anchors.centerIn: parent
+        spacing: wp.gap
+        visible: !wp.loaded || (wp.net && wp.shown.length === 0 && netP.running)
+        Repeater { model: [0.36, 1, 0.36]
+            Rectangle { width: wp.heroW * modelData; height: wp.carH * (modelData === 1 ? 1 : 0.9); anchors.verticalCenter: parent.verticalCenter
+                radius: Look.sq ? 0 : (26); color: pal.card
+                SequentialAnimation on opacity { running: (!wp.loaded || (wp.net && netP.running)) && wp.open; loops: Animation.Infinite
+                    NumberAnimation { to: 0.45; duration: 650 } NumberAnimation { to: 1; duration: 650 } } } }
     }
     // a found one on its way: a line under the big card
     Rectangle { visible: wp.netKey !== ""; x: (parent.width - width) / 2; y: car.y + car.height + 8; width: wp.heroW * 0.6; height: 6; radius: 3; color: Qt.rgba(1, 1, 1, 0.2)
@@ -467,7 +469,9 @@ PanelWindow {
         width: barRow.implicitWidth + 16; height: 60
         radius: Look.sq ? 0 : (30)
         anchors.horizontalCenter: parent.horizontalCenter
-        y: car.y - height - 34 - (1 - wp.et) * 40
+        y: (wp.stage || wp.grid ? 28 : car.y - height - 34) - (1 - wp.et) * 40
+        scale: Math.min(1, (parent.width - 24) / width)
+        z: 5
         color: pal.surface
         opacity: wp.clamp01(wp.et * 1.4)
         MouseArea { anchors.fill: parent }
@@ -489,8 +493,11 @@ PanelWindow {
                     Text { visible: search.text === ""; text: Tr.t("Search wallpapers"); color: pal.dim; font: search.font }
                     Keys.onPressed: function(e) {
                         const k = e.key
-                        if (k === Qt.Key_Escape) { if (search.text !== "") search.text = ""; else wp.open = false }
+                        if (k === Qt.Key_Escape) { if (wp.more !== "") wp.more = ""; else if (search.text !== "") search.text = ""; else wp.open = false }
                         else if (k === Qt.Key_Return || k === Qt.Key_Enter) wp.take(wp.shown[wp.sel])
+                        else if ((e.modifiers & Qt.ControlModifier) && k >= Qt.Key_1 && k <= Qt.Key_4) wp.setView(wp.views[k - Qt.Key_1])
+                        else if (k === Qt.Key_Down && wp.grid && gridL.item) gridL.item.row(1)
+                        else if (k === Qt.Key_Up && wp.grid && gridL.item) gridL.item.row(-1)
                         else if (k === Qt.Key_Right || k === Qt.Key_Down) wp.go(wp.sel + 1)
                         else if (k === Qt.Key_Left || k === Qt.Key_Up) wp.go(wp.sel - 1)
                         else if (k === Qt.Key_PageDown) wp.go(wp.sel + 5)
@@ -539,32 +546,160 @@ PanelWindow {
                 Behavior on radius { NumberAnimation { duration: 180 } }
                 Text { id: srcT; anchors.centerIn: parent; text: { for (const s of wp.netSrcs) if (s.id === wp.netSrc) return s.name; return wp.netSrc } color: pal.primary; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Bold }
                 MouseArea { id: srcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); const l = wp.netSrcs; let i = 0; for (let k = 0; k < l.length; k++) if (l[k].id === wp.netSrc) i = k; wp.netSrc = l[(i + 1) % l.length].id } } }
-            IconBtn { icon: wp.flow ? "view_carousel" : "view_array"; onHit: wp.setView(wp.flow ? "carousel" : "coverflow") }
+            IconBtn { visible: !wp.net; icon: "palette"; on: wp.more === "hue" || wp.hue !== ""; dot: wp.hue !== "" ? wp.hueColor[wp.hue] : ""; onHit: wp.more = wp.more === "hue" ? "" : "hue" }
+            IconBtn { icon: wp.viewIcon(wp.view); on: wp.more === "view"; onHit: wp.more = wp.more === "view" ? "" : "view" }
             IconBtn { icon: "shuffle"; onHit: wp.shuffle() }
             IconBtn { icon: "close"; onHit: wp.open = false }
         }
     }
 
-    // ---------- under the carousel: where you are, and Set ----------
+    function viewIcon(v) { return ({ stage: "wallpaper", grid: "grid_view", carousel: "view_carousel", coverflow: "view_array" })[v] }
+    function viewName(v) { return v === "stage" ? Tr.t("Stage") : v === "grid" ? Tr.t("Grid") : v === "carousel" ? Tr.t("Carousel") : Tr.t("Coverflow") }
+
+    // ---------- the second row: the colors, or the ways to look. It slides out from under the toolbar ----------
+    Rectangle {
+        id: sub
+        property string what: ""
+        property real o: wp.more !== "" ? 1 : 0
+        Connections { target: wp; function onMoreChanged() { if (wp.more !== "") sub.what = wp.more } }
+        Behavior on o { NumberAnimation { duration: Look.ms(260); easing.type: Easing.OutCubic } }
+        visible: o > 0.01
+        width: (what === "hue" ? hueRow.implicitWidth : viewRow.implicitWidth) + 16; height: 56
+        Behavior on width { enabled: sub.o > 0.9; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: bar.y + bar.height + 10 - (1 - o) * 26
+        z: 4
+        opacity: o * bar.opacity
+        radius: Look.sq ? 0 : 28
+        color: Qt.rgba(pal.surface.r, pal.surface.g, pal.surface.b, Math.max(0.94, pal.surface.a))
+        Frame { }
+        MouseArea { anchors.fill: parent }
+        Row {
+            id: hueRow
+            visible: sub.what === "hue"
+            anchors.centerIn: parent; spacing: 6
+            Repeater {
+                model: wp.hues.filter(function(h) { return (wp.hueHave[h] || 0) > 0 })
+                delegate: Item {
+                    id: hu
+                    readonly property bool on: wp.hue === modelData
+                    width: 40; height: 40
+                    Rectangle { anchors.centerIn: parent; width: hu.on ? 40 : 30; height: width; radius: Look.sq ? 0 : hu.on ? 13 : width / 2; color: wp.hueColor[modelData]
+                        scale: huM.pressed ? 0.9 : huM.containsMouse && !hu.on ? 1.12 : 1
+                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Behavior on radius { NumberAnimation { duration: 260 } }
+                        Behavior on scale { NumberAnimation { duration: 140 } } }
+                    MIcon { anchors.centerIn: parent; visible: hu.on; size: 20; filled: true; name: "check"; glyph: ""; color: "#16171a" }
+                    MouseArea { id: huM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); wp.setHue(modelData) } }
+                }
+            }
+            Text { visible: Object.keys(wp.hueHave).length === 0; anchors.verticalCenter: parent.verticalCenter; leftPadding: 14; rightPadding: 14; text: Tr.t("The colors are being read ..."); color: pal.dim; font.family: Fonts.main; font.pixelSize: 13 }
+        }
+        Row {
+            id: viewRow
+            visible: sub.what === "view"
+            anchors.centerIn: parent; spacing: 4
+            Repeater {
+                model: wp.views
+                delegate: Rectangle {
+                    id: vi
+                    readonly property bool on: wp.view === modelData
+                    width: viR.implicitWidth + 28; height: 40; radius: Look.sq ? 0 : on ? 20 : 12
+                    color: on ? pal.primary : viM.containsMouse ? pal.cardHi : pal.card
+                    Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Row { id: viR; anchors.centerIn: parent; spacing: 7
+                        MIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; filled: vi.on; name: wp.viewIcon(modelData); glyph: ""; color: vi.on ? pal.inkPrimary : pal.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: wp.viewName(modelData); color: vi.on ? pal.inkPrimary : pal.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold } }
+                    MouseArea { id: viM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); wp.setView(modelData) } }
+                }
+            }
+        }
+    }
+
+    // ---------- under the carousel (on the stage: above the rail): where you are, and Set ----------
     Item {
         id: foot
-        width: Math.max(wp.heroW, 420); height: 56
+        readonly property var w: wp.shown.length > 0 ? wp.shown[Math.min(wp.sel, wp.shown.length - 1)] : null
+        width: wp.stage ? parent.width - 2 * Math.round(parent.width * 0.045) : wp.grid ? gridL.width - 16 : Math.max(wp.heroW, 420); height: wp.stage ? 88 : 56
         anchors.horizontalCenter: parent.horizontalCenter
-        y: car.y + car.height + 26 + (1 - wp.et) * 30
+        y: (wp.stage ? car.y - height - 34 : wp.grid ? gridL.y + gridL.height + 16 : car.y + car.height + 26) + (1 - wp.et) * 30
         opacity: wp.clamp01((wp.et - 0.3) * 1.6)
         visible: wp.shown.length > 0
+        // the stage: its name, big, and what it is. A new one slides in from where you go
         Column {
+            id: about
+            visible: wp.stage
+            property real k: 1
+            property var it: null
+            anchors.left: parent.left; anchors.bottom: parent.bottom
+            anchors.leftMargin: (1 - k) * 46 * wp.way
+            opacity: k
+            spacing: 4
+            width: parent.width - acts.width - 40
+            readonly property string want: foot.w ? foot.w.path + "|" + (foot.w.w || 0) : ""
+            onWantChanged: { it = foot.w; if (wp.et > 0.9 && wp.snap === false) nameA.restart() }
+            NumberAnimation { id: nameA; target: about; property: "k"; from: 0; to: 1; duration: Look.ms(420); easing.type: Easing.OutCubic }
+            Text { width: parent.width; elide: Text.ElideRight; text: about.it ? wp.nice(about.it) : ""; color: "white"; font.family: Fonts.title; font.pixelSize: 44; font.weight: Font.Bold }
+            Row {
+                spacing: 8
+                component Fact: Rectangle {
+                    property alias text: fT.text
+                    property string icon: ""
+                    visible: text !== ""
+                    width: fT.implicitWidth + 24 + (icon !== "" ? 22 : 0); height: 28; radius: Look.sq ? 0 : 14; color: Qt.rgba(1, 1, 1, 0.14)
+                    MIcon { visible: parent.icon !== ""; x: 10; anchors.verticalCenter: parent.verticalCenter; size: 15; filled: true; name: parent.icon; glyph: ""; color: "white" }
+                    Text { id: fT; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; color: "white"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
+                }
+                Fact { text: (wp.sel + 1) + " / " + wp.shown.length + (wp.net && wp.netMore ? "+" : "") }
+                Fact { text: about.it && about.it.w > 0 ? about.it.w + " × " + about.it.h : "" }
+                Fact { icon: "play_circle"; text: about.it && about.it.live === true ? Tr.t("Live") : "" }
+                // it is smaller than your screen: it will look soft
+                Fact { icon: "blur_on"; text: about.it && about.it.w > 0 && about.it.live !== true && about.it.w < wp.width * stg.dpr * 0.9 ? Tr.t("Smaller than your screen") : "" }
+            }
+        }
+        Column {
+            visible: !wp.stage
             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            Text { text: (wp.sel + 1) + " / " + wp.shown.length + (wp.net ? (wp.netMore ? "+" : "") : wp.dirs > 1 ? "  ·  " + wp.dirs + Tr.t(" folders") : "")
+            Text { text: (wp.grid && foot.w ? wp.nice(foot.w) + "  ·  " : "") + (wp.sel + 1) + " / " + wp.shown.length + (wp.net ? (wp.netMore ? "+" : "") : wp.dirs > 1 ? "  ·  " + wp.dirs + Tr.t(" folders") : "")
                 color: "white"; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { text: wp.net ? (wp.netWhy === "get" ? Tr.t("The picture did not arrive, try again") : Tr.t("Enter fetches it in full and sets it. It stays in your wallpaper folder")) : Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
+            Text { text: wp.net ? (wp.netWhy === "get" ? Tr.t("The picture did not arrive, try again") : Tr.t("Enter fetches it in full and sets it. It stays in your wallpaper folder")) : Tr.t("Enter sets it  ·  Ctrl+S: favourite  ·  Ctrl+1 to 4: the view"); color: Qt.rgba(1, 1, 1, 0.6); font.family: Fonts.main; font.pixelSize: 11 }
+        }
+        // the stage: its colors, and the star
+        Row {
+            id: acts
+            anchors.right: setB.left; anchors.rightMargin: 12; anchors.verticalCenter: setB.verticalCenter
+            spacing: 12
+            visible: wp.stage
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: -10
+                opacity: about.k
+                Repeater {
+                    model: about.it && about.it.cols ? about.it.cols : []
+                    Rectangle { width: 36; height: 36; radius: Look.sq ? 0 : 18; color: modelData; border.width: 2; border.color: Qt.rgba(1, 1, 1, 0.85); z: index
+                        scale: wp.clamp01(about.k * 2.2 - index * 0.24) }
+                }
+            }
+            Rectangle {
+                id: starC
+                readonly property bool fav: foot.w !== null && wp.isFav(foot.w.path)
+                visible: !wp.net
+                width: 52; height: 52; radius: Look.sq ? 0 : (scM.pressed ? 14 : 26)
+                color: fav ? pal.primary : scM.containsMouse ? Qt.rgba(1, 1, 1, 0.26) : Qt.rgba(1, 1, 1, 0.16)
+                Behavior on radius { NumberAnimation { duration: 200 } }
+                Behavior on color { ColorAnimation { duration: 180 } }
+                scale: 1 + 0.2 * starS.v
+                MIcon { anchors.centerIn: parent; size: 24; filled: starC.fav; name: "star"; glyph: ""; color: starC.fav ? pal.inkPrimary : "white" }
+                MouseArea { id: scM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (foot.w) wp.toggleFav(foot.w.path) }
+            }
         }
         // Set as wallpaper, or "In use" when it is the one you have (the button turns into a pill with a check)
         Rectangle {
             id: setB
             readonly property bool inUse: wp.shown[wp.sel] !== undefined && wp.isNow(wp.shown[wp.sel])
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+            anchors.right: parent.right; y: wp.stage ? parent.height - height : (parent.height - height) / 2
             width: setRow.implicitWidth + 40; height: 52
             radius: Look.sq ? 0 : (setM.pressed ? 14 : 26)
             color: inUse ? pal.container : pal.primary
@@ -588,9 +723,12 @@ PanelWindow {
     component IconBtn: Item {
         id: ib
         property string icon: ""
+        property bool on: false
+        property string dot: ""
         signal hit()
         width: 44; height: 44
-        Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (ibm.pressed ? 14 : 22); color: ibm.containsMouse ? pal.cardHi : pal.card
+        Rectangle { visible: ib.dot !== ""; z: 1; x: 30; y: 2; width: 12; height: 12; radius: 6; color: ib.dot !== "" ? ib.dot : "transparent"; border.width: 2; border.color: pal.card }
+        Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (ibm.pressed || ib.on ? 14 : 22); color: ib.on ? pal.container : ibm.containsMouse ? pal.cardHi : pal.card
             Behavior on radius { NumberAnimation { duration: 200 } } }
         MIcon { anchors.centerIn: parent; size: 20; filled: true; name: ib.icon; glyph: ""; color: pal.fg }
         MouseArea { id: ibm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: ib.hit() }

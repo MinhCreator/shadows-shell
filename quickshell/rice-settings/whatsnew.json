@@ -1,6 +1,18 @@
 {
-  "version": "9.1.8",
+  "version": "9.1.9",
   "slides": [
+    {
+      "kind": "New look",
+      "art": "scroll",
+      "title": "Wallpapers on a stage",
+      "body": "SUPER + W shows the wallpaper over the whole screen, as it would be on your desktop, with a rail of the others below.",
+      "points": [
+        "Ctrl + 1 to 4: Stage, Grid, Carousel, Coverflow",
+        "The palette button finds them by color",
+        "It opens at once, also with hundreds of new ones"
+      ],
+      "page": 18
+    },
     {
       "kind": "New features",
       "art": "scroll",
@@ -43,16 +55,6 @@
         "One click takes over what stands on the desktop"
       ],
       "try": "desktop-set edit on lock"
-    },
-    {
-      "kind": "Better",
-      "art": "ws",
-      "title": "Big enough to read",
-      "body": "Numbers, Letters and Pac-Man are as big as the bar, in the island too, and the letters turn on real flaps.",
-      "points": [
-        "The visualizer is four strings now that the music plucks"
-      ],
-      "page": 2
     }
   ]
 }

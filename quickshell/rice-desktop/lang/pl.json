@@ -126,7 +126,6 @@
  "Emoji": "Emoji",
  "English text": "Tekst angielski",
  "Enter saves  ·  Ctrl+Z undo  ·  1-7 the tools  ·  Esc closes": "Enter zapisuje  ·  Ctrl+Z cofa  ·  1-7 narzędzia  ·  Esc zamyka",
- "Enter sets it  ·  Ctrl+S: favourite  ·  Tab: All, Pictures, Live, Favourites": "Enter ustawia  ·  Ctrl+S: ulubiona  ·  Tab: Wszystkie, Obrazy, Żywe, Ulubione",
  "Enter your password": "Wpisz hasło",
  "European Central Bank": "Europejski Bank Centralny",
  "Expressive": "Ekspresyjny",
@@ -836,5 +835,11 @@
  "Translate everything on the screen": "Przetłumacz wszystko na ekranie",
  "Looking for your face ...": "Szukam twojej twarzy ...",
  "That is not your face: type the password": "To nie twoja twarz: wpisz hasło",
- "It needs your own free key: Settings > System > Extras": "Potrzebny twój darmowy klucz: Ustawienia > System > Dodatki"
+ "It needs your own free key: Settings > System > Extras": "Potrzebny twój darmowy klucz: Ustawienia > System > Dodatki",
+ "Stage": "Scena",
+ "Carousel": "Karuzela",
+ "Coverflow": "Coverflow",
+ "The colors are being read ...": "Odczytuję kolory ...",
+ "Smaller than your screen": "Mniejsza niż ekran",
+ "Enter sets it  ·  Ctrl+S: favourite  ·  Ctrl+1 to 4: the view": "Enter ustawia  ·  Ctrl+S: ulubiona  ·  Ctrl+1 do 4: widok"
 }

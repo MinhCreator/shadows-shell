@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.1.9: the wallpaper picker, made anew
+`SUPER + W` has four ways to look now (the button in its toolbar, or `Ctrl + 1` to `4`).
+- **Stage**, the new one you start with. The wallpaper you look at fills the whole screen, as it would on your desktop, and the next one comes in with a soft slanted edge. Below: its name, its size, its five colors, and a rail of the others that goes round without an end.
+- **Grid**: many at once, for when you have hundreds. Only the rows you see are made.
+- **Carousel and Coverflow** are still there. A card draws itself in one go now, without two layers as wide as the screen and a mask on every frame (about a third less work per frame, measured without a graphics card).
+- **By color**: the palette button shows the wallpapers of one color. Sizes and colors are read once, in the background, and kept.
+- **It opens at once.** With new wallpapers the picker waited until every preview was made: 14 seconds for 335 of them, a tenth of a second now. A big wallpaper is read only when you stay on it, not for every one you pass.
+
 ## V9.1.8: extras, for everyone
 All of them are in Settings > System > Extras. There is one version of the shell now.
 - **Wallpapers from the internet** (`SUPER + W`, the tab Internet; `rice-wallnet`). Wallhaven works at once, Pexels and Unsplash with a free key of your own, which stays on this computer.

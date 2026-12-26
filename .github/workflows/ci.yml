@@ -43,6 +43,7 @@ jobs:
           python3 tests/usage.py
           python3 tests/lockwidgets.py
           python3 tests/extras.py
+          python3 tests/walls.py
       - name: Widgets and workspaces
         run: |
           python3 tests/busy.py

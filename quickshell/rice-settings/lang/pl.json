@@ -2196,5 +2196,10 @@
  "SUPER + W, then the tab Internet": "SUPER + W, potem zakładka Internet",
  "Off until you want them": "Wyłączone, dopóki ich nie włączysz",
  "The password window and the face unlock change how you log in, so you turn them on yourself.": "Okno hasła i odblokowanie twarzą dotyczą logowania, więc włączasz je sam.",
- "Settings > System > Extras": "Ustawienia > System > Dodatki"
+ "Settings > System > Extras": "Ustawienia > System > Dodatki",
+ "Wallpapers on a stage": "Tapety na scenie",
+ "SUPER + W shows the wallpaper over the whole screen, as it would be on your desktop, with a rail of the others below.": "SUPER + W pokazuje tapetę na całym ekranie, tak jak na pulpicie, a pod nią pasek z pozostałymi.",
+ "Ctrl + 1 to 4: Stage, Grid, Carousel, Coverflow": "Ctrl + 1 do 4: Scena, Siatka, Karuzela, Coverflow",
+ "The palette button finds them by color": "Przycisk palety szuka po kolorze",
+ "It opens at once, also with hundreds of new ones": "Otwiera się od razu, także przy setkach nowych tapet"
 }

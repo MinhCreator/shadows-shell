@@ -41,6 +41,7 @@ CACHE = HOME + "/.cache/rice"
 THUMBS = HOME + "/.cache/quickshell/thumbs"
 MY_THUMBS = CACHE + "/thumbs"
 LIVE_DIR = CACHE + "/live"
+META = CACHE + "/walls-meta.json"                        # size and colors of every wallpaper (V9.1.9, the picker)
 CURRENT = HOME + "/.cache/hyprquickpaper-current"      # always a picture (for a live wallpaper: one frame of it)
 LIVE = CACHE + "/live-wallpaper"                         # the video, while a live wallpaper is on
 APPLY = HOME + "/.config/quickshell/hyprquickpaper/commands.sh"
@@ -189,8 +190,17 @@ def is_video(f):
     return f.rsplit(".", 1)[-1].lower() in VIDEOS
 
 
+SCANNED = {}
+
+
 def files_of(d):
     """the pictures and videos in a folder and in the folders in it (screenshots and hidden folders stay out)"""
+    if d not in SCANNED:                   # V9.1.9: one list asked for the same folders up to five times
+        SCANNED[d] = scan_dir(d)
+    return list(SCANNED[d])
+
+
+def scan_dir(d):
     ok, out = set(PICS + VIDEOS), []
 
     def scan(p, deep):
@@ -241,6 +251,95 @@ def frame(f, out, w=0, h=0):
         if os.path.isfile(out) and os.path.getsize(out) > 0:
             return True
     return False
+
+
+# ---------- what the picker tells about a wallpaper: its size, its five colors, the color it is found under ----------
+HUES = (("red", 14), ("orange", 42), ("yellow", 68), ("green", 160), ("teal", 192), ("blue", 248), ("purple", 288), ("pink", 344), ("red", 361))
+
+
+def colors_of(px):
+    """(five colors dark to light, the one or two color groups) of raw RGB bytes"""
+    pts = [(px[i], px[i + 1], px[i + 2]) for i in range(0, len(px) - 2, 3)]
+    if not pts:
+        return [], []
+    # five middles, moved a few times to the pixels nearest to them; they start spread over the brightness
+    by = sorted(pts, key=lambda c: 3 * c[0] + 6 * c[1] + c[2])
+    mid = [by[int((k + 0.5) * len(by) / 5)] for k in range(5)]
+    for _ in range(6):
+        sums = [[0, 0, 0, 0] for _ in mid]
+        for r, g, b in pts:
+            k = min(range(len(mid)), key=lambda j: (r - mid[j][0]) ** 2 + (g - mid[j][1]) ** 2 + (b - mid[j][2]) ** 2)
+            t = sums[k]
+            t[0] += r
+            t[1] += g
+            t[2] += b
+            t[3] += 1
+        mid = [(t[0] / t[3], t[1] / t[3], t[2] / t[3]) if t[3] else m for t, m in zip(sums, mid)]
+    cols = ["#%02x%02x%02x" % tuple(int(v + 0.5) for v in m) for m in sorted(mid, key=lambda c: 3 * c[0] + 6 * c[1] + c[2])]
+    part, total = {}, 0.0
+    for r, g, b in pts:
+        hi, lo = max(r, g, b), min(r, g, b)
+        c = hi - lo
+        if c < 22:
+            continue
+        h = 60 * ((g - b) / c % 6 if hi == r else (b - r) / c + 2 if hi == g else (r - g) / c + 4)
+        n = next(name for name, end in HUES if h < end)
+        part[n] = part.get(n, 0) + c
+        total += c
+    # hardly any color in it: found under grey
+    if total / len(pts) < 13:
+        return cols, ["grey"]
+    best = sorted(part.items(), key=lambda kv: -kv[1])
+    return cols, [n for i, (n, v) in enumerate(best) if i == 0 or (i == 1 and v > 0.3 * total)]
+
+
+def stamp(f):
+    try:
+        st = os.stat(f)
+        return "%d-%d" % (st.st_mtime, st.st_size)
+    except OSError:
+        return ""
+
+
+def describe(f, thumb):
+    """{at, w, h, cols, hues}: read once, kept in walls-meta.json"""
+    m = {"at": stamp(f), "w": 0, "h": 0, "cols": [], "hues": []}
+    q = dict(stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=20)
+    magick, ident = shutil.which("magick"), shutil.which("identify")
+    try:
+        if is_video(f):
+            if shutil.which("ffprobe"):
+                o = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                                    "-of", "csv=p=0", f], **q).stdout.decode().strip().split(",")
+                m["w"], m["h"] = int(o[0]), int(o[1])
+        elif magick or ident:
+            o = subprocess.run(([magick, "identify"] if magick else [ident]) + ["-ping", "-format", "%w %h\n", f + "[0]"], **q).stdout.decode().split()
+            m["w"], m["h"] = int(o[0]), int(o[1])
+    except Exception:
+        pass
+    try:
+        im = magick or shutil.which("convert")
+        if im and thumb and os.path.isfile(thumb):
+            px = subprocess.run([im, thumb + "[0]", "-resize", "32x32!", "-colorspace", "sRGB", "-type", "TrueColor", "-depth", "8", "rgb:-"], **q).stdout
+            m["cols"], m["hues"] = colors_of(px[:3072])
+    except Exception:
+        pass
+    return m
+
+
+def load_meta():
+    try:
+        m = json.load(open(META))
+        return m if isinstance(m, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_meta(m):
+    tmp = META + ".tmp%d" % os.getpid()
+    with open(tmp, "w") as f:
+        json.dump(m, f, separators=(",", ":"))
+    os.replace(tmp, META)
 
 
 def live_now():
@@ -385,6 +484,7 @@ def cmd_list():
     os.makedirs(MY_THUMBS, exist_ok=True)
     magick = shutil.which("magick") or shutil.which("convert")
     need, out = [], []
+    meta, plain = load_meta(), []
     for f in files:
         vid = is_video(f)
         t = THUMBS + "/" + os.path.basename(f)
@@ -399,15 +499,25 @@ def cmd_list():
                     need.append((f, t))
                     t = ""
         src = next((why for d, why in ds if f.startswith(d + "/")), "default")
-        out.append({"path": f, "thumb": t, "name": os.path.splitext(os.path.basename(f))[0], "live": vid, "from": src})
+        w = {"path": f, "thumb": t, "name": os.path.splitext(os.path.basename(f))[0], "live": vid, "from": src}
+        m = meta.get(key(f))
+        if m and m.get("at") == stamp(f):
+            w.update(w=m.get("w", 0), h=m.get("h", 0), cols=m.get("cols", []), hues=m.get("hues", []))
+        else:
+            plain.append((f, t or MY_THUMBS + "/" + key(f) + ".jpg"))
+        out.append(w)
     # small previews for the grid, made in the background (ImageMagick, ffmpeg for videos)
-    if need:
+    # (and after them the size and the colors of the new ones)
+    if need or (plain and magick):
         os.makedirs(CACHE, exist_ok=True)
         lk = open(CACHE + "/thumbs.lock", "w")
         try:
             fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
             if os.fork() == 0:
                 os.setsid()
+                os.nice(12)
+                nul = os.open(os.devnull, os.O_RDWR)       # whoever reads this list does not wait for the previews
+                os.dup2(nul, 1)
                 for f, t in need:
                     try:
                         if is_video(f):
@@ -420,7 +530,16 @@ def cmd_list():
                         pass
                     if not os.path.isfile(t):
                         open(t + ".none", "w").close()
-                os._exit(0)
+                try:
+                    keys = {key(f) for f in files}
+                    meta = {k: v for k, v in meta.items() if k in keys}
+                    for i, (f, t) in enumerate(plain):
+                        meta[key(f)] = describe(f, t)
+                        if i % 25 == 24:
+                            save_meta(meta)
+                    save_meta(meta)
+                finally:
+                    os._exit(0)
         except OSError:
             pass
     print(json.dumps({"manage": managed(c), "picker": c.get("picker") is not False, "dir": ds[0][0] if ds else "", "dirs": [{"path": d, "from": w} for d, w in ds],

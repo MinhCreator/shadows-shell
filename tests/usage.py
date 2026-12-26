@@ -20,7 +20,7 @@ def ok(what, good):
 
 with tempfile.TemporaryDirectory() as t:
     def run(*a):
-        return subprocess.run([sys.executable, ROOT + "/bin/rice-usage", *a], capture_output=True, text=True, env={"HOME": t, "PATH": os.environ["PATH"]})
+        return subprocess.run([sys.executable, ROOT + "/bin/rice-usage", *a], capture_output=True, text=True, env={"HOME": t, "PATH": os.environ["PATH"], **({"TZ": os.environ["TZ"]} if "TZ" in os.environ else {})})
 
     def st(*a):
         return json.loads(run("state", *a).stdout)
