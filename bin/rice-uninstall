@@ -110,6 +110,7 @@ stop_shell() {
     case "$cmd" in *rice-uninstall*|*install.sh*) continue ;; esac
     kill "$p" 2>/dev/null
   done
+  [ -x "$BIN/rice-equalizer" ] && [ -e "$HOME/.cache/rice/eq.pid" ] && "$BIN/rice-equalizer" off >/dev/null 2>&1
   pkill -u "$(id -u)" -x mpvpaper 2>/dev/null
   return 0
 }

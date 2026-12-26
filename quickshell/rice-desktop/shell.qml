@@ -683,6 +683,10 @@ ShellRoot {
         Scope { id: ob; required property var modelData; Bar { id: otherBar; scr: ob.modelData; nf: notifs } DeskCatch { bar: otherBar } }
     }
     DeskCatch { bar: mainBar }
+    // V9.1.6: the equalizer follows the output you listen on, from the start
+    readonly property bool eqOn: Eq.on
+    // ... and screen time counts from the start, once you turned it on (Usage.qml)
+    readonly property bool usageOn: Usage.on
     // V8.20: Wi-Fi, Bluetooth, sound, battery and power are cards of the bar (BarPop.qml), from a key or a script too; from
     // the dock, a side bar or with the bar off they open in a window of their own (BarMenus.qml)
     function menu(kind, o) {

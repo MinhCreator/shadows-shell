@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""rice-usage: screen time (V9.1.6): how long you used each app. It is off until you turn it on, and it stays on this
+computer: one small file a day with the names of the apps and seconds, never a window title.
+
+  rice-usage state [DAYS]      JSON: on, limits, and the last DAYS days (7), the oldest first
+  rice-usage on | off          count or do not count (what was counted stays)
+  rice-usage limit APP MIN     tell me after MIN minutes of APP in a day (0: no limit)
+  rice-usage clear             forget all of it
+  rice-usage reached APP NAME MIN   the shell calls it when a limit is reached: it shows a notification and prints
+                               "enough" when you do not want to hear about it again today
+
+The days are in ~/.local/share/rice/usage/YYYY-MM-DD.json, your choices in ~/.config/rice/usage.json.
+"""
+import datetime
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+CFG = HOME + "/.config/rice/usage.json"
+DIR = HOME + "/.local/share/rice/usage"
+KEEP = 400                                   # days
+
+
+def load():
+    try:
+        with open(CFG) as f:
+            c = json.load(f)
+        if not isinstance(c, dict):
+            raise ValueError
+    except (OSError, ValueError):
+        c = {}
+    lim = c.get("limits")
+    lim = {str(k): int(v) for k, v in lim.items() if isinstance(v, (int, float)) and v > 0} if isinstance(lim, dict) else {}
+    return {"on": c.get("on") is True, "limits": lim, "cleared": c.get("cleared") or 0}
+
+
+def save(c):
+    os.makedirs(os.path.dirname(CFG), exist_ok=True)
+    tmp = "%s.%d" % (CFG, os.getpid())
+    with open(tmp, "w") as f:
+        json.dump(c, f, indent=2)
+    os.replace(tmp, CFG)
+
+
+def day(d):
+    """{app: seconds}, [24 hours] of a day; what does not look right counts as nothing"""
+    apps, hours = {}, [0] * 24
+    try:
+        with open("%s/%s.json" % (DIR, d)) as f:
+            j = json.load(f)
+        apps = {str(k): int(v) for k, v in j.get("apps", {}).items() if isinstance(v, (int, float)) and 0 < v <= 86400}
+        h = j.get("hours")
+        if isinstance(h, list) and len(h) == 24:
+            hours = [max(0, min(3600, int(x))) for x in h]
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass
+    return apps, hours
+
+
+def state(n):
+    c, today, out = load(), datetime.date.today(), []
+    for i in range(n - 1, -1, -1):
+        d = today - datetime.timedelta(days=i)
+        apps, hours = day(d.isoformat())
+        out.append({"day": d.isoformat(), "wd": d.isoweekday() % 7, "total": sum(apps.values()), "hours": hours,
+                    "apps": sorted(([k, v] for k, v in apps.items()), key=lambda x: -x[1])})
+    return {"on": c["on"], "limits": c["limits"], "days": out}
+
+
+def polish():
+    try:
+        with open(HOME + "/.config/rice/settings-app.json") as f:
+            return json.load(f).get("lang") == "pl"
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def reached(app, name, minutes):
+    if not shutil.which("notify-send"):
+        return
+    t = "%d h %d min" % divmod(minutes, 60) if minutes >= 60 and minutes % 60 else ("%d h" % (minutes // 60) if minutes >= 60 else "%d min" % minutes)
+    if polish():
+        title, body, act = "%s: dziś już %s" % (name, t), "To twój limit na dziś. Może chwila przerwy?", "Dziś już nie przypominaj"
+    else:
+        title, body, act = "%s: %s today" % (name, t), "That is your limit for today. Time for a break?", "Not again today"
+    try:
+        r = subprocess.run(["notify-send", "-a", "DarkShadowShell Reimagined", "-i", app, "-t", "15000", "-A", "enough=" + act, title, body],
+                           capture_output=True, text=True, timeout=900)
+        if "enough" in r.stdout:
+            print("enough")
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def main():
+    a = sys.argv[1:]
+    cmd = a[0] if a else "state"
+    if cmd == "state":
+        try:
+            n = max(1, min(60, int(a[1]))) if len(a) > 1 else 7
+        except ValueError:
+            n = 7
+        print(json.dumps(state(n)))
+    elif cmd in ("on", "off"):
+        c = load()
+        c["on"] = cmd == "on"
+        save(c)
+        if cmd == "on":
+            os.makedirs(DIR, mode=0o700, exist_ok=True)
+            # days from long ago go
+            old = (datetime.date.today() - datetime.timedelta(days=KEEP)).isoformat()
+            for f in glob.glob(DIR + "/*.json"):
+                n = os.path.basename(f)[:-5]
+                if re.fullmatch(r"\d{4}-\d\d-\d\d", n) and n < old:
+                    os.unlink(f)
+    elif cmd == "limit" and len(a) == 3:
+        try:
+            m = max(0, min(1440, int(a[2])))
+        except ValueError:
+            return 2
+        c = load()
+        c["limits"].pop(a[1], None)
+        if m:
+            c["limits"][a[1]] = m
+        save(c)
+    elif cmd == "clear":
+        # the shell sees the new time stamp and starts from nothing too
+        c = load()
+        c["cleared"] = int(time.time())
+        save(c)
+        time.sleep(0.3)
+        for f in glob.glob(DIR + "/*.json"):
+            if re.fullmatch(r"\d{4}-\d\d-\d\d\.json", os.path.basename(f)):
+                os.unlink(f)
+    elif cmd == "reached" and len(a) == 4 and a[3].isdigit():
+        reached(a[1], a[2], int(a[3]))
+    else:
+        print(__doc__.strip(), file=sys.stderr if cmd not in ("-h", "--help", "help") else sys.stdout)
+        return 0 if cmd in ("-h", "--help", "help") else 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -187,6 +187,8 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Styles** | Settings > Appearance > Themes: 16 styles, among them Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Everforest, Kanagawa, Luxe, OLED, Brutal and Sakura. One click sets the colors, shapes, bar, fonts, notifications and lock screen together |
 | **Screenshots** | A card after each shot (edit, copy, pin, delete), a built-in editor with arrows, boxes, blur, steps and text, screenshots pinned over your windows, and QR codes read to the clipboard |
 | **Bar styles** | Settings > Bar & launcher > Bar: the bar styles and 9 workspace styles as live pictures, and how they move |
+| **Equalizer** | the music card of the bar, tab Equalizer: ten bands on a curve you pull like a rope, eight ready ones, your own, and a curve for every output (PipeWire does it; needs WirePlumber 0.5) |
+| **Screen time** | the date card of the bar and Settings > System > Screen time: which apps took your day and your week, with limits that remind you. Off until you turn it on; it stays on this computer |
 | **Focus mode** | A work and break timer on the bar, with Do Not Disturb while you work (`rice-focus`) |
 | **Monitors** | resolution, refresh rate, scale, rotation, arrangement and turning a screen off, on Hyprland and niri |
 | **Bar modules** | Settings > Bar & launcher > Bar: drag and drop the modules between left, center and right: launcher, workspaces, window title, music, the island (your clock), tray (right-click an app: its menu and Close app; long menus scroll), volume, Bluetooth, Wi-Fi, battery, notifications, power, a music visualizer; the window title with its app icon on the left or right |

@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Effects
 
 // V8.30: the first time Settings opens after an update: the atom, big, "Welcome to a new Reimagined version", and then a short
@@ -116,7 +117,7 @@ Item {
                 layer.enabled: !M3.sq
                 layer.effect: MultiEffect { maskEnabled: true; maskSource: picM; maskThresholdMin: 0.5; maskSpreadAtMin: 1; autoPaddingEnabled: false }
                 opacity: nv.part(nv.w, 0, 0.4); transform: Translate { x: (1 - nv.part(nv.w, 0, 0.7)) * 70 * nv.dir }
-                Loader { anchors.centerIn: parent; active: nv.at > 0 && nv.visible; sourceComponent: ({ scroll: aScroll, bar: aBar, ws: aWs, glass: aGlass, lock: aLock, widgets: aWidgets, login: aLogin, trans: aTrans, hud: aHud, keys: aKeys, emoji: aEmoji, find: aFind })[pg.s.art] || null }
+                Loader { anchors.centerIn: parent; active: nv.at > 0 && nv.visible; sourceComponent: ({ scroll: aScroll, bar: aBar, ws: aWs, glass: aGlass, lock: aLock, widgets: aWidgets, login: aLogin, trans: aTrans, hud: aHud, keys: aKeys, emoji: aEmoji, find: aFind, eq: aEq, time: aTime })[pg.s.art] || null }
             }
             Rectangle { id: picM; width: pic.width; height: pic.height; radius: pic.radius; visible: false; layer.enabled: true }
             Column {
@@ -252,6 +253,33 @@ Item {
             keys: [{ c: 32, l: "D", x: 0, y: 0, w: 1 }, { c: 33, l: "F", x: 1, y: 0, w: 1 }, { c: 36, l: "J", x: 2, y: 0, w: 1 }, { c: 37, l: "K", x: 3, y: 0, w: 1 }] }
         property int n: 0
         Timer { interval: 170; repeat: true; running: nv.open; onTriggered: { const s = [32, 36, 33, 37, 33, 36, 32, 37, 36, 33]; akk.feed(s[ak.n % 10], false); ak.n++; akk.feed(s[ak.n % 10], true) } } } }
+    // the rope of the equalizer, pulled into another curve again and again
+    Component { id: aEq; Item { id: aq; width: pic.width; height: pic.height
+        readonly property var sets: [[6, 5.5, 4, 1.5, 0, 0, 0, 0, 0, 0], [-6, -4, -1.5, 0.5, 2, 3, 3.5, 2.5, 0, -1.5], [5, 4.5, 2.5, 0, -2, -2, 0, 2.5, 4, 4.5], [-9, -3, 3, 4, 2, 0, 1, 2, 2.5, 1.5]]
+        readonly property var goal: sets[Math.floor(nv.tick / 2) % 4]
+        property var from: sets[0]
+        property var to: sets[0]
+        property real k: 1
+        onGoalChanged: { const n = []; for (let i = 0; i < 10; i++) n.push(at(i)); qa.stop(); from = n; to = goal; qa.start() }
+        NumberAnimation { id: qa; target: aq; property: "k"; from: 0; to: 1; duration: 900; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.62 }
+        function at(i) { return from[i] + (to[i] - from[i]) * k }
+        readonly property real x0: width * 0.13
+        readonly property real st: (width - 2 * x0) / 9
+        readonly property var rope: { const o = []; for (let i = 0; i <= 72; i++) { const p = i / 8, a = Math.min(8, Math.floor(p)), t = p - a, s = t * t * (3 - 2 * t); o.push(Qt.point(x0 + p * st, height / 2 - (at(a) + (at(a + 1) - at(a)) * s) * height * 0.032)) } return o }
+        Blob { anchors.centerIn: parent; width: parent.width * 0.92; height: width; kind: "sun"; color: M3.alpha(M3.primary, 0.2); rotation: aq.k * 6 }
+        Shape { anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
+            ShapePath { strokeWidth: 7; strokeColor: M3.primary; fillColor: "transparent"; joinStyle: ShapePath.RoundJoin; capStyle: ShapePath.RoundCap; PathPolyline { path: aq.rope } } }
+        Repeater { model: 10; Rectangle { required property int index; width: 20; height: 20; radius: M3.sq ? 0 : 10; color: M3.primaryContainer; border.width: 5; border.color: M3.primary; x: aq.x0 + index * aq.st - 10; y: aq.height / 2 - aq.at(index) * aq.height * 0.032 - 10 } } } }
+    // a week of screen time, day after day
+    Component { id: aTime; Item { id: at; width: pic.width; height: pic.height
+        readonly property var w: [0.55, 0.8, 0.4, 0.68, 0.95, 0.72, 0.3]
+        readonly property int here: nv.tick % 7
+        Blob { anchors.centerIn: parent; width: parent.width * 0.92; height: width; kind: "cookie"; color: M3.alpha(M3.primary, 0.2) }
+        Row { anchors.centerIn: parent; spacing: at.width * 0.025
+            Repeater { model: 7; Item { id: tc; required property int index; readonly property bool on: index === at.here; width: at.width * 0.085; height: at.height * 0.46
+                Rectangle { anchors.fill: parent; radius: M3.sq ? 0 : width / 2; color: M3.alpha(M3.surface, 0.6) }
+                Rectangle { width: parent.width; height: parent.height * at.w[tc.index] * (tc.on ? 1.05 : 0.94); y: parent.height - height; radius: M3.sq ? 0 : width / 2; color: tc.on ? M3.primary : M3.alpha(M3.primary, 0.42)
+                    Behavior on height { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2 } } Behavior on color { ColorAnimation { duration: 260 } } } } } } } }
     // emoji that pop up, another crowd each time
     Component { id: aEmoji; Item { id: ae; width: pic.width; height: pic.height
         readonly property var all: ["😀", "🎉", "🦊", "🍕", "🚀", "🌊", "🎮", "🐧", "🌙", "🍓", "🎧", "🪴", "⚡", "🐸", "🍩", "🧩", "🏔️", "💜", "🦉", "🥐", "🎨", "🛸", "🌻", "🐙", "☕", "🔥", "🍉"]

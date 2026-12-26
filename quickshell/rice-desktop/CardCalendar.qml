@@ -10,7 +10,7 @@ Item {
     readonly property date shown: new Date(now.getFullYear(), now.getMonth() + off, 1)
     readonly property int yearShown: now.getFullYear() + yoff
     property int yoff: 0
-    readonly property var ph: [month.implicitHeight, hol.implicitHeight, year.implicitHeight]
+    readonly property var ph: [month.implicitHeight, hol.implicitHeight, year.implicitHeight, usg.implicitHeight]
     implicitHeight: ph[bp ? bp.tab : 0] || 260
     Timer { interval: 30000; running: true; repeat: true; onTriggered: ca.now = new Date() }
     function same(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate() }
@@ -129,6 +129,8 @@ Item {
             }
         }
     }
+    // V9.1.6: which apps took your time today
+    CardUsage { id: usg; bp: ca.bp; nth: 3; live: on && !!ca.bp && ca.bp.open }
     component Arrow: Rectangle {
         id: ar
         property string name: ""

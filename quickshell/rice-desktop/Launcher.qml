@@ -380,7 +380,7 @@ PanelWindow {
         ["notifications", "Notifications", "powiadomienia", "rice-settings 10", true], ["lock_clock", "Idle & Lockscreen", "ekran blokady bezczynnosc", "rice-settings 11", true], ["widgets", "Widgets", "widzety", "rice-settings 12", true],
         ["dock_to_bottom", "Dock", "dok", "rice-settings 14", true], ["animation", "Motion", "animations animacje ruch", "rice-settings 20", true], ["text_fields", "Fonts", "czcionki", "rice-settings 19", true],
         ["monitor", "Monitors", "display screen resolution ekrany monitory", "rice-settings 28", true], ["keyboard", "Keyboard", "layout klawiatura uklad", "rice-settings 23", true], ["keyboard_command_key", "Keybinds", "shortcuts skroty", "rice-settings 30", true],
-        ["translate", "Languages", "jezyk", "rice-settings 31", true], ["system_update_alt", "Update Center", "aktualizacja aktualizacje upgrade", "rice-settings 35", true], ["info", "About", "o systemie informacje", "rice-settings 17", true]
+        ["translate", "Languages", "jezyk", "rice-settings 31", true], ["system_update_alt", "Update Center", "aktualizacja aktualizacje upgrade", "rice-settings 35", true], ["timelapse", "Screen time", "usage limit czas przed ekranem limity", "rice-settings 45", true], ["instant_mix", "Equalizer", "eq bass sound korektor bas dzwiek", "rice-settings 1", true], ["info", "About", "o systemie informacje", "rice-settings 17", true]
     ]
     function move(d) { if (results.length > 0) cur = Math.max(0, Math.min(results.length - 1, cur + d)) }
 

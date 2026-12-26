@@ -17,7 +17,9 @@ Singleton {
     // a node's volume on the slider, and setting it from the slider
     function of(n) { return n && n.audio ? ui(n.audio.volume) : 0 }
     // an app that plays (a stream). Which way isSink points for streams changed in Quickshell 0.2 (it has `type` since then)
-    function isApp(n) { return !!n && !!n.audio && n.isStream && (n.type !== undefined ? n.isSink : !n.isSink) }
+    function isApp(n) { return !!n && !!n.audio && n.isStream && !isEq(n) && (n.type !== undefined ? n.isSink : !n.isSink) }
+    // the equalizer stands between the apps and the speakers: it is neither (rice-equalizer)
+    function isEq(n) { return !!n && (n.name || "").indexOf("rice_eq") === 0 }
     function set(n, d) { if (n && n.audio) { n.audio.muted = false; n.audio.volume = pw(d) } }
     function nudge(n, dd) { if (n && n.audio) { if (dd > 0) n.audio.muted = false; n.audio.volume = pw(ui(n.audio.volume) + dd) } }
     FileView {

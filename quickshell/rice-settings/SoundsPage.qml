@@ -25,6 +25,9 @@ Item {
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-sfx\" set \"$1\" \"$2\"", "_", key, arg])
         page.ctl.status = I18n.t("Applied")
     }
+    property var eq: ({ on: false, ok: true, why: "" })
+    Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-equalizer", "state"]
+        stdout: StdioCollector { onStreamFinished: { try { page.eq = JSON.parse(text) } catch (e) { } } } }
     property var snd: ({ curve: "gentle", max: 100 })
     Process { running: true; command: ["bash", "-c", "\"$HOME/.local/bin/rice-sound\" state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: { try { page.snd = JSON.parse(text) } catch (e) { } } } }
@@ -117,6 +120,19 @@ Item {
             options: [{ label: I18n.t("Gentle"), value: "gentle" }, { label: I18n.t("Natural"), value: "natural" }]
             current: page.snd.curve || "gentle"
             onChosen: function(v) { page.sndSet("curve", v) }
+        }
+        // ---------- the equalizer (rice-equalizer) ----------
+        SectionTitle { text: I18n.t("Equalizer"); sym: "instant_mix"; sub: I18n.t("Ten bands you pull like a rope, a curve of its own for every output") }
+        ToggleRow {
+            label: I18n.t("Equalizer")
+            desc: page.eq.ok === false ? I18n.t(page.eq.why || "") : I18n.t("Click the music on the bar, then the sliders, to draw the curve")
+            enabled: page.eq.ok !== false; opacity: enabled ? 1 : 0.5
+            dflt: false; checked: page.eq.on === true
+            onToggled: function(v) { const n = Object.assign({}, page.eq); n.on = v; page.eq = n; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-equalizer", v ? "on" : "off"]); page.ctl.status = I18n.t("Applied") }
+        }
+        Row {
+            visible: page.eq.ok !== false
+            Btn { sym: "instant_mix"; icon: ""; text: I18n.t("Open the equalizer"); onClicked: Quickshell.execDetached(["bash", "-c", "echo \"$(date +%s%N) music 200 3\" > \"$HOME/.cache/rice/barpop-open\""]) }
         }
         SectionTitle { text: I18n.t("Sound pack"); sub: I18n.t("How the clicks and switches sound. Click one to hear it.") }
         Flow {

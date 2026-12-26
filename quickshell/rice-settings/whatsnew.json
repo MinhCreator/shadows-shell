@@ -1,35 +1,26 @@
 {
-  "version": "9.1.5",
+  "version": "9.1.6",
   "slides": [
     {
-      "kind": "Performance",
-      "art": "bar",
-      "title": "A lighter bar",
-      "body": "The cards of the bar have a window of their own that is only there while one is open. The bar itself is small again, so whatever moves on it costs much less.",
+      "kind": "New features",
+      "art": "eq",
+      "title": "An equalizer you pull",
+      "body": "Click the music on the bar, then the sliders. The curve is a rope over ten bands: pull it anywhere, or take one of eight ready curves.",
       "points": [
-        "What a closed panel used goes back to the system sooner"
-      ]
-    },
-    {
-      "kind": "Performance",
-      "art": "hud",
-      "title": "Lighter on battery",
-      "body": "Unplugged, the shell moves like Feather, the visualizer rests and the blur is lighter. Everything comes back with the charger.",
-      "points": [
-        "Turn it off in Settings > System > Care"
+        "Your headphones and your speakers keep a curve each",
+        "Hold the ear to hear it without"
       ],
-      "page": 41
+      "page": 1
     },
     {
       "kind": "New features",
-      "art": "widgets",
-      "title": "Every clock can be tall",
-      "body": "Edit mode (Super + Alt + W): pull the edge of the Expressive and the Stacked clock too. Google Sans Flex draws real tall letters.",
+      "art": "time",
+      "title": "Screen time",
+      "body": "Click the date, then the last tab: which apps took your day, hour by hour. It is off until you turn it on, and it stays on this computer.",
       "points": [
-        "Glass digits on the lock screen",
-        "The volume pill and the dock move in your motion style"
+        "The week and limits: Settings > System > Screen time"
       ],
-      "try": "desktop-set edit on"
+      "page": 45
     }
   ]
 }

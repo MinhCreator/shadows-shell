@@ -37,6 +37,10 @@ jobs:
         run: |
           python3 tests/motion.py
           bash tests/battery.sh
+      - name: Equalizer and screen time
+        run: |
+          python3 tests/eq.py
+          python3 tests/usage.py
       - name: Widgets and workspaces
         run: |
           python3 tests/busy.py

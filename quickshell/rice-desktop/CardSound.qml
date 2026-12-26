@@ -12,7 +12,7 @@ Item {
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property var source: Pipewire.defaultAudioSource
     function pick(f) { return Pipewire.nodes.values.filter(f) }
-    readonly property var sinks: pick(function(n) { return n.audio && n.isSink && !n.isStream })
+    readonly property var sinks: pick(function(n) { return n.audio && n.isSink && !n.isStream && !Vol.isEq(n) })
     readonly property var sources: pick(function(n) { return n.audio && !n.isSink && !n.isStream && (n.name || "").indexOf(".monitor") < 0 })
     readonly property var apps: pick(function(n) { return Vol.isApp(n) })
     PwObjectTracker { objects: [so.sink, so.source].concat(so.sinks, so.sources, so.apps) }

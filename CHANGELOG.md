@@ -1,5 +1,9 @@
 # Changelog
 
+## V9.1.6: sound and time
+- **An equalizer** (the music on the bar, then the sliders; `rice-equalizer`). Ten bands on one curve you pull like a rope: up and down for one band, sideways to draw it, the wheel for half a dB, a double click to put a band back. Eight ready curves and your own, and an ear to hold for how it sounds without. Every output keeps its own curve: plug the headphones in and theirs comes along. PipeWire does the work and the volume, the outputs and Bluetooth stay as they are; the loudest band sets how far everything is turned down first, so nothing clips. It needs WirePlumber 0.5 or newer, and says so when yours is older.
+- **Screen time** (the date on the bar, last tab; Settings > System > Screen time; `rice-usage`). Today in one number, the hours of the day, the apps that took the most, the last seven days, and a limit for any app that sends you a notification (nothing is closed). It is off until you turn it on. Only the names of the apps and seconds are kept, never a window title, on this computer; it does not count while the screen is locked or nobody is there, and one button forgets all of it.
+
 ## V9.1.5: lighter
 - **A lighter bar.** The cards of the bar, the menu of a tray icon and the card of the island are in a window of their own now, which is only there while one of them is open. The bar's window is only as tall as the bar, so the visualizer or a running title no longer has the empty room of the cards drawn and blurred with it. In our test with music playing, the shell used about a quarter less processor time and the compositor about half (software rendering, so your numbers will differ).
 - **Lighter on battery.** With the charger out the shell and the windows move like Feather, the visualizer on the bar and the desktop rests and the blur takes fewer passes. Nothing is saved: your settings come back with the charger. Turn it off in Settings > System > Care.
@@ -272,7 +276,7 @@ From **notwafel**'s pull request #44, taken as his own commits (the whole PR cou
 - **Two new bar styles**: **Frame** (the bar and a thin frame round the whole screen, with round inner corners; its width in Bar styles) and **Floating** (the Material 3 look on one rounded card that floats below the edge)
 - **Five new workspace styles**: lines, squares, rings, bubbles (numbers in circles) and number pills, and the **animation** of the workspaces: bouncy, smooth or snappy
 - **Focus mode**: work, a short break, again, and a long break every 4th round. Add **Focus** to your bar (Bar layout): it shows the time left in a ring; click starts or pauses, middle click skips, right click stops. Do Not Disturb is on while you work (urgent notifications still come), and Settings > System > Screen time counts your focus minutes and sets the lengths (`rice-focus`)
-- **Equalizer** (Settings > Sound & language > Equalizer): Flat, Bass, Treble, Voice, Loudness, Headphones, Gaming and Night, with a curve that glides from one to the next. It works through EasyEffects (`sudo pacman -S easyeffects`, `rice-eq`)
+- **Equalizer** (Settings > Sound & language > Equalizer): Flat, Bass, Treble, Voice, Loudness, Headphones, Gaming and Night, with a curve that glides from one to the next. It works through EasyEffects (`sudo pacman -S easyeffects`, `rice-equalizer`)
 - **A card after a screen recording** (like the one after a screenshot): play it, **trim** it (a strip of its frames with two handles: save the part between them, or make a GIF of just that part), a GIF of all of it, copy, the folder, delete
 - The ideas of the bar styles page come from apolloKapa's monolith shell (the code is our own)
 ## V6.57: the second audit

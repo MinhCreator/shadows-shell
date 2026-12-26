@@ -4,11 +4,11 @@ import Quickshell.Services.Mpris
 import QtQuick
 
 // V8.10: the Music card of the bar: the player (the cover in your shape inside a wavy ring that is the song), all of the
-// lyrics (a click on a line goes there), how loud every app is, and the sound itself, drawn.
+// lyrics (a click on a line goes there), how loud every app is, the equalizer (CardEq.qml), and the sound itself, drawn.
 Item {
     id: mp
     property var bp: null
-    readonly property var ph: [player.implicitHeight, lyr.implicitHeight, mix.implicitHeight, snd.implicitHeight]
+    readonly property var ph: [player.implicitHeight, lyr.implicitHeight, mix.implicitHeight, eqp.implicitHeight, snd.implicitHeight]
     implicitHeight: ph[bp ? bp.tab : 0] || 260
     readonly property bool on: !!bp && bp.open
     Instantiator { model: mp.on ? 1 : 0; delegate: QtObject { Component.onCompleted: Player.hold(); Component.onDestruction: Player.release() } }
@@ -139,9 +139,10 @@ Item {
             Text { visible: mix.apps.length === 0; width: parent.width; height: 56; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; text: Tr.t("No app is playing anything"); color: mp.bp.dim; font.family: Fonts.main; font.pixelSize: 13 }
         }
     }
+    CardEq { id: eqp; bp: mp.bp; nth: 3; live: on && mp.on }
     CardPage {
         id: snd
-        bp: mp.bp; nth: 3
+        bp: mp.bp; nth: 4
         implicitHeight: 260; height: implicitHeight
         Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : 30; color: mp.bp.chip }
         Item {
