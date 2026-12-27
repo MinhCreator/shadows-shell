@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.2.0: Settings do not stand still
+- **About, reported to freeze the whole Settings window on a laptop.** It could not be made to happen here, so what only that page did is gone: it no longer runs `lspci` (which wakes a second graphics card that sleeps) nor a second Quickshell at every visit. `rice-about` reads the numbers the kernel keeps, once, and only after the page has come in. Opened again, the page is filled at once.
+- **A window that stands still helps itself.** Settings say every second that they are alive. After eleven seconds of silence the window is closed and a new one opens, and `~/.cache/rice/settings-hang.log` says where it stood; "Report a problem" takes it along. Twice within two minutes it stays closed.
+- The Home page and the problem report do not run `lspci` either.
+- Three numbers in every version: 9.2.0, not 9.2.
+
 ## V9.1.9: the wallpaper picker, made anew
 `SUPER + W` has four ways to look now (the button in its toolbar, or `Ctrl + 1` to `4`).
 - **Stage**, the new one you start with. The wallpaper you look at fills the whole screen, as it would on your desktop, and the next one comes in with a soft slanted edge. Below: its name, its size, its five colors, and a rail of the others that goes round without an end.

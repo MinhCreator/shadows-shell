@@ -128,11 +128,11 @@ def key(v):
 
 def label(v):
     """how a version is shown. Since V9.1.2 there are three numbers, but the file VERSION (and what is installed) says 9.12 for
-    it: every shell before that only reads numbers with one dot, and would never hear of the update. 9.12 -> 9.1.2, 9.20 -> 9.2"""
+    it: every shell before that only reads numbers with one dot, and would never hear of the update. 9.12 -> 9.1.2, 9.20 -> 9.2.0"""
     m = re.match(r"^(\d+)\.(\d)(\d)$", (v or "").strip())
     if not m or int(m.group(1)) < 9 or m.group(2) + m.group(3) == "00":
         return (v or "").strip()
-    return m.group(1) + "." + m.group(2) + ("." + m.group(3) if m.group(3) != "0" else "")
+    return m.group(1) + "." + m.group(2) + "." + m.group(3)
 
 
 def clean(v):

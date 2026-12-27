@@ -13,6 +13,7 @@ Singleton {
     property string lang: "en"
     // the window is on screen (shell.qml): what looks again every few seconds rests while Settings waits hidden
     property bool shown: true
+    property var about: ({})              // this computer (rice-about): read once, there at once the next time
     function setLang(v) { lang = v; save("lang", v) }
     // how Settings moves (Settings > Motion): expressive = a little spring, standard = calm curves; speed 0.5 .. 2
     property var win: null            // the Settings window: a page reads it from its first moment on (PageSlot.qml)

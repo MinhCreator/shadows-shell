@@ -93,6 +93,16 @@ FloatingWindow {
         if (!isNaN(n) && n >= 0 && n < pages.length && pages[n].name !== "") page = n
         visible = true
     }
+    // V9.2.0: somebody looks after this window. It says every second that it is alive; when it is silent for eight, it hangs:
+    // rice-settings watch writes down where it stands, closes it and opens a new one (before, only the system could end it)
+    Process {
+        id: watchP
+        property bool background: true
+        running: win.visible && Quickshell.env("RICE_SETTINGS_NOWATCH") !== "1"
+        stdinEnabled: true
+        command: [win.home + "/.local/bin/rice-settings", "watch", String(Quickshell.processId)]
+    }
+    Timer { interval: 1000; repeat: true; running: watchP.running; onTriggered: watchP.write(win.page + "\n") }
     // which Settings answers settings-show (rice-settings checks it is this one, not an older version still open)
     Process { running: true; command: ["bash", "-c", "mkdir -p \"$HOME/.cache/rice\"; echo \"$PPID\" > \"$HOME/.cache/rice/settings-pid\""] }
     FileView {

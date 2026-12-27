@@ -2201,5 +2201,8 @@
  "SUPER + W shows the wallpaper over the whole screen, as it would be on your desktop, with a rail of the others below.": "SUPER + W pokazuje tapetę na całym ekranie, tak jak na pulpicie, a pod nią pasek z pozostałymi.",
  "Ctrl + 1 to 4: Stage, Grid, Carousel, Coverflow": "Ctrl + 1 do 4: Scena, Siatka, Karuzela, Coverflow",
  "The palette button finds them by color": "Przycisk palety szuka po kolorze",
- "It opens at once, also with hundreds of new ones": "Otwiera się od razu, także przy setkach nowych tapet"
+ "It opens at once, also with hundreds of new ones": "Otwiera się od razu, także przy setkach nowych tapet",
+ "Settings do not stand still": "Ustawienia się nie zacinają",
+ "Should this window ever stop answering, it closes itself, notes why and opens again.": "Gdyby to okno przestało odpowiadać, samo się zamknie, zapisze dlaczego i otworzy od nowa.",
+ "About is filled at once and wakes no sleeping graphics card": "O programie wypełnia się od razu i nie budzi uśpionej karty graficznej"
 }

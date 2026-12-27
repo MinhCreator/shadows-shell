@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""rice-about: what this computer is (Settings > About, the problem report), as JSON.
+
+  rice-about          {version, os, kernel, wm, hypr, qs, cpu, gpu, mem, up, host}
+  rice-about gpu      the names of the graphics cards, one a line
+
+V9.2.0: without lspci. It reads the configuration of every card, and that wakes a second graphics card which sleeps
+(laptops with two): it can take a second, and on some laptops the whole system stands still. The numbers the kernel keeps
+and the list of names on the disk say the same. Quickshell is asked for its version once, not at every visit.
+"""
+import glob
+import gzip
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+BIN = HOME + "/.local/bin/"
+KEEP = HOME + "/.cache/rice/about.json"
+ROOT = os.environ.get("RICE_ABOUT_ROOT", "")            # tests
+MAKERS = {"10de": "NVIDIA", "8086": "Intel", "1002": "AMD", "1af4": "Virtio", "15ad": "VMware", "1234": "QEMU"}
+
+
+def read(p, d=""):
+    try:
+        with open(ROOT + p, errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return d
+
+
+def out(cmd, t=4):
+    try:
+        return subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=t).stdout.decode("utf-8", "replace").strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def names(want):
+    """{(vendor, device): "Vendor Device"} from pci.ids"""
+    lspci = shutil.which("lspci")
+    near = [os.path.dirname(os.path.dirname(os.path.realpath(lspci))) + "/share/" + n for n in ("pci.ids", "pci.ids.gz")] if lspci else []
+    res = {}
+    for p in ["/usr/share/hwdata/pci.ids", "/usr/share/misc/pci.ids", "/usr/share/pci.ids", "/run/current-system/sw/share/pci.ids"] + near:
+        p = ROOT + p
+        if not os.path.isfile(p):
+            continue
+        try:
+            with (gzip.open(p, "rt", errors="replace") if p.endswith(".gz") else open(p, errors="replace")) as f:
+                ven = vname = ""
+                for line in f:
+                    if line[0] in "#\n":
+                        continue
+                    if line[0] != "\t":
+                        ven, _, vname = line.rstrip("\n").partition("  ")
+                    elif line[1] != "\t" and (ven, line[1:5]) in want:
+                        res[(ven, line[1:5])] = (vname + " " + line[7:].strip()).strip()
+                        if len(res) == len(want):
+                            break
+        except OSError:
+            continue
+        break
+    return res
+
+
+def gpus():
+    """the graphics cards by name, the one for games first"""
+    ids = []
+    for d in sorted(glob.glob(ROOT + "/sys/bus/pci/devices/*")):
+        d = d[len(ROOT):]
+        if read(d + "/class").startswith("0x03"):
+            i = (read(d + "/vendor")[2:].lower(), read(d + "/device")[2:].lower())
+            if i[0]:
+                ids.append(i)
+    nm = names(set(ids)) if ids else {}
+    ids.sort(key=lambda i: i[0] != "10de")
+    return [nm.get(i) or "%s %s" % (MAKERS.get(i[0], i[0]), i[1]) for i in ids]
+
+
+def still():
+    """what stays the same until the next start of the computer (or another Quickshell): kept"""
+    qs = shutil.which("qs") or shutil.which("quickshell") or ""
+    try:
+        at = "%s %s %d" % (read("/proc/sys/kernel/random/boot_id"), qs, os.stat(qs).st_mtime if qs else 0)
+    except OSError:
+        at = ""
+    try:
+        with open(KEEP) as f:
+            j = json.load(f)
+        if at and j.get("at") == at and isinstance(j.get("is"), dict):
+            return j["is"]
+    except (OSError, ValueError, AttributeError):
+        pass
+    osn = re.search(r'^PRETTY_NAME="?(.*?)"?$', read("/etc/os-release"), re.M)
+    cpu = re.search(r"^model name\s*: (.*)$", read("/proc/cpuinfo"), re.M)
+    mem = re.search(r"^MemTotal:\s*(\d+)", read("/proc/meminfo"), re.M)
+    v = out([qs, "--version"]) if qs else ""
+    g = gpus()
+    is_ = {"os": osn.group(1) if osn else "Linux", "kernel": os.uname().release, "cpu": cpu.group(1).strip() if cpu else "",
+           "mem": "%.1f GB" % (int(mem.group(1)) / 1048576) if mem else "", "gpu": g[0] if g else "",
+           "qs": re.sub(r"^quickshell *", "", v.split("\n")[0], flags=re.I)}
+    if at and is_["qs"]:
+        try:
+            os.makedirs(os.path.dirname(KEEP), exist_ok=True)
+            with open(KEEP + ".tmp", "w") as f:
+                json.dump({"at": at, "is": is_}, f)
+            os.replace(KEEP + ".tmp", KEEP)
+        except OSError:
+            pass
+    return is_
+
+
+def up():
+    try:
+        m = int(float(read("/proc/uptime").split()[0]) // 60)
+    except (ValueError, IndexError):
+        return ""
+    parts = [(m // 1440, "day"), (m // 60 % 24, "hour"), (m % 60, "minute")]
+    return ", ".join("%d %s%s" % (n, w, "" if n == 1 else "s") for n, w in parts if n) or "0 minutes"
+
+
+def main():
+    if sys.argv[1:] == ["gpu"]:
+        print("\n".join(gpus()))
+        return
+    r = dict(still())
+    wm, _, v = out([BIN + "rice-wm", "version"]).partition(" ")
+    r.update(version=out([BIN + "rice-update", "label"]), wm=wm, hypr=v, up=up(), host=read("/etc/hostname") or socket.gethostname())
+    print(json.dumps(r))
+
+
+if __name__ == "__main__":
+    main()

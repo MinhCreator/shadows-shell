@@ -152,16 +152,11 @@ _gpu_name = []
 def gpu_name():
     if _gpu_name:
         return _gpu_name[0]
-    n = ""
-    if shutil.which("lspci"):
-        for line in sh(["lspci"], 3).splitlines():
-            if re.search(r"VGA|3D controller|Display controller", line):
-                n = line.split(":", 2)[-1].strip()
-                n = re.sub(r"Corporation|Advanced Micro Devices, Inc\.|\[AMD/ATI\]|\(rev .*\)", "", n)
-                m = re.search(r"\[([^\]]+)\]", n)
-                n = (m.group(1) if m else n).strip()
-                if "nvidia" in line.lower() or "amd" in line.lower() or "radeon" in line.lower():
-                    break
+    # rice-about: by the numbers of the kernel (lspci wakes a graphics card that sleeps)
+    n = (sh([os.path.expanduser("~/.local/bin/rice-about"), "gpu"], 4).splitlines() or [""])[0]
+    n = re.sub(r"Corporation|Advanced Micro Devices, Inc\.|\[AMD/ATI\]", "", n)
+    m = re.search(r"\[([^\]]+)\]", n)
+    n = (m.group(1) if m else n).strip()
     _gpu_name.append(n or "Graphics")
     return _gpu_name[0]
 

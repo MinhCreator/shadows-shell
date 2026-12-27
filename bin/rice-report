@@ -97,12 +97,12 @@ def settings():
 def report():
     user = os.environ.get("USER") or os.path.basename(HOME)
     host = socket.gethostname()
-    gpu = "\n".join("  " + l.split(": ", 1)[-1] for l in sh(["bash", "-c", "lspci 2>/dev/null | grep -iE 'vga|3d|display'"]).splitlines()) or "  ?"
+    gpu = "\n".join("  " + l.split(": ", 1)[-1] for l in sh([BIN + "rice-about", "gpu"]).splitlines()) or "  ?"
     screens = sh(["bash", "-c", "hyprctl monitors -j 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))' 2>/dev/null"]) or "?"
     doctor = re.sub(r"\x1b\[[0-9;]*m", "", sh([BIN + "rice-doctor"], 40)) if os.access(BIN + "rice-doctor", os.X_OK) else ""
     logs = []
-    for name in ("desktop.log", "lockscreen.log", "settings.log", "update-live.log"):
-        t = tail(CACHE + "/" + name, 30)
+    for name in ("desktop.log", "lockscreen.log", "settings.log", "settings-hang.log", "update-live.log"):
+        t = tail(CACHE + "/" + name, 160 if "hang" in name else 30)
         if t:
             logs.append("<details><summary>%s</summary>\n\n```\n%s\n```\n</details>" % (name, t))
     body = """## What happened

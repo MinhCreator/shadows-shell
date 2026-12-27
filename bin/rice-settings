@@ -9,6 +9,7 @@ export MALLOC_CONF="${MALLOC_CONF:-dirty_decay_ms:1500,muzzy_decay_ms:0}"
 C="$HOME/.cache/rice"
 P="$C/settings-parked"
 mkdir -p "$C"
+log() { printf '%s %s\n' "$(date '+%F %T')" "$1" >>"$C/settings-open.log" 2>/dev/null; }
 alive() { pgrep -f "quickshell/rice-settings" >/dev/null; }
 ask() { printf '%s %s\n' "$(date +%s.%N)" "$1" >"$C/settings-show"; }
 # wake the waiting one; it answers by removing the parked file (if it does not, it is started again)
@@ -41,6 +42,55 @@ if [ "${1:-}" = park ]; then
   rm -f "$P"
   exit 0
 fi
+# rice-settings watch PID (Settings starts it for itself while its window is open): a line a second comes in, the page it is
+# on. Eight seconds of silence and then three more: it hangs. Where every part of it stands is written to
+# ~/.cache/rice/settings-hang.log (rice-report shows it), it is closed, and a new one opens on Home.
+# (a laptop that slept is no hang: the clock of read stands still meanwhile, and the lines go on)
+if [ "${1:-}" = watch ]; then
+  p="${2:-}"
+  case "$p" in '' | *[!0-9]*) exit 2 ;; esac
+  page=0
+  while :; do
+    r=0; IFS= read -r -t 8 l || r=$?
+    [ "$r" != 0 ] || { page="$l"; continue; }
+    [ "$r" -gt 128 ] || exit 0          # it was closed
+    r=0; IFS= read -r -t 3 l || r=$?
+    [ "$r" != 0 ] || { page="$l"; continue; }
+    [ "$r" -gt 128 ] || exit 0
+    break
+  done
+  # still the same program, and not one that somebody stopped to look into it
+  tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "rice-settings" || exit 0
+  case "$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$p/status" 2>/dev/null)" in T | t | Z | '') exit 0 ;; esac
+  trap '' HUP PIPE TERM
+  H="$C/settings-hang.log"
+  {
+    printf '%s Settings stood still on page %s, V%s, %s\n' "$(date '+%F %T')" "$page" "$(cat "$HOME/.config/rice/version" 2>/dev/null)" "$(qs --version 2>/dev/null | head -1)"
+    for t in "/proc/$p/task"/*; do
+      printf '  %-16s %s  %s  %s\n' "$(cat "$t/comm" 2>/dev/null)" "$(sed -n 's/^State:[[:space:]]*//p' "$t/status" 2>/dev/null)" "$(cat "$t/wchan" 2>/dev/null)" "$(cut -d' ' -f1 "$t/syscall" 2>/dev/null)"
+    done
+    echo "  started by it:"; ps -o pid=,stat=,etimes=,wchan=,args= --ppid "$p" 2>/dev/null | cut -c1-160 | sed 's/^/  /'
+    if command -v gdb >/dev/null 2>&1; then
+      DEBUGINFOD_URLS="" timeout -k 2 12 gdb -p "$p" -batch -nx -ex "thread 1" -ex "bt 30" -ex "thread apply all bt 12" 2>/dev/null </dev/null | grep -E '^(#|Thread)' | cut -c1-200
+    fi
+  } >"$H.new" 2>/dev/null
+  mv -f "$H.new" "$H"
+  kill -9 "$p" 2>/dev/null
+  rm -f "$P"
+  log "it stood still on page $page: closed (settings-hang.log)"
+  # twice within two minutes: it stays closed
+  last="$(cat "$C/settings-hang" 2>/dev/null || echo 0)"; now="$(date +%s)"
+  echo "$now" >"$C/settings-hang"
+  case "$last" in '' | *[!0-9]*) last=0 ;; esac
+  sleep 0.5
+  if [ $((now - last)) -gt 120 ]; then
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Settings" -i preferences-system "Settings stood still" "It was closed and opened again. What it was doing is in the problem report (Settings > About)."
+    setsid -f "$0" 0 >/dev/null 2>&1 </dev/null
+  else
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Settings" -i preferences-system "Settings stood still again" "It was closed. rice-report writes down what it was doing."
+  fi
+  exit 0
+fi
 # rice-settings preload (at login): Settings starts hidden and waits, so even the first opening is instant.
 # Not when you chose "lazy".
 if [ "${1:-}" = preload ]; then
@@ -65,7 +115,6 @@ if [ -n "$pid" ] && [ "$(cat "$C/settings-pid" 2>/dev/null)" != "$pid" ]; then
   [ -z "${1:-}" ] && exit 0
   sleep 0.4
 fi
-log() { printf '%s %s\n' "$(date '+%F %T')" "$1" >>"$C/settings-open.log" 2>/dev/null; }
 if alive; then
   if [ -e "$P" ]; then
     wake "${1:-}" && { log "instant (it was waiting)"; exit 0; }

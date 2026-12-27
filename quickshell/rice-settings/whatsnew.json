@@ -1,5 +1,5 @@
 {
-  "version": "9.1.9",
+  "version": "9.2.0",
   "slides": [
     {
       "kind": "New look",
@@ -12,6 +12,16 @@
         "It opens at once, also with hundreds of new ones"
       ],
       "page": 18
+    },
+    {
+      "kind": "Better",
+      "art": "scroll",
+      "title": "Settings do not stand still",
+      "body": "Should this window ever stop answering, it closes itself, notes why and opens again.",
+      "points": [
+        "About is filled at once and wakes no sleeping graphics card"
+      ],
+      "page": 17
     },
     {
       "kind": "New features",
@@ -44,17 +54,6 @@
         "Floating is one calm card without dark pills on it"
       ],
       "page": 2
-    },
-    {
-      "kind": "New features",
-      "art": "widgets",
-      "title": "Widgets on the lock screen",
-      "body": "Every widget of the desktop can stand on the lock screen too, with a place and a size of its own.",
-      "points": [
-        "SUPER + ALT + W, then Lock screen",
-        "One click takes over what stands on the desktop"
-      ],
-      "try": "desktop-set edit on lock"
     }
   ]
 }

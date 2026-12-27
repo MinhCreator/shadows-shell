@@ -8,34 +8,14 @@ Item {
     property var ctl: Prefs.win
     property bool reported: false
 
-    property var info: ({})
+    // V9.2.0: what this computer is comes from rice-about, once the page stands (starting programs while it slides in made it
+    // stutter), and what was read before is there at once
+    property var info: Prefs.about
+    Timer { interval: 450; running: true; onTriggered: infoProc.running = true }
     Process {
         id: infoProc
-        running: true
-        command: ["bash", "-c", [
-            ". /etc/os-release 2>/dev/null; echo \"os=${PRETTY_NAME:-Linux}\"",
-            "echo \"kernel=$(uname -r)\"",
-            "echo \"version=$(\"$HOME/.local/bin/rice-update\" label 2>/dev/null)\"",
-            "v=$(\"$HOME/.local/bin/rice-wm\" version 2>/dev/null); echo \"wm=${v%% *}\"; echo \"hypr=${v#* }\"",
-            "echo \"qs=$(qs --version 2>/dev/null | head -1 | sed 's/^quickshell *//I')\"",
-            "echo \"cpu=$(sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -1)\"",
-            // the graphics card you play on: the dedicated one when there are two (a laptop lists its CPU graphics first)
-            // (V5.02: one quote too many here made the whole script fail, so every line showed a dash)
-            "echo \"gpu=$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | grep -i nvidia | head -1 | sed 's/.*: //; s/ (rev.*//')\"; gpu_other=\"$(lspci 2>/dev/null | grep -iE 'vga|3d|display' | head -1 | sed 's/.*: //; s/ (rev.*//')\"; echo \"gpu_other=${gpu_other}\"",
-            "echo \"mem=$(awk '/MemTotal/ {printf \"%.1f GB\", $2/1048576}' /proc/meminfo)\"",
-            "echo \"up=$(uptime -p 2>/dev/null | sed 's/^up //')\"",
-            "echo \"host=$(cat /etc/hostname 2>/dev/null || hostname)\""
-        ].join("; ")]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const o = {}
-                text.split("\n").forEach(function(l) { const i = l.indexOf("="); if (i > 0) o[l.substring(0, i)] = l.substring(i + 1).trim() })
-                // no NVIDIA card: the one line lspci listed
-                if (!o.gpu) o.gpu = o.gpu_other || ""
-                delete o.gpu_other
-                page.info = o
-            }
-        }
+        command: [Quickshell.env("HOME") + "/.local/bin/rice-about"]
+        stdout: StdioCollector { onStreamFinished: { try { Prefs.about = JSON.parse(text) } catch (e) { } } }
     }
     property string upd: ""
     Process {
@@ -91,7 +71,7 @@ Item {
             Repeater {
                 model: [
                     { k: "os", n: "System", g: "" }, { k: "kernel", n: "Kernel", g: "" },
-                    { k: "hypr", n: page.info.wm || "Hyprland", g: "" }, { k: "qs", n: "Quickshell", g: "" },
+                    { k: "hypr", n: "", g: "" }, { k: "qs", n: "Quickshell", g: "" },
                     { k: "cpu", n: "Processor", g: "" }, { k: "gpu", n: "Graphics", g: "" },
                     { k: "mem", n: "Memory", g: String.fromCodePoint(0xF035B) }, { k: "up", n: "Up for", g: "" }
                 ]
@@ -109,7 +89,7 @@ Item {
                         x: 64; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 64 - 14
                         spacing: 2
-                        T { text: I18n.t(modelData.n); font.pixelSize: 11; color: M3.inkDim }
+                        T { text: modelData.n === "" ? (page.info.wm || "Hyprland") : I18n.t(modelData.n); font.pixelSize: 11; color: M3.inkDim }
                         T { text: page.info[modelData.k] || "—"; font.pixelSize: 14; font.weight: Font.Medium; width: parent.width; elide: Text.ElideRight }
                     }
                 }
