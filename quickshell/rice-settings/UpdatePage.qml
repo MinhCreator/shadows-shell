@@ -143,6 +143,19 @@ Item {
         Quickshell.execDetached([page.bin, "gui"].concat(yes === true ? ["--ok"] : []))
         startGuard.restart()
     }
+    // V9.2.1: back to the version from before
+    property string older: ""
+    property bool sure: false
+    Process { running: true; command: [page.bin, "back", "list", "--json"]
+        stdout: StdioCollector { onStreamFinished: { try { page.older = JSON.parse(text).before || "" } catch (e) { page.older = "" } } } }
+    function goBack() {
+        if (page.running || page.older === "") return
+        page.startedAt = Math.floor(Date.now() / 1000)
+        page.starting = true; page.steps = []; page.sure = false; page.said = true
+        Quickshell.execDetached([page.bin, "gui", "--back", page.older])
+        startGuard.restart()
+        scroll.contentY = 0
+    }
     Timer { id: startGuard; interval: 15000; onTriggered: page.starting = false }
 
     PageScroll {
@@ -382,6 +395,28 @@ Item {
             }
             Btn { id: pkgBtn; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                 enabled: !page.running; text: I18n.t("Open"); sym: "open_in_new"; icon: ""; onClicked: page.update(true) }
+        }
+        // V9.2.1: something is wrong with the new version: the one before it again
+        Rectangle {
+            visible: page.older !== ""
+            width: parent.width
+            height: 70
+            radius: M3.sq ? 0 : (M3.rM)
+            color: M3.surfaceC
+            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: M3.sq ? 0 : (20); color: M3.secondaryContainer
+                Icon { anchors.centerIn: parent; name: "history"; glyph: "\uf1da"; size: 18; color: M3.inkSecondaryC } }
+            Column {
+                x: 68; anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 68 - backBtns.width - 28
+                spacing: 2
+                T { text: page.sure ? I18n.t("Really go back to V%1?", page.older) : I18n.t("Go back to V%1", page.older); font.pixelSize: 14; font.weight: Font.Medium }
+                T { text: I18n.t("Your settings stay. Update again whenever you like."); font.pixelSize: 11; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+            }
+            Row { id: backBtns; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                Btn { visible: page.sure; variant: "text"; text: I18n.t("Not now"); onClicked: page.sure = false }
+                Btn { enabled: !page.running; primary: page.sure; text: page.sure ? I18n.t("Yes, go back") : I18n.t("Go back"); sym: "history"; icon: "\uf1da"
+                    onClicked: if (page.sure) page.goBack(); else page.sure = true }
+            }
         }
     }
 }

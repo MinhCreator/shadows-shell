@@ -10,6 +10,7 @@ Scope {
     id: dm
     property bool editing: false              // the widget editor is on: the desktop is busy, no menu
     property var holes: []                  // the windows of the widgets
+    property string wallpaper: ""           // V9.2.1: how bright it is, is measured in the catcher's window (below)
     property bool open: false
     property real px: 0                       // where it was opened (in the screen)
     property real py: 0
@@ -93,6 +94,9 @@ Scope {
         // V8.20: with a hole for every widget. Which window of one layer is on top is up to the compositor: where this one
         // came out over the widgets, their buttons did nothing
         Item { id: deskAll; anchors.fill: parent }
+        // how bright the wallpaper is in each part of the screen, so every widget can pick dark or light text. V9.2.1: it had a
+        // window of 2 x 2 pixels for itself, and every window costs a drawing thread and a graphics context of its own
+        LumGrid { path: Look.adapt ? dm.wallpaper : ""; sw: Mon.widgetScreen ? Mon.widgetScreen.width : 1920; sh: Mon.widgetScreen ? Mon.widgetScreen.height : 1080 }
         mask: Region { item: deskAll; regions: holes.list }
         Instantiator {
             id: holes

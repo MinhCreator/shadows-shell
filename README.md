@@ -156,7 +156,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 
 **Uninstall:** `rice-uninstall` (or `./install.sh --uninstall`). It stops the shell, puts back the files you had before the first install and moves everything the shell added to `~/darkshadows-shell-removed-<time>/`, so nothing is lost until you delete that folder. `--keep-settings` keeps your Settings for later, `--packages` also offers to remove the shell's programs (your package manager shows the list and asks), `-n` only shows what it would do.
 
-**Updating:** Settings > **Update Center** > Update now (the steps show live, no terminal), the update notification, or `rice-update` in a terminal.
+**Updating:** Settings > **Update Center** > Update now (the steps show live, no terminal), the update notification, or `rice-update` in a terminal. Something wrong with a new version? `rice-update back` (or Go back in the Update Center) brings the one you had before, your settings stay.
 
 ## Every feature
 <details>

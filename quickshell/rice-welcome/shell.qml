@@ -1,3 +1,6 @@
+// V9.2.1: every window keeps a sheet for small pictures as big as the screen (32 MB on a 4K one), nearly empty: 2 MB do
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=512
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -32,7 +35,7 @@ ShellRoot {
                 if ((l[0] || "").trim().length > 0) root.distro = l[0].trim()
                 const ids = (l[1] || "").toLowerCase().split(/\s+/)
                 for (let i = 0; i < ids.length; i++) if (root.glyphs[ids[i]] !== undefined) { root.glyph = root.glyphs[ids[i]]; break }
-                root.version = (l[2] || "").trim().replace(/^[vV]/, "")
+                root.version = (l[2] || "").trim().replace(/^[vV]/, "").replace(/^(9|\d{2,})\.([1-9])(\d)$/, "$1.$2.$3")
             }
         }
     }

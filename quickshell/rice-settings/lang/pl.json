@@ -2204,5 +2204,14 @@
  "It opens at once, also with hundreds of new ones": "Otwiera się od razu, także przy setkach nowych tapet",
  "Settings do not stand still": "Ustawienia się nie zacinają",
  "Should this window ever stop answering, it closes itself, notes why and opens again.": "Gdyby to okno przestało odpowiadać, samo się zamknie, zapisze dlaczego i otworzy od nowa.",
- "About is filled at once and wakes no sleeping graphics card": "O programie wypełnia się od razu i nie budzi uśpionej karty graficznej"
+ "About is filled at once and wakes no sleeping graphics card": "O programie wypełnia się od razu i nie budzi uśpionej karty graficznej",
+ "Really go back to V%1?": "Na pewno wrócić do V%1?",
+ "Go back to V%1": "Wróć do V%1",
+ "Your settings stay. Update again whenever you like.": "Ustawienia zostają. Zaktualizujesz znowu, kiedy zechcesz.",
+ "Yes, go back": "Tak, wróć",
+ "An update that always starts": "Aktualizacja, po której wszystko wstaje",
+ "If you had changed a file of the shell, an update could leave you without a bar and a launcher. Now it repairs itself.": "Jeśli zmieniłeś kiedyś plik shella, aktualizacja mogła zostawić Cię bez paska i launchera. Teraz naprawia się sama.",
+ "Go back to the version from before, here or with rice-update back": "Powrót do poprzedniej wersji, tutaj albo przez rice-update back",
+ "Your changed files are kept next to the new ones": "Twoje zmienione pliki zostają obok nowych",
+ "Less memory for every window": "Mniej pamięci na każde okno"
 }

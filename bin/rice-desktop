@@ -9,6 +9,17 @@ fp_add "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share"
 fp_add "/var/lib/flatpak/exports/share"
 export XDG_DATA_DIRS
 running() { "$HOME/.local/bin/rice-running" rice-desktop; }
+# the shell is not there, so neither are its notifications: a small window of its own (quickshell/rice-rescue), and
+# Hyprland's own message in case Quickshell itself is what does not work
+rescue() {
+  local d="$HOME/.config/quickshell/rice-rescue"
+  "$HOME/.local/bin/rice-running" rice-rescue && return 0
+  if [ -f "$d/shell.qml" ]; then RICE_WHY="$1" setsid -f qs -n -p "$d" >"$C/rescue.log" 2>&1 </dev/null; sleep 4; "$HOME/.local/bin/rice-running" rice-rescue && return 0; fi
+  if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    hyprctl notify 3 60000 "rgb(ff7a6b)" "The shell does not start. SUPER + Enter opens a terminal, then: rice-update back" >/dev/null 2>&1
+  fi
+  return 0
+}
 # a fresh login never starts in the widget editor
 [ "$1" = start ] && "$HOME/.local/bin/desktop-set" edit off >/dev/null 2>&1
 case "$1" in
@@ -83,6 +94,13 @@ case "$1" in
     for _ in 1 2 3 4 5 6 7 8 9 10; do running || break; sleep 0.2; done
     setsid -f "$HOME/.local/bin/rice-desktop" keep >/dev/null 2>&1
     ;;
+  # healthy: the bar and everything else came up (waits up to half a minute; 1: they did not)
+  healthy)
+    for _ in $(seq 60); do
+      if running && awk '/^--- .* the shell starts/ { ok = 0 } /Configuration Loaded/ { ok = 1 } END { exit !ok }' "$C/desktop.log" 2>/dev/null; then exit 0; fi
+      sleep 0.5
+    done
+    exit 1 ;;
   status) running && echo running || { echo stopped; exit 1; } ;;
   # V4.94: the shell runs under this: after a crash it starts again by itself (at most 4 times in 2 minutes; a stop
   # or a restart ends it normally, so nothing comes back then). What it says goes to ~/.cache/rice/desktop.log
@@ -105,14 +123,21 @@ case "$1" in
       [ $((now - t0)) -gt 120 ] && { n=0; t0=$now; }
       n=$((n + 1))
       echo "--- $(date '+%F %T') the shell stopped (code $c)" >>"$log"
-      if [ "$n" -gt 4 ]; then
-        notify-send -a "DarkShadowShell Reimagined" "The shell keeps crashing" "Run rice-doctor in a terminal: it tells what is wrong (NVIDIA drivers most of all)." 2>/dev/null
-        break
+      # V9.2.1: its files do not fit together (an update that was cut off, a file you changed under an older version): it
+      # tried the same thing five times and gave up, and you had no bar, no launcher and nobody to tell you. Now the files
+      # of your version are put back once; when that was not it, a small window says so and offers the way back
+      if awk '/^--- .* the shell starts/ { bad = 0 } /Failed to load configuration/ { bad = 1 } END { exit !bad }' "$log" 2>/dev/null; then
+        if [ -z "${mended:-}" ]; then
+          mended=1
+          "$HOME/.local/bin/rice-update" repair >>"$log" 2>&1 && continue
+        fi
+        rescue load; break
       fi
+      if [ "$n" -gt 4 ]; then rescue crash; break; fi
       running && break        # another one came up in the meantime
       sleep 1
     done
     ;;
   report) exec "$HOME/.local/bin/rice-doctor" ;;
-  *) echo "usage: rice-desktop start|stop|restart|ensure|status|report" >&2; exit 1 ;;
+  *) echo "usage: rice-desktop start|stop|restart|ensure|status|healthy|report" >&2; exit 1 ;;
 esac

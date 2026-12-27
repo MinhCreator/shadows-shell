@@ -10,7 +10,7 @@ C="$HOME/.cache/rice"
 P="$C/settings-parked"
 mkdir -p "$C"
 log() { printf '%s %s\n' "$(date '+%F %T')" "$1" >>"$C/settings-open.log" 2>/dev/null; }
-alive() { pgrep -f "quickshell/rice-settings" >/dev/null; }
+alive() { pgrep -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings" >/dev/null; }
 ask() { printf '%s %s\n' "$(date +%s.%N)" "$1" >"$C/settings-show"; }
 # wake the waiting one; it answers by removing the parked file (if it does not, it is started again)
 wake() {
@@ -27,7 +27,7 @@ if [ "${1:-}" = lazy ]; then
   case "${2:-state}" in
     on)  rm -f "$KEEP" "$HOME/.config/rice/settings-lazy"
          # the hidden one that waits is closed now (an open window is left alone: it is the one you are using)
-         [ -e "$P" ] && { pkill -f "quickshell/rice-settings"; rm -f "$P"; } ;;
+         [ -e "$P" ] && { pkill -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings"; rm -f "$P"; } ;;
     off) mkdir -p "$HOME/.config/rice"; : >"$KEEP"; rm -f "$HOME/.config/rice/settings-lazy" ;;
   esac
   lazy && echo on || echo off
@@ -38,7 +38,7 @@ fi
 if [ "${1:-}" = park ]; then
   ask hide
   sleep 0.2
-  pkill -f "quickshell/rice-settings"
+  pkill -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings"
   rm -f "$P"
   exit 0
 fi
@@ -108,9 +108,9 @@ fp_add "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share"
 fp_add "/var/lib/flatpak/exports/share"
 export XDG_DATA_DIRS
 # an older Settings (from before an update) does not answer: it is closed the old way
-pid="$(pgrep -f "quickshell/rice-settings" | head -1)"
+pid="$(pgrep -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings" | head -1)"
 if [ -n "$pid" ] && [ "$(cat "$C/settings-pid" 2>/dev/null)" != "$pid" ]; then
-  pkill -f "quickshell/rice-settings"
+  pkill -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings"
   rm -f "$P"
   [ -z "${1:-}" ] && exit 0
   sleep 0.4
@@ -119,7 +119,7 @@ if alive; then
   if [ -e "$P" ]; then
     wake "${1:-}" && { log "instant (it was waiting)"; exit 0; }
     log "it was waiting but did not answer: started again"
-    pkill -f "quickshell/rice-settings"; sleep 0.4
+    pkill -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings"; sleep 0.4
   elif [ -n "${1:-}" ]; then
     ask "$1"; exit 0            # open: it goes to that page
   else

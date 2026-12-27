@@ -9,7 +9,7 @@
 dir="$HOME/.config/quickshell/rice-welcome"
 off="$HOME/.config/rice/welcome-off"
 seen="$HOME/.config/rice/welcome-seen"
-running() { pgrep -f "quickshell/rice-welcome" >/dev/null; }
+running() { pgrep -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-welcome" >/dev/null; }
 launch() {
   [ -f "$dir/shell.qml" ] || { echo "missing $dir/shell.qml" >&2; exit 1; }
   running && exit 0
@@ -27,7 +27,7 @@ case "$1" in
   seen) mkdir -p "$(dirname "$seen")"; date +%s >"$seen" ;;
   tour)
     mkdir -p "$HOME/.cache/rice"; : >"$HOME/.cache/rice/settings-tour"
-    pkill -f "quickshell/rice-settings" 2>/dev/null && sleep 0.4
+    pkill -f "^[^ ]*(qs|quickshell)[^ /]* .*quickshell/rice-settings" 2>/dev/null && sleep 0.4
     exec qs -n -p "$HOME/.config/quickshell/rice-settings"
     ;;
   on)  rm -f "$off"; echo "welcome: on" ;;

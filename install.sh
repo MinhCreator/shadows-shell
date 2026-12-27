@@ -167,8 +167,11 @@ PY
 }
 # ---- your own edits survive updates (V4.32) ----
 # The installer remembers what it wrote (~/.config/rice/installed.sums). A Quickshell file (.qml, .js) you changed
-# since then is kept as it is on an update: the new version lands next to it as FILE.rice-update and the summary
-# lists it. Before there was a list, the version the repo had before this update (git) tells if it was changed.
+# since then is kept as it is on an update, as long as the shell's own version of that file is still the same one.
+# V9.2.1: when the new version changes that file too, the new one goes in and yours lies next to it as FILE.rice-mine (the
+# summary lists it). Before, yours stayed there: an old Bar.qml among new files, and Quickshell loads all of them or none.
+# One changed line, and after the next update there was no bar and no launcher ("NotchShape is not a type").
+# Before there was a list, the version the repo had before this update (git) tells if it was changed.
 SUMS="$HOME/.config/rice/installed.sums"
 # one line per file: appending on every update made this grow without end (and every check below slower)
 [ -f "$SUMS" ] && awk 'NF >= 2 { h = $1; sub(/^[^ ]+  */, ""); s[$0] = h } END { for (k in s) print s[k] "  " k }' "$SUMS" >"$SUMS.tmp" && mv "$SUMS.tmp" "$SUMS"
@@ -194,9 +197,19 @@ user_edited() { # user_edited SRC DST: true when you changed DST after the insta
   old="$(git -C "$ROOT" show "$PREV_REV:${src#"$ROOT"/}" 2>/dev/null | sed -e "s|@HOME@|$HOME|g" -e "s|@USER@|$USER|g" | sum_of)"
   [ -n "$old" ] && [ "$cur" != "$old" ]
 }
-keep_edit() { # keep_edit SRC DST: your file stays, the new one goes next to it
-  put "$1" "$2.rice-update"
-  mkdir -p "$(dirname "$KEPTF")"; printf '%s\n' "${2#"$HOME"/}" >>"$KEPTF"
+still_fits() { # still_fits SRC DST NEW: the shell's own file did not change since you changed yours, so yours still fits
+  local rel rec new
+  new="$(sum_of <"$3")"
+  rel="${2#"$HOME"/}"
+  rec="$(grep -F "  $rel" "$SUMS" 2>/dev/null | awk -v r="$rel" '$2 == r { s = $1 } END { print s }')"
+  if [ -z "$rec" ] && [ -n "$PREV_REV" ]; then
+    rec="$(git -C "$ROOT" show "$PREV_REV:${1#"$ROOT"/}" 2>/dev/null | sed -e "s|@HOME@|$HOME|g" -e "s|@USER@|$USER|g" | sum_of)"
+  fi
+  [ "$rec" = "$new" ]
+}
+set_aside() { # set_aside DST: yours goes next to it, the new one takes its place
+  cp -a "$1" "$1.rice-mine"
+  mkdir -p "$(dirname "$KEPTF")"; printf '%s\n' "${1#"$HOME"/}" >>"$KEPTF"
 }
 
 # V6.83: the files you had before this run. Only those go into its backup: a file this run wrote a moment before
@@ -266,7 +279,10 @@ copy_tree() { # copy_tree SRC_DIR DST_DIR
     if [ "$DRY_RUN" = 1 ]; then continue; fi
     put "$f" "$d.rice-new"
     if cmp -s "$d.rice-new" "$d"; then rm -f "$d.rice-new" "$d.rice-update"; rec_sum "$d"; continue; fi
-    if user_edited "$f" "$d"; then rm -f "$d.rice-new"; keep_edit "$f" "$d"; continue; fi
+    if user_edited "$f" "$d"; then
+      if still_fits "$f" "$d" "$d.rice-new"; then rm -f "$d.rice-new" "$d.rice-update"; continue; fi
+      set_aside "$d"
+    fi
     rel2="${d#"$HOME"/}"
     if was_there "$d" && [ ! -e "$BK/$rel2" ]; then
       mkdir -p "$BK/$(dirname "$rel2")"
@@ -282,12 +298,13 @@ copy_tree() { # copy_tree SRC_DIR DST_DIR
     if [ -e "$d" ]; then
       put "$src/shell.qml" "$d.rice-new"
       if cmp -s "$d.rice-new" "$d"; then rm -f "$d.rice-new"; rec_sum "$d"
-      elif user_edited "$src/shell.qml" "$d"; then rm -f "$d.rice-new"; keep_edit "$src/shell.qml" "$d"
+      elif user_edited "$src/shell.qml" "$d" && still_fits "$src/shell.qml" "$d" "$d.rice-new"; then rm -f "$d.rice-new" "$d.rice-update"
       else
+        user_edited "$src/shell.qml" "$d" && set_aside "$d"
         rel2="${d#"$HOME"/}"
         if was_there "$d" && [ ! -e "$BK/$rel2" ]; then mkdir -p "$BK/$(dirname "$rel2")"; cp -aL "$d" "$BK/$rel2" 2>/dev/null || warn "could not back up ~/$rel2 (it is replaced anyway)"; fi
         [ -L "$d" ] && rm -f "$d"
-        mv -f "$d.rice-new" "$d"; rec_sum "$d"
+        mv -f "$d.rice-new" "$d"; rm -f "$d.rice-update"; rec_sum "$d"
       fi
     else
       put "$src/shell.qml" "$d"; rec_sum "$d"
@@ -994,7 +1011,7 @@ step_apps() {
     d="$(basename "$d")"
     case "$d" in
       rice-settings) n="Settings app" ;; rice-desktop) n="Desktop widgets and dock" ;;
-      rice-welcome) n="Welcome screen" ;; hyprquickpaper) n="Wallpaper picker" ;; rice-lockscreen) n="Lock screen" ;;
+      rice-welcome) n="Welcome screen" ;; rice-rescue) n="The window that helps when the shell does not start" ;; hyprquickpaper) n="Wallpaper picker" ;; rice-lockscreen) n="Lock screen" ;;
       rice-apps) n="Files, Photos, Music and Videos (our apps)" ;; *) n="$d" ;;
     esac
     # the running shell reloads on its own at the first changed file, so it saw half of the new version ("Config
@@ -1133,7 +1150,12 @@ fixup() { [ "$DRY_RUN" = 1 ] && return 0; RICE_BK="$BK" python3 "$ROOT/install/l
 # extra cursor themes from GitHub into ~/.local/share/icons (skips the ones you have; offline is fine)
 cursor_packs() { t "$BIN/rice-cursor" get all --missing >"$1" 2>&1; }
 remember_repo() { mkdir -p "$HOME/.config/rice"; echo "$ROOT" >"$HOME/.config/rice/repo"; rm -f "$HOME/.config/rice/private-copy"; }
-remember_version() { mkdir -p "$HOME/.config/rice"; echo "$RICE_VERSION" >"$HOME/.config/rice/version"; }
+remember_version() {
+  mkdir -p "$HOME/.config/rice"
+  # the one before this, for "rice-update back" (V9.2.1)
+  [ -z "$HAVE_VERSION" ] || [ "$HAVE_VERSION" = "$RICE_VERSION" ] || echo "$HAVE_VERSION" >"$HOME/.config/rice/version-before"
+  echo "$RICE_VERSION" >"$HOME/.config/rice/version"
+}
 first_backup() { mkdir -p "$HOME/.config/rice" "$HOME/.cache/rice"; [ -f "$HOME/.config/rice/.first-backup" ] || echo "$BK" >"$HOME/.config/rice/.first-backup"; }
 
 # old backups pile up with every update (a slow, big ~/.config): keep the first one and the newest two
@@ -1185,7 +1207,7 @@ reimagined_cleanup() {
   # Infinite Desktop, the old dashboard and Waybar: their settings go too (the virus scanner's quarantine stays, it is yours)
   rm -f "$HOME/.config/hypr/rice-infinite.lua" "$HOME/.config/hypr/rice-dashboard.lua" "$HOME/.config/rice/infinite.conf" "$HOME/.config/rice/no-input-group" "$HOME/.config/rice/.settings-applied/waybar_ui.json" \
     "$HOME/.config/rice/dashboard.json" "$HOME/.config/rice/.dashboard.lock" "$HOME/.config/fish/conf.d/peaclock.fish" "$HOME/.cache/rice/dashboard-open" \
-    "$HOME/.config/quickshell/rice-desktop/Infinite.qml" "$HOME/.config/quickshell/rice-desktop/WallCanvas.qml"
+    "$HOME/.config/quickshell/rice-desktop/Infinite.qml" "$HOME/.config/quickshell/rice-desktop/WallLum.qml" "$HOME/.config/quickshell/rice-desktop/WallCanvas.qml"
   rm -rf "$HOME/.cache/rice/security"
   # the shell's Waybar folders (ui.json is ours) go into this run's backup, never away for good
   if [ -f "$HOME/.config/waybar/ui.json" ]; then
@@ -1333,8 +1355,10 @@ offer_depth() {
   return 0
 }
 restart_shell() {
-  [ -x "$BIN/rice-desktop" ] && T=10 t "$BIN/rice-desktop" restart
-  return 0
+  [ -x "$BIN/rice-desktop" ] || return 0
+  T=10 t "$BIN/rice-desktop" restart
+  # V9.2.1: and it is really there. If not, rice-desktop repairs it by itself, or opens a window with the way back
+  T=40 t "$BIN/rice-desktop" healthy
 }
 
 do_restore() {
@@ -1583,9 +1607,9 @@ if [ "$HAD_INFINITE" = 1 ] && [ ! -e "$HOME/.config/hypr/rice-canvas.lua" ] && i
   note "To leave the group:  sudo gpasswd -d $USER input"
 fi
 if [ -s "$KEPTF" ] && [ "$DRY_RUN" != 1 ]; then
-  warn "You changed these files, so they were kept as they are (the new versions are next to them, .rice-update):"
+  warn "You had changed these files, and this version changes them too. The new ones are in; yours are next to them (.rice-mine):"
   sed 's/^/        ~\//' "$KEPTF" | head -20
-  note "If something looks broken, take the new one:  mv FILE.rice-update FILE   (or update with RICE_OVERWRITE=1)"
+  note "To have your change again, copy it from FILE.rice-mine into FILE."
 fi
 if [ -f "$HOME/.cache/rice/gpu-env-fixed" ] && [ "$DRY_RUN" != 1 ]; then
   warn "Log out and back in once: videos in Brave, Chrome and Discord (and GIFs) play again after that."

@@ -1,6 +1,18 @@
 {
-  "version": "9.2.0",
+  "version": "9.2.1",
   "slides": [
+    {
+      "kind": "Fixed",
+      "art": "scroll",
+      "title": "An update that always starts",
+      "body": "If you had changed a file of the shell, an update could leave you without a bar and a launcher. Now it repairs itself.",
+      "points": [
+        "Go back to the version from before, here or with rice-update back",
+        "Your changed files are kept next to the new ones",
+        "Less memory for every window"
+      ],
+      "page": 35
+    },
     {
       "kind": "New look",
       "art": "scroll",
@@ -43,17 +55,6 @@
         "Settings > System > Extras"
       ],
       "page": 46
-    },
-    {
-      "kind": "New look",
-      "art": "bar",
-      "title": "Every bar pours",
-      "body": "The cards of the Flow bar are in every style now, and each is one piece with the part of the bar you clicked.",
-      "points": [
-        "Notch: three notches, and the one you use opens as wide as its card",
-        "Floating is one calm card without dark pills on it"
-      ],
-      "page": 2
     }
   ]
 }

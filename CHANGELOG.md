@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.2.1: no bar and no launcher after an update, and a way back
+- **After an update there was no bar, or the launcher did not open.** If you had ever changed one of the shell's files, the update kept your old one among all the new ones, and they did not fit together. Now the new file goes in and yours lies next to it (`FILE.rice-mine`). A file the update does not change keeps your edit. Shells that are broken this way are whole again after this update.
+- **An editor with one of the shell's files open** looked like a running shell: after a login the shell did not start, and a restart closed the editor.
+- **It repairs itself.** When the shell does not load, the files of your version are put back once. If that was not it, a small window says what is wrong and offers the version from before, another try or a terminal.
+- **`rice-update back`** goes back to the version you had before (`rice-update back list` shows them all, `rice-update back 9.1.9` takes that one). Also in Settings > Update Center. Your settings stay, and `rice-update` brings the newest one again.
+- **Less memory.** Every window kept a sheet for small pictures as big as the screen (up to 32 MB each on a 4K one), nearly empty: 2 MB now. How bright your wallpaper is was measured on the picture in full (33 MB for a 4K one) in a window of its own: a small copy does, and the window is gone.
+
 ## V9.2.0: Settings do not stand still
 - **About, reported to freeze the whole Settings window on a laptop.** It could not be made to happen here, so what only that page did is gone: it no longer runs `lspci` (which wakes a second graphics card that sleeps) nor a second Quickshell at every visit. `rice-about` reads the numbers the kernel keeps, once, and only after the page has come in. Opened again, the page is filled at once.
 - **A window that stands still helps itself.** Settings say every second that they are alive. After eleven seconds of silence the window is closed and a new one opens, and `~/.cache/rice/settings-hang.log` says where it stood; "Report a problem" takes it along. Twice within two minutes it stays closed.

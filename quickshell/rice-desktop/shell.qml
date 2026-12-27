@@ -1,3 +1,6 @@
+// V9.2.1: every window keeps a sheet for small pictures as big as the screen (32 MB on a 4K one), nearly empty: 2 MB do
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=512
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -342,7 +345,7 @@ ShellRoot {
     Timer { id: watchT; interval: 3000; onTriggered: busyProc.running = true }
 
     // ---- the desktop menu (right-click the desktop). Made before the widgets, so they stay on top of its catcher
-    DeskMenu { editing: root.editing; holes: Object.keys(root.wins).map(function(k) { return root.wins[k] }).filter(function(w) { return w && w.passive !== true }) }
+    DeskMenu { editing: root.editing; wallpaper: root.wallpaper; holes: Object.keys(root.wins).map(function(k) { return root.wins[k] }).filter(function(w) { return w && w.passive !== true }) }
 
     // ---- clock
     // made only while it is on (an off widget takes no memory)
@@ -638,8 +641,6 @@ ShellRoot {
         }
     }
 
-    // reads how bright the wallpaper is in each part of the screen, so every widget can pick dark or light text
-    WallLum { path: root.wallpaper; sw: root.sw; sh: root.sh }
     // niri: the blurred wallpaper behind the workspaces in the overview (SUPER + Tab)
     NiriBackdrop { path: root.wallpaper }
 

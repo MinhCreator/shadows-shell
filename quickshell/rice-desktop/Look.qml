@@ -98,7 +98,7 @@ Singleton {
         accent.hslSaturation < 0.08 ? accent.hslSaturation : Math.max(0.42, Math.min(0.85, accent.hslSaturation)),
         Math.max(0.7, Math.min(0.82, accent.hslLightness)), 1)
 
-    // brightness of the wallpaper (shell.qml's WallLum reads it): lumW x lumH cells, each 0 (black) .. 1 (white)
+    // brightness of the wallpaper (LumGrid.qml reads it): lumW x lumH cells, each 0 (black) .. 1 (white)
     property var lumGrid: []
     property int lumW: 64
     property int lumH: 36

@@ -4,6 +4,10 @@
   rice-update               install the newest version (runs ./install.sh --update in the repo)
   rice-update check [--json] [--offline]
                             compare your version with the newest one on GitHub
+  rice-update back [VERSION|list] [--yes]
+                            go back to the version you had before this one (or to VERSION); your settings stay.
+                            rice-update brings the newest one again
+  rice-update repair        put the shell's files of your version back (yours are kept next to them, .rice-mine)
   rice-update watch [on|off|state]  background: checks after login and once a day, shows a notification; off: no checks
                             (how often: every_minutes in ~/.config/rice/update.json, 60 - 10080)
   rice-update notify        show the "A new Reimagined version is available" notification now (to try it)
@@ -385,6 +389,157 @@ def put_live(**kw):
     os.replace(tmp, LIVE)
 
 
+# ---------------- V9.2.1: the way back, and the shell's own files again ----------------
+BEFORE = DIR + "/version-before"
+
+
+def raw(v):
+    """a version as the file VERSION says it: 9.1.2 or V9.1.2 -> 9.12, 9.2 -> 9.20"""
+    v = clean(v or "")
+    m = re.match(r"^(\d+)\.(\d)(?:\.(\d))?$", v)
+    return m.group(1) + "." + m.group(2) + (m.group(3) or "0") if m and int(m.group(1)) >= 9 else v
+
+
+def git(r, *a, **k):
+    return subprocess.run(["git", "-c", "credential.helper="] + list(a), cwd=r, capture_output=True, text=True, timeout=k.get("t", 60),
+                          env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never"))
+
+
+def versions(r):
+    """[(version, the last commit that had it)], the newest first"""
+    if git(r, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        fix_remote(r)
+        if origin_ok(r):
+            git(r, "fetch", "--quiet", "--unshallow", "origin", t=180)       # the quick installer brings only the newest one
+    at, res = "HEAD", []
+    for sha in git(r, "log", "--first-parent", "--format=%H", "--", "VERSION").stdout.split()[:80]:
+        v = raw(git(r, "show", sha + ":VERSION").stdout)
+        if v and at:
+            res.append((v, git(r, "rev-parse", at).stdout.strip()))
+        at = sha + "^"
+    return res
+
+
+def before(r, vs=None):
+    """the version to go back to: the one that was here before, or the next older one"""
+    vs = versions(r) if vs is None else vs
+    now = raw(open(INSTALLED).read()) if os.path.exists(INSTALLED) else ""
+    try:
+        b = raw(open(BEFORE).read())
+        if b != now and key(b) < key(now) and any(v == b for v, _ in vs):
+            return b
+    except OSError:
+        pass
+    return next((v for v, _ in vs if now and key(v) < key(now)), "")
+
+
+def back(want, yes=False, log=None):
+    """install an older version from the project's history. The project folder itself stays on the newest one"""
+    say = (lambda t: log.write("    " + t + "\n")) if log else print
+    r = repo()
+    if not r or is_zip(r) or not shutil.which("git"):
+        say("\u2718 This needs the project as a git copy: run rice-update once.")
+        return 1
+    vs = versions(r)
+    want = raw(want) if want else before(r, vs)
+    sha = next((s for v, s in vs if v == want), "")
+    if not sha:
+        say("\u2718 There is no version %s to go back to. rice-update back list shows them." % (label(want) or "before this one"))
+        return 1
+    was = open(INSTALLED).read().strip() if os.path.exists(INSTALLED) else ""
+    if not yes:
+        try:
+            a = input("Go back from V%s to V%s? Your settings stay. [Y/n] " % (label(was), label(want))).strip().lower()
+        except EOFError:
+            a = "n"
+        if a not in ("", "y", "yes"):
+            return 1
+    import tempfile
+    os.makedirs(CACHE, exist_ok=True)
+    d = tempfile.mkdtemp(prefix="back-", dir=CACHE)
+    try:
+        tar = d + "/v.tar"
+        if git(r, "archive", "-o", tar, sha).returncode != 0:
+            say("\u2718 The old version could not be read from the project's history.")
+            return 1
+        os.mkdir(d + "/v")
+        subprocess.check_call(["tar", "xf", tar, "-C", d + "/v"])
+        env = dict(os.environ, RICE_OVERWRITE="1", RICE_TRUST_UPDATE="1")
+        code = subprocess.call(["./install.sh", "--pulled", "--yes", "--no-packages"], cwd=d + "/v", env=env, stdin=subprocess.DEVNULL,
+                               stdout=log or None, stderr=subprocess.STDOUT if log else None)
+        # its installer took its own folder for the project: that one is gone in a moment
+        open(DIR + "/repo", "w").write(r + "\n")
+        if code == 0:
+            open(BEFORE, "w").write(was + "\n")
+            # you know about the version you just left: no "a new version is available" for it. The next one tells itself again
+            try:
+                st = check()
+                if st:
+                    open(NOTIFIED, "w").write("%s %s" % (st.get("latest", ""), st.get("commit", "")))
+            except Exception:
+                pass
+        return code
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def repair():
+    """the shell's own files, as your version has them (rice-desktop asks for this when the shell does not load)"""
+    r = repo()
+    if not r:
+        print("repair: the project folder is gone")
+        return 1
+    now = raw(open(INSTALLED).read()) if os.path.exists(INSTALLED) else ""
+    sha = ""
+    if not is_zip(r):
+        sha = next((s for v, s in versions(r) if v == now), "")
+        # changes you made in the project folder itself count too, as long as it is the version you have
+        if raw(open(r + "/VERSION").read()) == now:
+            sha = ""
+    elif raw(open(r + "/VERSION").read()) != now:
+        print("repair: the project folder has another version")
+        return 1
+    import tempfile
+    os.makedirs(CACHE, exist_ok=True)
+    d = tempfile.mkdtemp(prefix="repair-", dir=CACHE)
+    n = 0
+    try:
+        src = r
+        if sha:
+            if git(r, "archive", "-o", d + "/v.tar", sha, "quickshell").returncode != 0:
+                return 1
+            subprocess.check_call(["tar", "xf", d + "/v.tar", "-C", d])
+            src = d
+        elif not is_zip(r) and raw(open(r + "/VERSION").read()) != now:
+            print("repair: V%s is not in the project's history" % now)
+            return 1
+        user = os.environ.get("USER") or os.path.basename(HOME)
+        for base, _, files in os.walk(src + "/quickshell/rice-desktop"):
+            for f in files:
+                p = os.path.join(base, f)
+                to = HOME + "/.config" + p[len(src):]
+                data = open(p, "rb").read()
+                if b"\0" not in data:
+                    data = data.replace(b"@HOME@", HOME.encode()).replace(b"@USER@", user.encode())
+                try:
+                    old = open(to, "rb").read()
+                except OSError:
+                    old = None
+                if old == data:
+                    continue
+                os.makedirs(os.path.dirname(to), exist_ok=True)
+                if old is not None:
+                    shutil.copy2(to, to + ".rice-mine")
+                with open(to + ".rice-new", "wb") as g:
+                    g.write(data)
+                os.replace(to + ".rice-new", to)
+                n += 1
+        print("repair: %d files put back" % n)
+        return 0 if n else 1
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def gui(args):
     """the update without a terminal: install.sh --update --yes --no-packages, detached from Settings (the update
     puts new Settings files in place, so Settings reloads in the middle; this keeps running and Settings reads on)"""
@@ -402,9 +557,10 @@ def gui(args):
         return 0
     yes = "--ok" in args
     args = [x for x in args if x != "--ok"]
+    old = args[args.index("--back") + 1] if "--back" in args[:-1] else ""      # V9.2.1: go back to this one instead
     r = repo()
     package = not r or is_zip(r)          # a package (or its folder is gone): nothing to pull from
-    if package and private_copy():
+    if not old and package and private_copy():
         open(LIVE_LOG, "w").write("    \u2714 You have V%s, newer than the one on GitHub: nothing to update\n" % installed())
         put_live(state="done", code=0, started=int(time.time()), ended=int(time.time()), pid=0, was=installed(), now=installed())
         return 0
@@ -416,7 +572,7 @@ def gui(args):
     log = open(LIVE_LOG, "w", buffering=1)
     t0 = int(time.time())
     put_live(state="running", code=-1, started=t0, ended=0, pid=os.getpid(), was=installed())
-    if not yes:
+    if not yes and not old:
         files = [] if package else installer_changes(r)
         if package or files:
             put_live(state="ask", code=0, started=t0, ended=int(time.time()), pid=0, was=installed(),
@@ -429,6 +585,11 @@ def gui(args):
     want = ["--update", "--yes"] + (args if args else ["--no-packages"])
     code = 1
     try:
+        if old:
+            os.environ.update({k: env[k] for k in ("RICE_GUI", "RICE_UPDATE_LOCK", "NO_COLOR")})
+            code = back(old, True, log)
+            put_live(state="done" if code == 0 else "failed", code=code, started=t0, ended=int(time.time()), pid=0, was=live().get("was", ""), now=installed())
+            os._exit(0)
         if package:
             log.write("    \u25b6 Getting the project from GitHub\n")
             r = make_git(r, log)
@@ -711,6 +872,19 @@ def main(a):
         notify_bg(st)
     elif cmd == "gui":
         sys.exit(gui(a[2:]))
+    elif cmd == "back":
+        if "list" in a[2:]:
+            r = repo()
+            now = raw(open(INSTALLED).read()) if os.path.exists(INSTALLED) else ""
+            vs = [v for v, _ in versions(r)] if r and not is_zip(r) else []
+            if "--json" in a:
+                print(json.dumps({"now": label(now), "before": label(before(r)) if vs else "", "all": [label(v) for v in vs]}))
+            else:
+                print("\n".join(("* " if v == now else "  ") + "V" + label(v) for v in vs) or "No older versions here (not a git copy).")
+            return
+        sys.exit(back(next((x for x in a[2:] if not x.startswith("-")), ""), "--yes" in a))
+    elif cmd == "repair":
+        sys.exit(repair())
     elif cmd == "center":
         open_center()
     elif cmd in ("", "run"):

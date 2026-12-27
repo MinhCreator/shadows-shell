@@ -1,3 +1,6 @@
+// V9.2.1: every window keeps a sheet for small pictures as big as the screen (32 MB on a 4K one), nearly empty: 2 MB do
+//@ pragma Env QSG_ATLAS_WIDTH=1024
+//@ pragma Env QSG_ATLAS_HEIGHT=512
 import Quickshell
 import Quickshell.Io
 import QtQuick

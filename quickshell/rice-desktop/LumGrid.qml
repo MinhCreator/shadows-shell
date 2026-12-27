@@ -29,16 +29,19 @@ Item {
         renderTarget: Canvas.Image
         property string src: wl.path !== "" ? "file://" + wl.path : ""
         property string loadedSrc: ""
+        // V9.2.1: small from the start (Qt 6.7 and newer; an older one reads it in full, as before): a 4K wallpaper is 33 MB,
+        // an 8K one 130 MB, for 64 x 36 numbers. It is stretched to the right shape below, so 192 x 108 is always enough
+        function read(u) { loadImage(u, Qt.size(192, 108)) }
         onSrcChanged: {
             if (loadedSrc !== "") unloadImage(loadedSrc)
             loadedSrc = src
-            if (src !== "") loadImage(src)
+            if (src !== "") read(src)
         }
-        Component.onCompleted: if (src !== "") { loadedSrc = src; loadImage(src) }
+        Component.onCompleted: if (src !== "") { loadedSrc = src; read(src) }
         onImageLoaded: requestPaint()
         onPaint: {
             if (src === "") return
-            if (!isImageLoaded(src)) { loadImage(src); return }
+            if (!isImageLoaded(src)) { read(src); return }
             const c = getContext("2d")
             c.reset()
             const W = Look.lumW, H = Look.lumH
