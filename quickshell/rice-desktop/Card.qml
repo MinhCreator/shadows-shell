@@ -5,6 +5,7 @@ import QtQuick
 //   Google:     a soft card tinted with your theme color, rounder corners
 //   Outline:    no fill, only a thin line; the text sits right on the wallpaper
 Rectangle {
+    id: cd
     property real k: 1     // 0 = no background, 1 = normal
     property var pal: null
     readonly property bool glass: Look.blur && !Look.flat
@@ -33,4 +34,6 @@ Rectangle {
             GradientStop { position: 0.45; color: Look.veil(0.0) }
         }
     }
+    // Christmas: fresh snow on it (Fest.qml)
+    Loader { active: Fest.caps && !Look.sq && parent.k > 0.02 && parent.color.a > 0.05 && parent.width > 110; width: parent.width; sourceComponent: SnowCap { r: cd.radius; size: 0.86 } }
 }

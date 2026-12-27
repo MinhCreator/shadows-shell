@@ -241,7 +241,7 @@ PanelWindow {
     // sat a whole bar higher, with the wallpaper under it
     readonly property bool ignoreZone: !cfgReady || hideOn || !on
     exclusionMode: ignoreZone ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: ignoreZone ? -1 : barH + gap * 2
+    exclusiveZone: ignoreZone ? -1 : barH + gap * 2 + (Fest.lights !== "" ? 8 : 0)          // (Christmas: a little room for the lights)
     // only the bar (and the recording island) take the pointer; auto-hide: only a thin strip at the edge
     mask: Region { item: !bar.on ? hitNone : (bar.shownBar ? hitBar : hitStrip); Region { item: hitRec } }
     Item { id: hitMenu; x: bar.gap + trayMenu.x; y: body.y + trayMenu.y; width: trayMenu.visible ? trayMenu.width : 0; height: trayMenu.height }
@@ -427,6 +427,7 @@ PanelWindow {
                 text: bar.logos[bar.logoKey] !== undefined ? String.fromCodePoint(bar.logos[bar.logoKey]) : ""
                 font.family: Fonts.icons; font.pixelSize: bar.goo ? 17 : 18; color: bar.goo ? (gp.mono ? gp.inkContainer : gp.inkPrimary) : bar.fg
                 scale: lm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } } }
+            Loader { active: Fest.hats; sourceComponent: Hat { size: bar.barH - 8; y: -3 } }
             MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); bar.run("\"$HOME/.local/bin/rice-launch\"") } }
         }
     }
@@ -1077,6 +1078,38 @@ PanelWindow {
                 : ((bar.lay.left || []).indexOf("island") >= 0 ? zl : ((bar.lay.center || []).indexOf("island") >= 0 ? zc
                 : ((bar.lay.right || []).indexOf("island") >= 0 ? zr : null)))
             partMid: part && part.any && !ghost ? (bar.notch ? body.width / 2 : Math.round(part.x + part.width / 2)) : -1
+        }
+
+        // ---------- Christmas (Fest.qml): lights under the bar, or under each part of it, and snow on top of the parts that float ----------
+        Loader {
+            active: Fest.lights !== "" && bar.on
+            anchors.fill: parent; opacity: bar.barK
+            sourceComponent: Item {
+                Repeater {
+                    model: bar.flow || bar.card ? [body] : bar.notch ? [nl.block, nc.block, nr.block] : [zl, zc.onlyIsland ? isl : zc, zr]
+                    delegate: FairyLights {
+                        required property var modelData
+                        readonly property bool whole: modelData === body
+                        readonly property real pad: bar.roots ? 16 : 11
+                        visible: modelData.visible && modelData.width > 70 && opacity > 0.01
+                        up: bar.atBottom
+                        x: (whole ? 0 : modelData.x) + pad; width: Math.max(1, modelData.width - 2 * pad); y: bar.atBottom ? 2 - height : bar.barH - 2
+                        // a card hangs there
+                        opacity: bar.roots ? 1 : 1 - bar.heldBy(modelData)
+                    }
+                }
+            }
+        }
+        Loader {
+            active: Fest.caps && bar.on && !bar.flow && !bar.notch && bar.sty !== "pills" && !Look.sq && !(bar.atBottom && Fest.lights !== "")
+            anchors.fill: parent; opacity: bar.barK
+            sourceComponent: Item {
+                Repeater {
+                    model: bar.card ? [body] : [zl, zc.onlyIsland ? isl : zc, zr]
+                    delegate: SnowCap { required property var modelData; size: 0.72; r: bar.card ? 18 : bar.barH / 2
+                        opacity: modelData.visible ? 1 : 0; x: modelData === body ? 0 : modelData.x; width: modelData.width }
+                }
+            }
         }
 
         // ---------- the tray menu ----------

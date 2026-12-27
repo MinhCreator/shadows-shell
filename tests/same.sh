@@ -2,7 +2,7 @@
 # files that live in two of the shell's programs must be the same (they cannot import from each other)
 cd "$(dirname "$0")/.." || exit 1
 bad=0
-for f in HudPerf.qml HudKeys.qml KeyFind.js wallfx.frag.qsb BattIcon.qml; do
+for f in Fest.qml FairyLights.qml SnowCap.qml Snowfall.qml Hat.qml HudPerf.qml HudKeys.qml KeyFind.js wallfx.frag.qsb BattIcon.qml; do
   cmp -s "quickshell/rice-desktop/$f" "quickshell/rice-settings/$f" || { echo "not the same in rice-desktop and rice-settings: $f"; bad=1; }
 done
 # the installer takes away files of older versions: a new file must not have one of those names (it would be gone right after installing)

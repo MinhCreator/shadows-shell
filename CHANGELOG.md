@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.3.0: Christmas
+- **Christmas for the whole shell** (Settings > Appearance > Christmas; `rice-season on`): lights along the bar in every style and on every side, falling snow on the empty desktop, fresh snow on the bar, the dock, widgets, notifications and the control center, red hats, and all of it in the launcher, in Settings and on the lock screen too. One switch, and every part has its own: four kinds of lights that twinkle or just shine, a little snow or a lot. It is off until you turn it on.
+- **Four new Christmas wallpapers** (Village, Shapes, Baubles, Snow) and four color sets: red, pine, gold, ice. They take the place of the four old ones.
+- **Your look comes back.** Your colors, wallpaper and shape are kept and return when you turn it off; what you picked yourself in between stays. After the 6th of January it takes itself down (you can switch that off).
+- **Light on the computer.** Lights and snow are a few pictures that move, not hundreds of flakes. They rest under windows, on battery and in gaming mode.
+- **Themes with pictures of their own** (Settings > Appearance > Themes): every theme has a new 3D picture, with a small desktop on it that shows its bar, its corners, its border, its font and its shape. The theme you have is on top, big. **With its picture as my wallpaper** takes the picture along when you pick a theme.
+
 ## V9.2.9: niri, the way it should look
 - **Notifications come up again, every time** (on Hyprland too). With the Dynamic Island showing them, only the first one after the start was seen: the window of the bar's cards waited for a card that could only be visible once that window was there. While a card or the launcher hangs on the bar, a notification is a pop-up at the side instead of lying over it.
 - **niri: glass from the first moment.** The launcher, the control center, the cards of the bar, menus, notifications and the rest opened grey and turned to glass half a second later. Now the blur moves with them, frame by frame, and goes with them too.

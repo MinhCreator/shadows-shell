@@ -46,6 +46,7 @@ Item {
     onRemainChanged: if (remain <= 0.001 && nc.waits) nc.timedOut()
 
     Shadow { anchors.fill: bg; radius: Look.sq ? 0 : (bg.radius); on: nc.popup && Look.shadows && Look.shadowNotif; size: Look.shadowSize * 0.75; strength: Look.shadowStrength * 0.9 }
+    Loader { z: 3; width: parent.width; active: Fest.caps && nc.popup && !Look.sq; sourceComponent: SnowCap { r: bg.radius; size: 0.76 } }      // Christmas
     Rectangle {
         id: bg
         Frame { }      // V4.98 Minimal mode

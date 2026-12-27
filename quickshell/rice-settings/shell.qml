@@ -495,7 +495,8 @@ FloatingWindow {
         { name: "Gesture + spring", icon: "\uf25a" },      // 59
         { name: "Look of Settings", icon: "\uf1fc" },      // 60
         { name: "Report a problem", icon: "\uf188" },      // 61
-        { name: "Versions and packages", icon: "\uf1da" }  // 62
+        { name: "Versions and packages", icon: "\uf1da" },  // 62
+        { name: "Christmas", icon: "\uf2dc" }              // 63 (V9.3.0)
     ]
 
 
@@ -511,12 +512,12 @@ FloatingWindow {
         47: "See-through, letters and cursor, with a live preview", 48: "Another icon for any app, and apps of your own", 49: "What is all right, what is not, and a button for it", 50: "Hyprland, niri and what else is here",
         51: "Videos as your wallpaper", 52: "Where your pictures come from", 53: "How a new wallpaper comes in", 54: "Who sets the wallpaper, SUPER + W and the login",
         55: "How this window moves", 56: "Stiffness and damping, the way things bounce", 57: "For changes with a fixed duration", 58: "From a quick tap to a whole screen", 59: "Throw the shape and let go",
-        60: "Blur, color and the card on top", 61: "One click writes the report", 62: "Copies, packages and the way back" })
+        60: "Blur, color and the card on top", 61: "One click writes the report", 62: "Copies, packages and the way back", 63: "Lights, snow and a wallpaper for the season" })
     function subOf(i) { return pageSubs[i] ? I18n.t(pageSubs[i]) : (rail[railOf(i)].caption || "") }
     readonly property var pageSyms: ({ 0: "home", 1: "volume_up", 2: "toolbar", 4: "select_window", 5: "videocam", 6: "smart_display", 7: "apps", 8: "palette", 9: "arrow_selector_tool", 10: "notifications", 11: "lock", 12: "widgets",
         13: "blur_on", 14: "dock_to_bottom", 16: "sports_esports", 17: "info", 18: "wallpaper", 19: "text_fields", 20: "animation", 23: "keyboard", 25: "web_asset", 26: "public", 28: "monitor", 29: "tune", 30: "keyboard_command_key",
         31: "translate", 34: "style", 35: "system_update_alt", 36: "rule", 41: "health_and_safety", 42: "open_with", 43: "speed", 44: "keyboard", 45: "hourglass", 46: "extension", 47: "terminal", 48: "apps", 49: "stethoscope", 50: "devices",
-        51: "movie", 52: "folder", 53: "animation", 54: "tune", 55: "tune", 56: "vital_signs", 57: "show_chart", 58: "timer", 59: "pan_tool", 60: "format_paint", 61: "bug_report", 62: "history" })
+        51: "movie", 52: "folder", 53: "animation", 54: "tune", 55: "tune", 56: "vital_signs", 57: "show_chart", 58: "timer", 59: "pan_tool", 60: "format_paint", 61: "bug_report", 62: "history", 63: "ac_unit" })
     function symOf(i) { return pageSyms[i] || rail[railOf(i)].sym }
 
     // the sidebar: Home, then groups with an arrow (touch one to see its pages)
@@ -524,7 +525,7 @@ FloatingWindow {
         { page: 0 },
         { sep: true },
         { group: "wall", name: "Wallpaper", icon: "\uf03e", sym: "wallpaper", pages: [18, 51, 52, 53, 54], caption: I18n.t("Wallpaper and the colors it gives") },
-        { group: "look", name: "Appearance", icon: "\udb80\udfd8", sym: "palette", pages: [34, 8, 13, 60, 19, 47, 9, 14], caption: I18n.t("Themes, colors, glass and blur, fonts, cursors and the dock") },
+        { group: "look", name: "Appearance", icon: "\udb80\udfd8", sym: "palette", pages: [34, 63, 8, 13, 60, 19, 47, 9, 14], caption: I18n.t("Themes, colors, glass and blur, fonts, cursors and the dock") },
         { group: "motion", name: "Motion", icon: "\uf1e6", sym: "animation", pages: [20, 55, 56, 57, 58, 59], caption: I18n.t("How windows and Settings move") },
         { group: "desk", name: "Desktop", icon: "\uf108", sym: "desktop_windows", pages: [29, 12, 25, 36, 4, 42, 11], caption: I18n.t("Look & feel, widgets, windows, window rules, %1 and the lock screen", wmLabel) },
         { group: "bar", name: "Bar & launcher", icon: "\uf0c9", sym: "toolbar", pages: [2, 6, 7, 48], caption: I18n.t("The bar, the dynamic island and the launcher") },
@@ -809,6 +810,7 @@ FloatingWindow {
                 Behavior on opacity { NumberAnimation { duration: 160 } }
                 Icon { anchors.centerIn: parent; name: "edit"; glyph: "\uf040"; size: 17; color: "white" }
             }
+            Loader { active: Fest.settings && Fest.hats; sourceComponent: Hat { size: 46 } }        // Christmas (Fest.qml)
             scale: avm.pressed ? 0.94 : (avm.containsMouse ? 1.05 : 1)
             Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
         }
@@ -986,6 +988,7 @@ FloatingWindow {
             PageSlot { nav: win; idx: 30; cur: win.page; file: "KeybindsPage.qml" }
             PageSlot { nav: win; idx: 31; cur: win.page; file: "LanguagesPage.qml" }
             PageSlot { nav: win; idx: 34; cur: win.page; file: "ThemesPage.qml" }
+            PageSlot { nav: win; idx: 63; cur: win.page; file: "ChristmasPage.qml" }
             PageSlot { nav: win; idx: 41; cur: win.page; file: "CarePage.qml" }
             PageSlot { nav: win; idx: 35; cur: win.page; file: "UpdatePage.qml"; part: "update" }
             PageSlot { nav: win; idx: 62; cur: win.page; file: "UpdatePage.qml"; part: "more" }
@@ -1000,6 +1003,9 @@ FloatingWindow {
             PageSlot { nav: win; idx: 45; cur: win.page; file: "UsagePage.qml" }
             PageSlot { nav: win; idx: 36; cur: win.page; file: "WindowRulesPage.qml" }
         }
+
+        // Christmas (Fest.qml): lights along the top of the window
+        Loader { z: 40; x: 8; y: -4; width: parent.width - 16; active: Fest.settings && Fest.lights !== "" && win.visible; sourceComponent: FairyLights { } }
 
         // ================= over the pages: the card with the name, the buttons, the tabs =================
         // V9.2.7: it stands at the beginning of the page and goes up with it (it stayed on top and took a third of a small window)

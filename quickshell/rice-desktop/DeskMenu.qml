@@ -94,6 +94,12 @@ Scope {
         // V8.20: with a hole for every widget. Which window of one layer is on top is up to the compositor: where this one
         // came out over the widgets, their buttons did nothing
         Item { id: deskAll; anchors.fill: parent }
+        // Christmas: it snows on the empty desktop, under the widgets, and stops while windows cover it (Fest.qml)
+        Loader {
+            anchors.fill: parent
+            active: Fest.snow !== "" && !Look.flat
+            sourceComponent: Snowfall { opacity: Desk.shown ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
+        }
         // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper
         Rectangle {
             anchors.fill: parent; anchors.margins: 1

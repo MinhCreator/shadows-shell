@@ -174,6 +174,10 @@ PanelWindow {
     MouseArea { anchors.fill: parent; onClicked: cc.away() }
     Item { focus: cc.open; Keys.onEscapePressed: cc.away() }
 
+    // Christmas: snow on it (Fest.qml)
+    Loader { z: 5; x: panel.x; y: panel.y; width: panel.width; height: 1; opacity: panel.opacity; active: Fest.caps && cc.visible && !Look.sq
+        transform: Scale { origin.x: panel.width; xScale: panel.scale; yScale: panel.scale }
+        sourceComponent: SnowCap { r: 32 } }
     // ---------- the panel ----------
     Shadow { x: panel.x; y: panel.y; width: panel.width; height: panel.height; radius: Look.sq ? 0 : (panel.radius); opacity: panel.opacity; scale: panel.scale; transformOrigin: Item.TopRight
         on: Look.shadows && Look.shadowPanels }

@@ -126,7 +126,7 @@ PanelWindow {
     visible: on || t > 0.01
     color: "transparent"
     anchors { top: true; bottom: true; left: !atRight; right: atRight }
-    implicitWidth: barW + gap * 2 + (flat ? 20 : 0)      // (room for the soft corners)
+    implicitWidth: barW + gap * 2 + Math.max(flat ? 20 : 0, Fest.lights !== "" ? 26 : 0)      // (room for the soft corners)
     mask: Region { item: takes }
     Item { id: takes; x: vb.atRight ? parent.width - width : 0; width: vb.barW + vb.gap * 2; height: parent.height }
     exclusionMode: ExclusionMode.Normal
@@ -245,6 +245,23 @@ PanelWindow {
         Ear { id: footB; visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? -r : parent.width; y: parent.height - r }
         Zone { id: zTop; side: -1; mods: vb.lay.top || []; y: vb.zoned || vb.pills ? 0 : 10 }
         Zone { id: zMid; mods: vb.lay.mid || []; y: (parent.height - height) / 2 }
+        // Christmas (Fest.qml): the string goes along its inner side
+        Loader {
+            active: Fest.lights !== "" && vb.on
+            sourceComponent: Item {
+                Repeater {
+                    model: vb.zoned ? [zTop, zMid, zBot] : [content]
+                    delegate: FairyLights {
+                        required property var modelData
+                        readonly property real from: modelData === content ? 0 : modelData.y
+                        visible: modelData.height > 80
+                        width: Math.max(1, modelData.height - 32); transformOrigin: Item.TopLeft
+                        rotation: vb.atRight ? 90 : -90
+                        x: vb.atRight ? 2 : vb.barW - 2; y: vb.atRight ? from + 16 : from + modelData.height - 16
+                    }
+                }
+            }
+        }
         Zone { id: zBot; side: 1; mods: vb.lay.bottom || []; y: parent.height - height - (vb.zoned || vb.pills ? 0 : 10) }
     }
 

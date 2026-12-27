@@ -11,6 +11,7 @@ Equicord, BetterDiscord), every time the colors change (a new wallpaper, another
   rice-theme save NAME         your own theme: how the desktop looks right now, kept under a name (presets.json)
   rice-theme delete KEY        take one of your own themes away again
   rice-theme app vscode|discord on|off
+  rice-theme pics on|off       V9.3.0: a theme brings its picture as the wallpaper too (off: only its colors and design)
   rice-theme sync              color the apps again from your colors now (matugen calls it)
 
 V5.03, sharing:
@@ -383,6 +384,7 @@ def load():
         j = json.load(open(CONF))
         c["theme"] = j.get("theme", c["theme"])
         c["apps"].update(j.get("apps") or {})
+        c["pics"] = j.get("pics") is True
         if j.get("font_was"):
             c["font_was"] = j["font_was"]
         if isinstance(j.get("extra_was"), dict):
@@ -744,7 +746,10 @@ def apply(key):
     w = t.get("wallpaper", "")
     if t.get("wallpaper_name"):
         w = repo_wallpaper(t["wallpaper_name"]) or ""
-    if (t.get("user") or t.get("wallpaper_name")) and w and os.path.isfile(w):
+    if c.get("pics") and not t.get("user"):
+        w = theme_picture(key) or w
+    season_note(t)
+    if (t.get("user") or t.get("wallpaper_name") or c.get("pics")) and w and os.path.isfile(w):
         hp = HOME + "/.config/quickshell/hyprquickpaper/commands.sh"
         # the color mode first without making colors (the wallpaper below makes them, once)
         try:
@@ -761,6 +766,34 @@ def apply(key):
     tool("rice-colors", "mode", t["colors"], t=180)
     sync()
     wave(key)
+
+
+def theme_picture(key):
+    """the picture of one of our themes (Settings shows it on the theme's card), copied to a place that updates do not touch"""
+    src = HOME + "/.config/quickshell/rice-settings/themes/" + key + ".jpg"
+    dst = os.path.join(WALLS, key + ".jpg")
+    try:
+        if os.path.isfile(src):
+            os.makedirs(WALLS, exist_ok=True)
+            shutil.copyfile(src, dst + ".tmp")
+            os.replace(dst + ".tmp", dst)
+    except OSError:
+        pass
+    return dst if os.path.isfile(dst) else ""
+
+
+def season_note(t):
+    """Christmas is on (rice-season): when it goes off, the look to give back is this theme's, not the one before it"""
+    f = DIR + "/season.json"
+    s = jread(f)
+    if not (isinstance(s, dict) and s.get("on") is True and isinstance(s.get("was"), dict) and s["was"]):
+        return
+    s["was"].update({"mode": t["colors"], "shape": t["shape"]})
+    try:
+        json.dump(s, open(f + ".tmp", "w"), indent=1)
+        os.replace(f + ".tmp", f)
+    except OSError:
+        pass
 
 
 def wave(key):
@@ -979,7 +1012,7 @@ def main(a):
     if cmd == "list":
         u = user_themes()
         print(json.dumps({"current": load()["theme"],
-                          "themes": [dict(THEMES[k], key=k) for k in ORDER] + [dict(u[k], key=k) for k in sorted(u)]}))
+                          "pics": load().get("pics", False), "themes": [dict(THEMES[k], key=k) for k in ORDER] + [dict(u[k], key=k) for k in sorted(u)]}))
     elif cmd == "state":
         state()
     elif cmd == "apply" and arg in all_themes():
@@ -1003,8 +1036,17 @@ def main(a):
         export(arg, a[3] if len(a) > 3 else SHARE_DIR)
     elif cmd == "import" and arg:
         import_file(" ".join(a[2:]))
+    elif cmd == "pics" and arg in ("on", "off"):
+        c = load()
+        c["pics"] = arg == "on"
+        save(c)
     elif cmd == "files":
         theme_files()
+    elif cmd == "picture" and arg:
+        p = repo_wallpaper(arg)          # one of our wallpapers by its name: its file (rice-season)
+        if not p:
+            sys.exit("no such wallpaper: " + arg)
+        print(p)
     elif cmd == "sync":
         v, bad, d = sync()
         print("VSCodium / VS Code: %d, Discord: %d%s" % (len(v), len(d), (" (could not read: " + ", ".join(bad) + ")") if bad else ""))

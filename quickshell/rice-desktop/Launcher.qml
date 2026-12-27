@@ -466,7 +466,7 @@ PanelWindow {
     Component.onCompleted: settle()
     readonly property int padX: 26
     readonly property int padY: 12
-    readonly property int padEdge: hug ? 0 : 6
+    readonly property int padEdge: hug ? 0 : (Fest.launcher && Fest.caps ? 10 : 6)
     // the window is as big as the card, not as the screen: every frame drew and blurred all of the screen before
     readonly property bool sidew: lay === "side"
     property bool atTop: false

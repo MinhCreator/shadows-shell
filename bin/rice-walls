@@ -123,7 +123,7 @@ def pics_root():
 WALL_NAMES = re.compile(r"wall|backgr|tapet|fondo|hintergr|fonds|обо", re.I)
 NOT_WALLS = re.compile(r"^(screen ?shots?|screen ?captures?|zrzuty.*|bildschirmfoto.*|captures?.*|recordings?|camera|dcim|\..*)$", re.I)
 # the ones the shell brings
-OURS = set("""aurora black-beach christmas-aurora christmas-cozy christmas-night christmas-red city-night cloud-hill dark-forest
+OURS = set("""aurora black-beach christmas-baubles christmas-shapes christmas-snow christmas-village city-night cloud-hill dark-forest
 dawn-ridge evening-sky fuji-dusk grey-waves manga-mono mono-peaks night-peaks plum-blossom purple-tree sakura-blue sakura-night
 space-aurora space-black-hole-blue space-black-hole space-eclipse space-galaxy space-nebula space-planet starfall-lake
 teal-street torii-mono""".split())
@@ -752,6 +752,12 @@ def login_random(c):
     except OSError:
         pass
     fs = [f for f in all_files(c) if not is_video(f)]
+    try:
+        s = json.load(open(HOME + "/.config/rice/season.json"))
+        if s.get("on") is True and s.get("dress") is not False:      # Christmas (rice-season): it stays the one you chose
+            return False
+    except (OSError, ValueError, AttributeError):
+        pass
     cur = read(CURRENT).strip()
     left = [f for f in fs if f != cur]
     if not left:

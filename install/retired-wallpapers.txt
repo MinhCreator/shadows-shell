@@ -14,3 +14,7 @@
 eb8d4d3b3383e5e4bb51c284fb49e9c6  galaxy.jpg
 ef0e28e8f0690b812e2ed394d89267df  black-hole.jpg
 f23cca299365e13f3984fe8eb3f6dccd  black-hole-blue.jpg
+1c63584b14630a2476cd043bb3019974  christmas-aurora.jpg
+2a0bbdda18c0f355b044579ac7c6b85d  christmas-cozy.jpg
+e37581b65e1403f5508c482a203ced26  christmas-night.jpg
+e3c2915650352b14ab905f46a1b30e3a  christmas-red.jpg

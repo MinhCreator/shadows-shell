@@ -75,12 +75,21 @@ Item {
         readonly property real er: m3.hug && !(ln.bar && ln.bar.notch) ? Math.min(22, height * 0.5) : 0
         Ear { id: earL; visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 2 : 1; x: -r; y: m3.up ? shape.height - r : 0 }
         Ear { id: earR; visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 3 : 0; x: shape.width; y: m3.up ? shape.height - r : 0 }
+        // Christmas (Fest.qml): lights along the edge that hangs free, snow on the one on top
+        Loader {
+            active: Fest.launcher && Fest.lights !== "" && ln.visible && !m3.side
+            x: 22; width: parent.width - 44; y: m3.up ? -32 : parent.height - 2
+            opacity: Math.max(0, Math.min(1, (m3.kh - 0.7) / 0.3))
+            sourceComponent: FairyLights { up: m3.up }
+        }
+        Loader { active: Fest.launcher && Fest.caps && ln.visible && !m3.hug && !Look.sq; width: parent.width; sourceComponent: SnowCap { r: bg.r; size: 0.8 } }
         Pourer { bar: ln.bar; on: m3.hug && ln.visible; sx: ln.spot.x - ln.padX + shape.x; w: shape.width; h: shape.height }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: { ln.ctx = null; ln.qs = false } }
 
         Item {
             anchors.fill: parent
             clip: true
+            Loader { active: Fest.launcher && Fest.snow !== "" && ln.visible; anchors.fill: parent; sourceComponent: Snowfall { strong: 0.42; speed: 0.8; running: ln.open } }
             // everything is as big as the shape has room for, so nothing is ever cut off
             Item {
                 id: card
@@ -96,6 +105,7 @@ Item {
                     color: m3.pal.card
                     Rectangle { x: 7; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: Look.sq ? 0 : (m3.home ? 22 : 14); color: m3.pal.container
                         Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                        Loader { z: 2; active: Fest.launcher && Fest.hats; sourceComponent: Hat { size: 44 } }
                         MIcon { anchors.centerIn: parent; size: 21; name: ln.query.indexOf(":") === 0 ? "mood" : ln.query.indexOf("/") === 0 ? "folder" : "search"; glyph: ""; color: m3.pal.inkContainer } }
                     TextInput {
                         id: input

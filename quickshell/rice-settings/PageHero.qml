@@ -24,6 +24,11 @@ Rectangle {
 
     Drift { id: drift; running: ph.live && !ph.bare && Prefs.shapes && ph.visible; opacity: ph.bare || !Prefs.shapes ? 0 : 1; from: ph.isHome ? 0.36 : 0.3; seed: 3; Behavior on opacity { NumberAnimation { duration: 260 } } }
 
+    // Christmas (Fest.qml): it snows on it, and a branch in the corner (on Home a little tree)
+    Loader { anchors.fill: parent; active: Fest.settings && Fest.snow !== "" && ph.visible; sourceComponent: Snowfall { running: ph.live; strong: 0.75 } }
+    Loader { active: Fest.settings && !ph.bare && ph.width > (ph.isHome ? 900 : 560); anchors.right: parent.right; anchors.rightMargin: ph.roomRight + (ph.isHome ? 190 : 14); y: ph.isHome ? 22 : -8
+        sourceComponent: Image { source: Fest.art(ph.isHome ? "tree.png" : "twig.png"); height: ph.isHome ? 168 : 98; width: height * (ph.isHome ? 0.82 : 1.11); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true } }
+
     // what is on the card now; it follows the page a moment later, when the old words are gone
     property int shown: win.page
     property real k: 1

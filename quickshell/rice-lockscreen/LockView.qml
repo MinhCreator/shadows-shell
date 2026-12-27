@@ -140,6 +140,9 @@ FocusScope {
     // darker, so the text stays readable (Dim)
     Rectangle { anchors.fill: parent; visible: !lv.depth; color: "black"; opacity: Math.max(0, Math.min(0.85, 1 - lv.v("dim", 0.5))) * 0.9 * (1 - lv.gone) }
 
+    // Christmas: it snows on it (Fest.qml)
+    Loader { z: lv.depth ? 6 : 0; anchors.fill: parent; active: Fest.lock && Fest.snow !== ""; sourceComponent: Snowfall { opacity: lv.ease(lv.t) * (1 - lv.gone); strong: 0.85 } }
+
     // ---------- the keyboard ----------
     // A real (hidden) text field takes what you type: it goes through Qt's whole input path (input methods such as
     // fcitx included), which plain key handlers miss on some setups. It keeps the focus whatever you click.

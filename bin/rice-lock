@@ -604,7 +604,8 @@ SHOT = HOME + "/.cache/rice/lock-shot.png"
 FALLBACK = HOME + "/.cache/rice/lock-fallback"
 # the parts it shares with the desktop shell (copied from rice-desktop when they are newer)
 SHARED = ["Look", "Fonts", "DashFont", "MIcon", "T", "Blob", "ShapeImage", "WavyLine", "WavyArc",
-          "RoundImage", "NPal", "Trigger", "Shadow", "Tr", "Digits", "Depth", "LockFace", "Frost", "Glyphs"]
+          "RoundImage", "NPal", "Trigger", "Shadow", "Tr", "Digits", "Depth", "LockFace", "Frost", "Glyphs",
+          "Fest", "Snowfall", "SnowCap"]
 # ... and, when there are widgets on it, everything they are made of
 SHARED_WIDGETS = ["LockWidgets", "LockWidget", "WidgetBody", "WPal", "LumGrid", "Card", "CavaFeed", "CavaUser", "Frame", "Holi", "LiquidRing", "LiquidWave",
                   "LyricLine", "Lyrics", "LyricsUser", "Player", "Sfx", "SfxBank", "SlowSpin", "SmoothWheel", "Sparkline", "Stats", "StatsHold", "Strings",
