@@ -1,5 +1,8 @@
 # Changelog
 
+## V9.3.3: a lot of snow
+- **"A lot" is a lot now** (Settings > Appearance > Christmas > Snow > Falling snow): more flakes on the desktop that fall faster, and windows and widgets are white about five times as fast, with a thicker layer. Sweep it off and it is back in seconds. "A little" stays as it was.
+
 ## V9.3.2: snow on battery
 - **The snow falls on battery too.** With the charger out it hung still in the air, and the snow on windows and widgets did not come at all. Now it goes on, a little lighter (20 pictures a second instead of 30), and the lights keep twinkling.
 - **Rest on battery** (Settings > Appearance > Christmas > Snow, off): turn it on to save power. The falling snow then goes away until the charger is in, instead of standing still.

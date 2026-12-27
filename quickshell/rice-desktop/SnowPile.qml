@@ -16,7 +16,7 @@ PanelWindow {
     property bool editing: false
     readonly property int step: 6                 // pixels per height
     readonly property bool thick: Fest.snow === "full"
-    readonly property real most: thick ? 22 : 15  // how high it gets
+    readonly property real most: thick ? 26 : 15  // how high it gets
     property bool full: false                     // a window covers the whole screen
     property string ws: ""
     property var geo: []                          // the windows: [id, x, y, w, h, layer]
@@ -34,6 +34,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     onVisibleChanged: if (!visible) { piles = {}; geo = []; reach.set([]); shown.model = 0; for (let i = 0; i < flakes.count; i++) sp.rest(i) }
     onFullChanged: if (full) reach.set([])
+    // from "A lot" to "A little" and back: what lies there fits the new height
+    onMostChanged: { for (const k in piles) { const p = piles[k]; for (let i = 0; i < p.n; i++) p.h[i] = Math.min(p.h[i], limit(p, i)) } list() }
 
     // ---------- where the windows are ----------
     readonly property var room: [bar && bar.on && bar.atBottom ? bar.exclusiveZone : 0, 0, 0]
@@ -158,7 +160,8 @@ PanelWindow {
 
     // ---------- the flakes ----------
     // state in plain lists (x, y, speed, kind); the dots on the screen only follow
-    readonly property int count: 110
+    // V9.3.3: "A lot" is a lot: more flakes that fall faster and lay more, so an edge is white in seconds
+    readonly property int count: thick ? 280 : 110
     property var fx: new Array(count).fill(0)
     property var fy: new Array(count).fill(-1)
     property var fvx: new Array(count).fill(0)
@@ -176,7 +179,7 @@ PanelWindow {
         for (let q = 0; q < count; q++) {
             slot = (slot + 1) % count
             // what is swept off or falls down takes the place of a flake that is still on its way
-            if (kind[slot] === 0 || k === 2 && q > 40 && kind[slot] === 1) { const i = slot; kind[i] = k; aim[i] = to || null; fx[i] = x; fy[i] = y; fvx[i] = vx; fvy[i] = vy; const it = flakes.itemAt(i); it.x = x; it.y = y; it.opacity = 0.95; it.scale = k === 2 ? 1 + Math.random() * 1.5 : 1; it.visible = true; return }
+            if (kind[slot] === 0 || k === 2 && q > 40 && kind[slot] === 1) { const i = slot; const it = flakes.itemAt(i); if (!it) continue; kind[i] = k; aim[i] = to || null; fx[i] = x; fy[i] = y; fvx[i] = vx; fvy[i] = vy; it.x = x; it.y = y; it.opacity = 0.95; it.scale = k === 2 ? 1 + Math.random() * 1.5 : 1; it.visible = true; return }
         }
     }
     // all of it lets go and falls
@@ -184,7 +187,7 @@ PanelWindow {
         let v = 0
         for (let i = 0; i < p.n; i++) v += p.h[i]
         if (v > 3 && !quiet && p.on && go) {
-            const many = Math.min(60, Math.ceil(v / 7))
+            const many = Math.min(thick ? 110 : 60, Math.ceil(v / 7))
             for (let q = 0; q < many; q++) {
                 const i = Math.floor((q + Math.random()) / many * p.n)
                 if (p.h[Math.min(p.n - 1, i)] > 0.7) start(2, p.x + (i + 0.5) * step, p.y - p.h[Math.min(p.n - 1, i)] * Math.random(), (Math.random() - 0.5) * 50, -20 + Math.random() * 60)
@@ -212,7 +215,7 @@ PanelWindow {
         return best
     }
     function pile(p, i) {
-        const add = thick ? 1.5 : 1.15
+        const add = thick ? 2.4 : 1.15
         for (let d = -3; d <= 3; d++) { const j = i + d; if (j < 0 || j >= p.n) continue; const m = limit(p, j); if (p.h[j] < m) p.h[j] = Math.min(m, p.h[j] + add * Math.exp(-d * d / 3.2)) }
         // no steep walls: it slides a little to both sides
         for (let j = Math.max(1, i - 5); j <= Math.min(p.n - 2, i + 5); j++) { const a = (p.h[j - 1] + p.h[j + 1]) / 2; if (p.h[j] - a > 2.2) { const m = (p.h[j] - a) * 0.4; p.h[j] -= m; p.h[j - 1] += m / 2; p.h[j + 1] += m / 2 } }
@@ -229,7 +232,7 @@ PanelWindow {
     function move() {
         const t = Date.now(), dt = Math.min(0.08, last > 0 ? (t - last) / 1000 : 0.033); last = t; tick++
         if (seen.length > 0) {
-            due += dt * (thick ? 34 : 16)
+            due += dt * (thick ? 100 : 16)
             while (due >= 1) {
                 due -= 1
                 // most of them are meant for one edge and pass in front of whatever lies behind it (a window that floats over another gets
@@ -238,7 +241,7 @@ PanelWindow {
                 const y = (bar && bar.on && !bar.atBottom ? bar.barH + bar.gap : 0) - 4, x = p ? p.x + Math.random() * p.w : Math.random() * width
                 if (p && under(p, x) || !p && blind) continue
                 // (not over windows nobody knows the place of: there it begins just above the edge)
-                start(1, x, p && blind ? Math.max(y, p.y - most - 40) : y, 0, 70 + Math.random() * 70, p)
+                start(1, x, p && blind ? Math.max(y, p.y - most - 40) : y, 0, thick ? 150 + Math.random() * 150 : 70 + Math.random() * 70, p)
             }
         }
         let alive = 0
@@ -254,7 +257,7 @@ PanelWindow {
                 const l = land(fx[i], y0, fy[i], aim[i])
                 if (l) { pile(l[0], l[1]); rest(i); continue }
             }
-            const it = flakes.itemAt(i); it.x = fx[i]; it.y = fy[i]
+            const it = flakes.itemAt(i); if (!it) continue; it.x = fx[i]; it.y = fy[i]
             if (k === 2) it.opacity = Math.max(0, Math.min(0.95, (height - fy[i]) / 160))
             else if (hidden(fx[i], fy[i], aim[i])) it.opacity = 0; else it.opacity = 0.9
         }

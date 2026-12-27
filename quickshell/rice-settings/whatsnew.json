@@ -1,5 +1,5 @@
 {
- "version": "9.3.2",
+ "version": "9.3.3",
  "slides": [
   {
    "kind": "New features",
@@ -9,7 +9,8 @@
    "points": [
     "Off until you turn it on: Christmas, Snow",
     "It never takes a click from a window",
-    "It falls on battery too now"
+    "It falls on battery too now",
+    "\"A lot\" covers a window in seconds"
    ],
    "page": 63
   },

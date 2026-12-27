@@ -1,6 +1,6 @@
 import QtQuick
 
-// Falling snow (Fest.qml): three pictures of flakes that repeat, near ones fall faster than far ones and all sway a little. Three moving
+// Falling snow (Fest.qml): three pictures of flakes that repeat (five with "A lot"), near ones fall faster than far ones and all sway a little. Three moving
 // pictures instead of a hundred moving flakes, thirty times a second, and only while somebody can see it.
 Item {
     id: sf
@@ -12,7 +12,8 @@ Item {
     property real t: 40
     Timer { interval: Fest.beat; repeat: true; running: sf.running && sf.visible && !Fest.calm; onTriggered: sf.t += interval / 1000 * sf.speed }
     Repeater {
-        model: [[2, 400, 460, 17, 5, 0.75], [1, 480, 540, 29, 11, 0.85], [0, 560, 620, 46, 19, 0.95]]
+        model: sf.thick ? [[2, 400, 460, 34, 5, 0.8], [2, 330, 380, 47, 8, 0.85], [1, 480, 540, 62, 11, 0.9], [1, 390, 440, 80, 14, 0.95], [0, 560, 620, 98, 19, 1]]
+            : [[2, 400, 460, 17, 5, 0.75], [1, 480, 540, 29, 11, 0.85], [0, 560, 620, 46, 19, 0.95]]
         delegate: Image {
             required property var modelData
             required property int index
