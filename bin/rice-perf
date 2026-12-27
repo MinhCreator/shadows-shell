@@ -41,7 +41,7 @@ def name_of(pid):
             app = next((e[9:].decode() for e in env if e.startswith(b"RICE_APP=")), "files")
         except OSError:
             app = "files"
-        return {"files": "Files", "photos": "Photos", "player": "Music / Videos"}.get(app, app) + " (app)", full
+        return {"files": "Files", "photos": "Photos", "player": "Music / Videos", "clips": "Clips"}.get(app, app) + " (app)", full
     if not any(exe.startswith(m) or exe == m for m in MINE):
         return None, None
     return exe, full

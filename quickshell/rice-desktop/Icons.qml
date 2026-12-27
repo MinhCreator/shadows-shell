@@ -40,7 +40,7 @@ Singleton {
         [/obsidian/, 0xE6BB], [/telegram/, 0xF2C6], [/whatsapp|zapzap/, 0xF05A3], [/thunderbird|betterbird/, 0xF370],
         [/vlc/, 0xF057C], [/^mpv|io\.mpv/, 0xF36E], [/celluloid|haruna|totem|showtime|darkshadow-videos|^videos$/, 0xF0230],
         [/gimp/, 0xF338], [/krita/, 0xF33D], [/inkscape/, 0xF33B], [/blender/, 0xF00AB], [/kdenlive/, 0xF33C],
-        [/obs(proj|-studio|$)/, 0xF044B],
+        [/obs(proj|-studio|$)/, 0xF044B], [/darkshadow-clips|^clips$/, 0xF0190],
         [/settings|control-center|systemsettings|preferences-system/, 0xF0493],
         [/calculator|qalculate|kcalc/, 0xF00EC],
         [/loupe|eog|gthumb|gwenview|^imv|shotwell|darkshadow-photos|^photos$|image-viewer/, 0xF02E9],
@@ -70,7 +70,7 @@ Singleton {
     function appKey(appId, title) {
         const id = String(appId || "").toLowerCase()
         if (id === "" || id.indexOf("quickshell") >= 0) {
-            const m = /^(Files|Photos|Music|Videos)( — |$)/.exec(String(title || ""))
+            const m = /^(Files|Photos|Music|Videos|Clips)( — |$)/.exec(String(title || ""))
             if (m) return "darkshadow-" + m[1].toLowerCase()
         }
         return id

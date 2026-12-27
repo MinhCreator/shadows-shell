@@ -24,6 +24,7 @@ Rectangle {
                 readonly property bool on: modelData.key === s.value
                 width: inner.implicitWidth + 28
                 height: s.height
+                radius: Theme.sq ? 0 : height / 2          // (V9.2.5: its square corners stuck out of the round ends)
                 color: on ? Theme.secondaryContainer : "transparent"
                 Behavior on color { ColorAnimation { duration: 160 } }
                 Rectangle { visible: index > 0; width: 1; height: parent.height; color: Theme.outlineVariant }

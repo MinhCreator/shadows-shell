@@ -23,7 +23,7 @@ DEFAULTS = {
     "wallpaper": "SUPER + W", "quick": "SUPER + A", "cc": "SUPER + N", "gamebar": "SUPER + G",
     "hud": "SUPER + SHIFT + G", "emoji": "SUPER + period", "lens": "SUPER + SHIFT + T",
     "dashboard": "SUPER + ALT + D", "lock": "SUPER + L", "close": "SUPER + Q", "float": "SUPER + SHIFT + V", "clipboard": "SUPER + V",
-    "shot": "Print", "shotfull": "SHIFT + Print", "record": "SUPER + SHIFT + R", "widgets": "SUPER + ALT + W",
+    "shot": "Print", "shotfull": "SHIFT + Print", "record": "SUPER + SHIFT + R", "replay": "SUPER + SHIFT + X", "widgets": "SUPER + ALT + W",
     "fullscreen": "SUPER + SHIFT + F", "maximize": "SUPER + CTRL + F", "browser": "SUPER + B", "taskview": "SUPER + TAB", "switcher": "ALT + TAB", "keys": "SUPER + slash",
     "minimize": "SUPER + H", "restore": "SUPER + SHIFT + H", "stack": "SUPER + T", "stack_next": "SUPER + CTRL + right", "stack_prev": "SUPER + CTRL + left", "join_left": "SUPER + CTRL + SHIFT + left", "join_right": "SUPER + CTRL + SHIFT + right",
 }
@@ -54,7 +54,8 @@ COMMON_TAIL = [
         ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
         ["Super + Shift + T", "Translate everything on the screen", "lens"],
         ["Super + Shift + S", "Screenshot tool", ""],
-        ["Super + Shift + R", "Record menu (again: stop)", "record"]]),
+        ["Super + Shift + R", "Record menu (again: stop)", "record"],
+        ["Super + Shift + X", "Save the last moments of the screen (Clips)", "replay"]]),
     ("Sound, brightness, music", "volume_up", [
         ["Volume keys", "Louder, quieter, mute", ""], ["Super + F12 / F11 / F10", "Louder / quieter / mute", ""],
         ["Alt + ]  /  [", "Louder / quieter", ""], ["Brightness keys", "Screen brighter / darker", ""],

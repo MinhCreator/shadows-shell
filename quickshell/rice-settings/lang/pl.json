@@ -2353,5 +2353,15 @@
  "A hotspot with a code": "Hotspot z kodem",
  "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.": "Ostatnia zakładka karty Wi-Fi udostępnia twój internet. Telefon dołącza aparatem, także do sieci, z której korzystasz.",
  "New widget: the month": "Nowy widżet: miesiąc",
- "The Photo widget shows the whole picture, sharp at every size": "Widżet Photo pokazuje całe zdjęcie, ostre w każdym rozmiarze"
+ "The Photo widget shows the whole picture, sharp at every size": "Widżet Photo pokazuje całe zdjęcie, ostre w każdym rozmiarze",
+ "Trim, resize, make a GIF: Clips": "Przytnij, zmień rozmiar, zrób GIF: Klipy",
+ "Save the last moments of the screen (Clips)": "Zapisz ostatnie chwile z ekranu (Klipy)",
+ "Clips": "Klipy",
+ "Cut your recordings, make them tall, small or slow, or a GIF. Under 10 MB, if a chat wants it so.": "Przytnij nagranie, zrób je pionowe, mniejsze albo wolniejsze, albo zrób GIF. Do 10 MB, gdy czat tego chce.",
+ "In the launcher, and on the card after a recording": "W launcherze i na karcie po nagraniu",
+ "SUPER + SHIFT + X saves the last moments of your screen, when you turn it on in Clips": "SUPER + SHIFT + X zapisuje ostatnie chwile z ekranu, gdy włączysz to w Klipach",
+ "A bigger clipboard": "Większy schowek",
+ "SUPER + V shows the chosen entry big: all of a text, a picture, a color. The search finds words in pictures too.": "SUPER + V pokazuje wybrany wpis na dużo: cały tekst, obraz, kolor. Szukanie znajduje też słowa na obrazach.",
+ "Links and colors are kinds of their own": "Linki i kolory mają własne filtry",
+ "It opens at once and brings its pictures in afterwards": "Otwiera się od razu, a obrazy dochodzą potem"
 }

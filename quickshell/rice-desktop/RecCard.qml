@@ -61,7 +61,7 @@ PanelWindow {
         property bool danger: false
         property bool main: false
         signal hit()
-        width: label !== "" ? lt.implicitWidth + 50 : 50; height: 44
+        width: label !== "" ? lt.implicitWidth + 50 : 46; height: 44
         radius: Look.sq ? 0 : (am.pressed ? 12 : 22)
         color: danger ? (am.containsMouse ? "#93000a" : Qt.rgba(0.58, 0, 0.04, 0.55))
              : (main ? (am.containsMouse ? Qt.lighter(pal.primary, 1.1) : pal.primary) : (am.containsMouse ? pal.cardHi : pal.card))
@@ -204,7 +204,9 @@ PanelWindow {
                 spacing: 6; anchors.horizontalCenter: parent.horizontalCenter
                 Act { icon: "content_cut"; visible: rc.info.ffmpeg && (rc.info.frames || []).length > 0; onHit: { rc.a = 0; rc.b = rc.info.sec; rc.trim = true } }
                 Act { icon: "gif_box"; visible: rc.info.ffmpeg; onHit: { rc.run(["gif", rc.file]); rc.open = false } }
-                Act { icon: "content_copy"; onHit: { Quickshell.execDetached(["bash", "-c", "printf 'file://%s\\n' \"$1\" | wl-copy --type text/uri-list", "_", rc.file]); away.restart() } }
+                Act { icon: "content_copy"; onHit: { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-clips", "copy", rc.file]); away.restart() } }
+                // V9.2.5: all of it (size, shape, speed, "under 10 MB") in the Clips app
+                Act { icon: "movie_edit"; visible: rc.info.ffmpeg; onHit: { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-app", "clips", rc.file]); rc.open = false } }
                 Act { icon: "folder_open"; onHit: { Quickshell.execDetached(["bash", "-c", "xdg-open \"$(dirname \"$1\")\"", "_", rc.file]); rc.open = false } }
                 Act { icon: rc.askDel ? "delete_forever" : "delete"; danger: rc.askDel
                     onHit: {

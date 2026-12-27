@@ -11,6 +11,7 @@ Item {
     property real from: 0.3                    // where they may be: a part of the width
     property int seed: 0                       // another card, another arrangement
     property int count: 7
+    property real base: height                 // how big they are goes by this (a tall card sets it lower)
     anchors.fill: parent
     property real t: 20 + seed * 3.7
     property real push: 0
@@ -28,15 +29,15 @@ Item {
             required property int index
             readonly property string kind: ["ring", "square", "shape", "disc", "square", "ring", "shape", "disc", "square"][index % 9]
             // the first ones are big and faint, the last ones small and clear
-            readonly property real r: Math.max(9, dr.height * [0.5, 0.33, 0.24, 0.12, 0.13, 0.17, 0.1, 0.07, 0.08][index % 9] * (0.85 + 0.3 * dr.rnd(index, 1)))
+            readonly property real r: Math.max(9, dr.base * [0.5, 0.33, 0.24, 0.12, 0.13, 0.17, 0.1, 0.07, 0.08][index % 9] * (0.85 + 0.3 * dr.rnd(index, 1)))
             readonly property real wide: dr.width * (1 - dr.from)
             // spread evenly along the card, so they never end up in one heap
             readonly property real bx: dr.width * dr.from + wide * (((index * 0.618 + dr.rnd(0, 2)) % 1) * 0.94 + 0.04)
             readonly property real by: dr.height * (0.12 + 0.76 * dr.rnd(index, 3))
             readonly property real w1: 0.11 + 0.1 * dr.rnd(index, 4)
             readonly property real w2: 0.13 + 0.12 * dr.rnd(index, 5)
-            readonly property real cx: bx + dr.height * 0.34 * Math.sin(dr.t * w1 + index * 2.1)
-            readonly property real cy: by + dr.height * 0.2 * Math.sin(dr.t * w2 + index * 1.3)
+            readonly property real cx: bx + dr.base * 0.34 * Math.sin(dr.t * w1 + index * 2.1)
+            readonly property real cy: by + dr.base * 0.2 * Math.sin(dr.t * w2 + index * 1.3)
             // away from the pointer
             readonly property real dx: cx - hv.point.position.x
             readonly property real dy: cy - hv.point.position.y

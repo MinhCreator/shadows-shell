@@ -53,7 +53,7 @@ Item {
         readonly property bool toLeft: ox + width + 8 > ov.width
         width: Math.max(200, Math.min(ov.width - 16, 420, ov.menuW))
         height: col.implicitHeight + 12
-        x: Math.max(8, Math.min(ov.width - width - 8, left ? ox - width : ox))
+        x: Math.max(8, Math.min(ov.width - width - 8, toLeft ? ox - width : ox))
         y: Math.max(8, Math.min(ov.height - height - 8, up ? oy - height : oy + 4))
         radius: Theme.sq ? 0 : (Theme.rL)
         color: Theme.surfaceC

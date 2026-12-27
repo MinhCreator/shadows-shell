@@ -291,6 +291,7 @@ Item {
         Row {
             topPadding: 4
             spacing: 8
+            Btn { icon: "󰎁"; text: I18n.t("Trim, resize, make a GIF: Clips"); onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-app", "clips"]) }
             Btn { icon: ""; text: I18n.t("Open folder"); onClicked: Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-hotcorner\" folder recordings"]) }
         }
         T {

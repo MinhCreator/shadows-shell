@@ -2,6 +2,7 @@
 # DarkShadow's own apps, in Material 3 and your wallpaper's colors (Quickshell, ~/.config/quickshell/rice-apps):
 #   rice-app files [FOLDER]           Files
 #   rice-app photos [PICTURE|FOLDER]  Photos
+#   rice-app clips [RECORDING]        Clips: your recordings, cut and made ready to send
 #   rice-app music [FILE...]          Music (the player); one player: a new file goes to the one that is open
 #   rice-app videos [FILE...]         Videos (the same player, on your videos)
 #   rice-app install                  their entries and icons in the app menu (the icons take the wallpaper's colors)
@@ -35,7 +36,7 @@ entry() {   # id name generic app mimes categories keywords polish-name
     echo "Categories=$6"
     echo "Keywords=$7"
     # shellcheck disable=SC2086  # the list is split on purpose
-    echo "MimeType=$(printf '%s;' $5)"
+    [ -z "$5" ] || echo "MimeType=$(printf '%s;' $5)"
   } >"$f"
 }
 
@@ -52,6 +53,7 @@ install_entries() {
   entry photos "Photos" "Photo viewer" photos "$IMAGES" "Graphics;Viewer;Photography;" "pictures;gallery;images;" "Zdjęcia"
   entry music "Music" "Music player" music "$AUDIO" "AudioVideo;Audio;Player;" "songs;albums;player;" "Muzyka"
   entry videos "Videos" "Video player" videos "$VIDEO" "AudioVideo;Video;Player;" "movies;player;" "Filmy"
+  entry clips "Clips" "Clip editor" clips "" "AudioVideo;Video;AudioVideoEditing;" "recording;trim;cut;gif;screen;" "Klipy"
   # V4.95: Settings in the launcher (and so it can be pinned to the dock)
   {
     echo "[Desktop Entry]"
@@ -156,10 +158,10 @@ run_app() {   # app tab arg...
 
 need_entries() { [ -f "$LA/darkshadow-$1.desktop" ] || install_entries >/dev/null 2>&1; }
 case "${1:-}" in
-  files|photos) app="$1"; shift; need_entries "$app"; run_app "$app" "" "$@" ;;
+  files|photos|clips) app="$1"; shift; need_entries "$app"; run_app "$app" "" "$@" ;;
   music|player) shift; need_entries music; run_app player home "$@" ;;
   videos) shift; need_entries videos; run_app player videos "$@" ;;
-  install) install_entries; echo "Files, Photos, Music and Videos are in the app menu" ;;
+  install) install_entries; echo "Files, Photos, Music, Videos and Clips are in the app menu" ;;
   icons) icons; echo "icons colored" ;;
   defaults) defaults "${2:-state}" ;;
   hide-old) hide_old "${2:-on}" ;;

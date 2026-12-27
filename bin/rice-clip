@@ -3,6 +3,11 @@
 
   rice-clip open | toggle | close   show the clipboard panel
   rice-clip list [N]                JSON: the newest N entries (text, or images with a small picture)
+  rice-clip fill [N]                the small pictures and the words in them that are still missing (one line of JSON each)
+  rice-clip full ID                 JSON: all of a text (the list only has its beginning), how many words and lines
+  rice-clip open-it ID              a link in the browser, a picture in your picture viewer
+  rice-clip save ID                 a picture into Pictures/Clipboard; prints where
+  rice-clip words ID                copy the words in a picture
   rice-clip copy ID                 put an entry back on the clipboard (and paste it, when Paste is on)
   rice-clip delete ID               remove one entry
   rice-clip pin ID | unpin TEXT     keep a text at the top (pins live in clipboard.json, wiping leaves them)
@@ -14,6 +19,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +29,7 @@ HOME = os.path.expanduser("~")
 CFG = HOME + "/.config/rice/clipboard.json"
 CACHE = HOME + "/.cache/rice"
 THUMBS = CACHE + "/clip"
+OPENED = CACHE + "/clip-opened"
 DEFAULTS = {"enabled": True, "paste": True, "images": True, "max": 200, "pins": []}
 
 
@@ -70,30 +77,158 @@ def cliphist(*a, inp=None, text=True, timeout=4):
     return run(["cliphist", "-max-items", str(c["max"])] + list(a), inp=inp, text=text, timeout=timeout)
 
 
+def entries():
+    """what cliphist holds. Newer ones give more than the first 100 letters of a text, so the search finds more"""
+    code, out = cliphist("-preview-width", "400", "list")
+    return (code, out) if code == 0 else cliphist("list")
+
+
 def entry_line(cid):
-    code, out = cliphist("list")
+    code, out = entries()
     for line in out.splitlines():
         if line.split("\t", 1)[0] == str(cid):
             return line
     return ""
 
 
-def thumb(cid, preview, line=""):
+def is_image(prev):
+    # (older cliphists say it without the brackets: "binary data image/png")
+    return (prev.startswith("[[ binary data") and prev.rstrip().endswith("]]")) or re.match(r"^binary data image/\w+$", prev) is not None
+
+
+def key_of(cid, preview):
+    return hashlib.sha1(("%s|%s" % (cid, preview)).encode()).hexdigest()[:16]
+
+
+def words_of(key):
+    """the words in a picture, when they were read before (None: not yet)"""
+    try:
+        return open(THUMBS + "/" + key + ".txt").read()
+    except OSError:
+        return None
+
+
+def read_words(pic, key):
+    """the words in a picture (tesseract, with the languages it has of yours), kept next to its small picture"""
+    code, out = run(["tesseract", "--list-langs"])
+    there = out.split()
+    mine = {"pl": "pol", "de": "deu", "fr": "fra", "es": "spa", "it": "ita", "pt": "por", "ru": "rus", "uk": "ukr", "cs": "ces", "nl": "nld", "tr": "tur"}.get(os.environ.get("LANG", "")[:2])
+    langs = [x for x in ("eng", mine) if x and x in there]
+    if not langs:
+        return ""
+    code, out = run((["nice", "-n", "15"] if have("nice") else []) + ["tesseract", pic, "-", "-l", "+".join(langs), "--psm", "11", "tsv"], timeout=25)
+    # only what it is sure about: in a photo without any writing it "reads" leaves and clouds
+    rows = [l.split("\t") for l in out.splitlines()[1:]]
+    good = [r[11].strip() for r in rows if len(r) > 11 and re.search(r"\w", r[11]) and float(r[10] or 0) >= 70]
+    t = " ".join(good)[:4000] if sum(len(w) for w in good if len(w) > 2) >= 5 else ""
+    open(THUMBS + "/" + key + ".txt", "w").write(t)
+    return t
+
+
+def cmd_fill(n):
+    """(made after the panel is open: it does not wait for pictures any more)"""
+    code, txt = entries()
+    images, read = load()["images"], have("tesseract")
+    done = 0
+    for line in txt.splitlines()[:n] if images else []:
+        cid, _, prev = line.partition("\t")
+        if not cid.isdigit() or not is_image(prev):
+            continue
+        key = key_of(cid, prev)
+        p, w = THUMBS + "/" + key + ".png", words_of(key)
+        if os.path.exists(p) and (w is not None or not read):
+            continue
+        full = decode(line)
+        if not full:
+            continue
+        p = thumb(cid, prev, line, full)
+        print(json.dumps({"id": int(cid), "img": p, "words": w or ""}), flush=True)
+        if w is None and read:
+            raw = THUMBS + "/words.raw"
+            open(raw, "wb").write(full)
+            w = read_words(raw, key)
+            os.remove(raw)
+            print(json.dumps({"id": int(cid), "img": p, "words": w}), flush=True)
+        done += 1
+        if done >= 40:
+            break
+
+
+def decode(line):
+    code, data = cliphist("decode", inp=line + "\n", text=False)
+    return data if code == 0 else b""
+
+
+def find(cid):
+    line = entry_line(cid)
+    if not line:
+        sys.exit("that entry is gone")
+    return line, line.partition("\t")[2], decode(line)
+
+
+def suffix(data):
+    return ".jpg" if data[:2] == b"\xff\xd8" else (".webp" if data[8:12] == b"WEBP" else (".gif" if data[:3] == b"GIF" else (".bmp" if data[:2] == b"BM" else ".png")))
+
+
+LINK = re.compile(r"^(https?://|www\.)[^\s]+$")
+
+
+def cmd_full(cid):
+    line, prev, data = find(cid)
+    t = data.decode("utf-8", "replace")
+    print(json.dumps({"id": int(cid), "text": t[:20000], "chars": len(t), "words": len(t.split()), "lines": t.count("\n") + 1 if t else 0}))
+
+
+def cmd_save(cid, there=""):
+    line, prev, data = find(cid)
+    if not is_image(prev):
+        sys.exit("not a picture")
+    code, pics = run(["xdg-user-dir", "PICTURES"])
+    d = there or (pics.strip() if pics.strip() not in ("", HOME) else HOME + "/Pictures") + "/Clipboard"
+    os.makedirs(d, exist_ok=True)
+    p = d + "/" + ("clip-%s" % cid if there else time.strftime("clipboard_%Y-%m-%d_%H-%M-%S")) + suffix(data)
+    open(p, "wb").write(data)
+    print(p)
+    return p
+
+
+def cmd_open_it(cid):
+    line, prev, data = find(cid)
+    if is_image(prev):
+        shutil.rmtree(OPENED, ignore_errors=True)      # (only the last one is kept)
+        what = cmd_save(cid, OPENED)
+    else:
+        what = data.decode("utf-8", "replace").strip()
+        if not LINK.match(what):
+            sys.exit("not a link")
+        if what.startswith("www."):
+            what = "https://" + what
+    subprocess.Popen(["xdg-open", what], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def cmd_words(cid):
+    line, prev, data = find(cid)
+    w = words_of(key_of(cid, prev))
+    if w:
+        run(["wl-copy", "--", w])
+
+
+def thumb(cid, preview, line="", data=b""):
     """a small picture for an image entry (made once, kept in ~/.cache/rice/clip)"""
     os.makedirs(THUMBS, exist_ok=True)
-    key = hashlib.sha1(("%s|%s" % (cid, preview)).encode()).hexdigest()[:16]
+    key = key_of(cid, preview)
     p = THUMBS + "/" + key + ".png"
     if os.path.exists(p):
         return p
-    code, data = cliphist("decode", inp=(line or entry_line(cid)) + "\n", text=False)
-    if code != 0 or not data:
+    data = data or decode(line or entry_line(cid))
+    if not data:
         return ""
     raw = THUMBS + "/" + key + ".raw"
     open(raw, "wb").write(data)
     if have("magick"):
-        run(["magick", raw, "-thumbnail", "480x480>", p], timeout=8)
+        run(["magick", raw, "-thumbnail", "640x640>", p], timeout=8)
     elif have("convert"):
-        run(["convert", raw, "-thumbnail", "480x480>", p], timeout=8)
+        run(["convert", raw, "-thumbnail", "640x640>", p], timeout=8)
     if not os.path.exists(p):
         os.replace(raw, p)       # Qt reads png / jpg / webp itself; a full size picture is fine too
     else:
@@ -107,30 +242,35 @@ def cmd_list(n=60):
     if not out["ok"]:
         print(json.dumps(out))
         return
-    code, txt = cliphist("list")
-    imgs = 0
+    code, txt = entries()
+    keep, todo = {"words.raw"}, 0
     for line in txt.splitlines()[:max(1, n)]:
         cid, _, prev = line.partition("\t")
         if not cid.isdigit():
             continue
-        if prev.startswith("[[ binary data") and prev.rstrip().endswith("]]"):
+        if is_image(prev):
             if not c["images"]:
                 continue
             e = {"id": int(cid), "kind": "image", "text": prev.strip("[] ").replace("binary data ", "")}
-            if imgs < 24:
-                e["img"] = thumb(cid, prev, line)
-                imgs += 1
+            key = key_of(cid, prev)
+            w = words_of(key)
+            keep |= {key + ".png", key + ".txt"}
+            if os.path.exists(THUMBS + "/" + key + ".png"):
+                e["img"] = THUMBS + "/" + key + ".png"
+            if w:
+                e["words"] = w
+            todo += "img" not in e or (w is None and have("tesseract"))
             out["items"].append(e)
         else:
             out["items"].append({"id": int(cid), "kind": "text", "text": prev[:600]})
     # old pictures nobody shows any more go
     try:
-        keep = {os.path.basename(e.get("img", "")) for e in out["items"]}
         for f in os.listdir(THUMBS):
             if f not in keep and time.time() - os.path.getmtime(THUMBS + "/" + f) > 3600:
                 os.remove(THUMBS + "/" + f)
     except OSError:
         pass
+    out["todo"] = todo
     print(json.dumps(out))
 
 
@@ -214,6 +354,16 @@ def main(a):
         cmd_open(cmd)
     elif cmd == "list":
         cmd_list(int(a[2]) if len(a) > 2 and a[2].isdigit() else 60)
+    elif cmd == "fill":
+        cmd_fill(int(a[2]) if len(a) > 2 and a[2].isdigit() else 80)
+    elif cmd == "full" and len(a) > 2:
+        cmd_full(a[2])
+    elif cmd == "save" and len(a) > 2:
+        cmd_save(a[2])
+    elif cmd == "open-it" and len(a) > 2:
+        cmd_open_it(a[2])
+    elif cmd == "words" and len(a) > 2:
+        cmd_words(a[2])
     elif cmd == "copy" and len(a) > 2:
         cmd_copy(a[2])
     elif cmd == "copy-text" and len(a) > 2:
@@ -227,6 +377,7 @@ def main(a):
     elif cmd == "wipe":
         cliphist("wipe")
         shutil.rmtree(THUMBS, ignore_errors=True)
+        shutil.rmtree(OPENED, ignore_errors=True)
     elif cmd == "watch":
         cmd_watch()
     elif cmd == "state":

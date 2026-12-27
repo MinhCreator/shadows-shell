@@ -1040,7 +1040,7 @@ def exif(p):
 
 # ---------------------------------------------------------------- the apps' icons
 
-ICON_APPS = ("files", "photos", "music", "videos", "settings")
+ICON_APPS = ("files", "photos", "music", "videos", "clips", "settings")
 
 
 def hexrgb(h):
@@ -1097,6 +1097,9 @@ def icon_svg(app, pal):
     elif app == "settings":
         bg, glyph, glyph_back = p["secondary_container"], mixc(p["primary"], "#ffffff", 0.3), p["secondary_container"]
         shape = "square"
+    elif app == "clips":
+        bg, glyph, glyph_back = p["tertiary"], mixc(p["tertiary"], "#000000", 0.78), mixc(p["tertiary"], "#000000", 0.5)
+        shape = "cookie"
     else:
         bg, glyph, glyph_back = p["primary"], p["on_primary"], p["on_primary"]
         shape = "clover"
@@ -1127,6 +1130,11 @@ def icon_svg(app, pal):
             pts.append((64 + r * math.cos(t), 64 + r * math.sin(t)))
         gear = "M" + " L".join("%.2f %.2f" % q for q in pts) + " Z"
         g = '<path d="' + gear + '" fill="{f}"/><circle cx="64" cy="64" r="13" fill="{b}"/>'
+    elif app == "clips":
+        # a strip of film with the part you keep
+        g = ('<rect x="27" y="42" width="74" height="44" rx="10" fill="{b}"/>'
+             '<rect x="44" y="36" width="40" height="56" rx="10" fill="{f}"/>'
+             '<path d="M59 55 L59 73 L74 64 Z" fill="{bg}" stroke="{bg}" stroke-width="5" stroke-linejoin="round"/>')
     else:
         g = '<path d="M54 45 L54 83 L87 64 Z" fill="{f}" stroke="{f}" stroke-width="12" stroke-linejoin="round"/>'
     g = g.format(b=glyph_back, f=glyph, bg=bg)

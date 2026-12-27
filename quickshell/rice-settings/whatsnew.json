@@ -1,60 +1,72 @@
 {
-  "version": "9.2.4",
-  "slides": [
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "The day, and the Shadow Monitor",
-      "body": "SUPER + ALT + D opens one big panel: time, month, holidays and weather. Tab turns it over to what your computer does.",
-      "points": [
-        "Also from the month and the CPU on the bar"
-      ],
-      "page": 0
-    },
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "A hotspot with a code",
-      "body": "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.",
-      "points": [
-        "New widget: the month",
-        "The Photo widget shows the whole picture, sharp at every size"
-      ],
-      "page": 12
-    },
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "A page for your terminal",
-      "body": "See-through, letters, room and cursor, and a window on top that types by itself and shows every change at once.",
-      "points": [
-        "Settings > Appearance > Terminal"
-      ],
-      "page": 47
-    },
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "Your apps, your way",
-      "body": "Another icon for any app, and websites or commands as apps of their own.",
-      "points": [
-        "They are in the launcher, the dock and every other menu",
-        "A layout for each workspace, in Window rules",
-        "A word when the battery runs low, and a copy of your settings before every update"
-      ],
-      "page": 48
-    },
-    {
-      "kind": "New look",
-      "art": "scroll",
-      "title": "Dark or light",
-      "body": "The whole desktop has a light side now: the bar, menus, widgets, Settings and your apps.",
-      "points": [
-        "The sun or moon in the corner of every page",
-        "By the clock: light by day, dark by night",
-        "Every color scheme works in both"
-      ],
-      "page": 8
-    }
-  ]
+ "version": "9.2.5",
+ "slides": [
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Clips",
+   "body": "Cut your recordings, make them tall, small or slow, or a GIF. Under 10 MB, if a chat wants it so.",
+   "points": [
+    "In the launcher, and on the card after a recording",
+    "SUPER + SHIFT + X saves the last moments of your screen, when you turn it on in Clips"
+   ],
+   "page": 5
+  },
+  {
+   "kind": "Better",
+   "art": "scroll",
+   "title": "A bigger clipboard",
+   "body": "SUPER + V shows the chosen entry big: all of a text, a picture, a color. The search finds words in pictures too.",
+   "points": [
+    "Links and colors are kinds of their own",
+    "It opens at once and brings its pictures in afterwards"
+   ],
+   "page": 0
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "The day, and the Shadow Monitor",
+   "body": "SUPER + ALT + D opens one big panel: time, month, holidays and weather. Tab turns it over to what your computer does.",
+   "points": [
+    "Also from the month and the CPU on the bar"
+   ],
+   "page": 0
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "A hotspot with a code",
+   "body": "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.",
+   "points": [
+    "New widget: the month",
+    "The Photo widget shows the whole picture, sharp at every size"
+   ],
+   "page": 12
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Your apps, your way",
+   "body": "Another icon for any app, and websites or commands as apps of their own.",
+   "points": [
+    "They are in the launcher, the dock and every other menu",
+    "A layout for each workspace, in Window rules",
+    "A word when the battery runs low, and a copy of your settings before every update"
+   ],
+   "page": 48
+  },
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "Dark or light",
+   "body": "The whole desktop has a light side now: the bar, menus, widgets, Settings and your apps.",
+   "points": [
+    "The sun or moon in the corner of every page",
+    "By the clock: light by day, dark by night",
+    "Every color scheme works in both"
+   ],
+   "page": 8
+  }
+ ]
 }

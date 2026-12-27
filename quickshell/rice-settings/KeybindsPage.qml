@@ -58,7 +58,7 @@ Item {
             ["Super + O", "niri's own overview"], ["Super + Shift + Arrows", "Focus another screen"] ] },
         { name: "Screenshots and recording", sym: "screenshot_monitor", keys: [
             ["Print", "Screenshot of an area", "shot"], ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
-            ["Alt + Print", "Screenshot of the window"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"] ] },
+            ["Alt + Print", "Screenshot of the window"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"], ["Super + Shift + X", "Save the last moments of the screen (Clips)", "replay"] ] },
         { name: "Sound, brightness, music", sym: "volume_up", keys: [
             ["Volume keys", "Louder, quieter, mute"], ["Super + F12 / F11 / F10", "Louder / quieter / mute"],
             ["Alt + ]  /  [", "Louder / quieter"], ["Brightness keys", "Screen brighter / darker"],
@@ -93,7 +93,7 @@ Item {
             ["Super + Mouse wheel", "Next / previous workspace"], ["Super + S", "The hidden scratch workspace"] ] },
         { name: "Screenshots and recording", sym: "screenshot_monitor", keys: [
             ["Print", "Screenshot of an area", "shot"], ["Shift + Print", "Screenshot of the whole screen", "shotfull"],
-            ["Super + Shift + S", "Screenshot of an area"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"] ] },
+            ["Super + Shift + S", "Screenshot of an area"], ["Super + Shift + R", "Record menu: region, window or screen (again: stop)", "record"], ["Super + Shift + X", "Save the last moments of the screen (Clips)", "replay"] ] },
         { name: "Sound, brightness, music", sym: "volume_up", keys: [
             ["Volume keys", "Louder, quieter, mute"], ["Super + F12 / F11 / F10", "Louder / quieter / mute"],
             ["Alt + ]  /  [", "Louder / quieter"], ["Brightness keys", "Screen brighter / darker"],

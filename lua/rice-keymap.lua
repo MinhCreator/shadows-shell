@@ -32,6 +32,7 @@ RK.actions = {
     shot      = { "Print",             exec(BIN .. "rice-hotcorner shot region") },
     shotfull  = { "SHIFT + Print",     exec(BIN .. "rice-hotcorner shot full") },
     record    = { "SUPER + SHIFT + R", exec(BIN .. "rice-hotcorner record region") },
+    replay    = { "SUPER + SHIFT + X", exec(BIN .. "rice-clips replay save"), true },
     widgets   = { "SUPER + ALT + W",   exec(BIN .. "desktop-set edit toggle") },
     taskview  = { "SUPER + TAB",       exec(BIN .. "rice-taskview overview") },
     switcher  = { "ALT + TAB",         exec(BIN .. "rice-taskview switch") },

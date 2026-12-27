@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""rice-clips: your recordings, cut and made ready to share (the Clips app; rice-app clips).
+
+  rice-clips list                    JSON: every recording {path, name, sec, w, h, fps, mb, when, thumb, star}
+  rice-clips strip FILE              JSON: twelve frames along it
+  rice-clips make FILE [OPTIONS]     a new file next to it; prints "PROGRESS 0..100", then "DONE FILE" or "ERROR why"
+      --from S --to S                the part to keep, in seconds
+      --size 2160|1440|1080|720|480  how high (never blown up)
+      --shape wide|tall|square       16:9, 9:16 or 1:1; what is missing is filled with the picture itself, blurred
+      --fill                         ... or cut off instead
+      --speed 0.25 .. 4
+      --mute
+      --mb N                         no bigger than N MB (Discord takes 10 without Nitro)
+      --gif                          a GIF (15 frames a second, 480 high unless --size says other)
+  rice-clips star FILE | trash FILE | copy FILE | rename FILE NAME
+  rice-clips replay state | on [SECONDS] | length SECONDS | off | save    the last moments of your screen, kept in memory and written when you ask
+                                     (SUPER + SHIFT + X; needs gpu-screen-recorder, the graphics card does the work)
+"""
+import glob
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+CACHE = HOME + "/.cache/rice"
+THUMBS = CACHE + "/clips"
+CONF = HOME + "/.config/rice/clips.json"
+PID = CACHE + "/replay-pid"
+EXT = (".mp4", ".mkv", ".webm", ".gif")
+
+
+def q(cmd, t=10):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, stdin=subprocess.DEVNULL)
+        return r.stdout if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def rec_dir():
+    d = q(["xdg-user-dir", "VIDEOS"], 3).strip()
+    return (d if d and d != HOME else HOME + "/Videos") + "/Recordings"
+
+
+def conf():
+    try:
+        c = json.load(open(CONF))
+    except Exception:
+        c = {}
+    return {"stars": [x for x in c.get("stars", []) if isinstance(x, str)], "replay": c.get("replay") is True,
+            "seconds": max(10, min(300, c["seconds"])) if type(c.get("seconds")) is int else 30}
+
+
+def save(c):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF + ".tmp", "w") as f:
+        json.dump(c, f)
+    os.replace(CONF + ".tmp", CONF)
+
+
+def tell(title, body, icon="media-record"):
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-a", "Clips", "-i", icon, title, body], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def video(f):
+    f = os.path.abspath(os.path.expanduser(f or ""))
+    if not os.path.isfile(f) or not f.lower().endswith(EXT):
+        sys.exit("ERROR not a recording: " + f)
+    return f
+
+
+def probe(f):
+    try:
+        j = json.loads(q(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,avg_frame_rate:format=duration", "-of", "json", f]))
+        s = j["streams"][0]
+        a, b = (s.get("avg_frame_rate") or "0/1").split("/")
+        return {"sec": round(float(j["format"].get("duration") or 0), 2), "w": int(s["width"]), "h": int(s["height"]), "fps": round(float(a) / max(1, float(b)))}
+    except Exception:
+        return {"sec": 0, "w": 0, "h": 0, "fps": 0}
+
+
+def sound(f):
+    return "audio" in q(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type", "-of", "csv=p=0", f])
+
+
+def mark(f):
+    st = os.stat(f)
+    return "%s-%d-%d" % (re.sub(r"[^\w.-]", "_", os.path.basename(f))[:80], int(st.st_mtime), st.st_size)
+
+
+def cmd_list():
+    d, c = rec_dir(), conf()
+    os.makedirs(THUMBS, exist_ok=True)
+    try:
+        known = json.load(open(THUMBS + "/known.json"))
+    except Exception:
+        known = {}
+    now, out = {}, []
+    fs = [f for f in glob.glob(d + "/**/*", recursive=True) if f.lower().endswith(EXT) and ".part." not in f]
+    fs.sort(key=os.path.getmtime, reverse=True)
+    for f in fs[:300]:
+        k = mark(f)
+        i = known.get(k)
+        t = THUMBS + "/" + k + ".jpg"
+        if not i or not i.get("sec"):
+            i = probe(f)
+        if not os.path.isfile(t) and i["w"]:
+            q(["ffmpeg", "-y", "-loglevel", "error", "-ss", "%.2f" % min(1, i["sec"] / 3), "-i", f, "-frames:v", "1", "-vf", "scale=480:-2", t], 20)
+        now[k] = i
+        out.append(dict(i, path=f, name=os.path.splitext(os.path.basename(f))[0], mb=round(os.path.getsize(f) / 1048576, 1), when=int(os.path.getmtime(f)),
+                        gif=f.lower().endswith(".gif"), thumb=t if os.path.isfile(t) else "", star=f in c["stars"]))
+    with open(THUMBS + "/known.json", "w") as o:
+        json.dump(now, o)
+    for x in os.listdir(THUMBS):                 # pictures of recordings that are gone
+        if x != "known.json" and re.sub(r"\.jpg$|\.strip$", "", x) not in now:
+            p = THUMBS + "/" + x
+            shutil.rmtree(p, True) if os.path.isdir(p) else os.remove(p)
+    print(json.dumps({"dir": d, "clips": out, "ffmpeg": bool(shutil.which("ffmpeg")), "replay": replay_state()}))
+
+
+def cmd_strip(f):
+    f = video(f)
+    i, d = probe(f), THUMBS + "/" + mark(f) + ".strip"
+    if not glob.glob(d + "/*.jpg") and i["sec"] > 0:
+        os.makedirs(d, exist_ok=True)
+        q(["ffmpeg", "-y", "-loglevel", "error", "-i", f, "-vf", "fps=12/%.3f,scale=-2:96" % max(i["sec"], 0.4), "-frames:v", "12", d + "/f%02d.jpg"], 90)
+    print(json.dumps(dict(i, frames=sorted(glob.glob(d + "/*.jpg")))))
+
+
+# ---------------------------------------------------------------- make
+def even(v):
+    return max(2, int(round(v / 2)) * 2)
+
+
+def options(a):
+    o = {"from": 0.0, "to": 0.0, "size": 0, "shape": "", "speed": 1.0, "mb": 0.0, "mute": False, "gif": False, "fill": False}
+    i = 0
+    while i < len(a):
+        k = a[i].lstrip("-")
+        if k in ("mute", "gif", "fill"):
+            o[k] = True
+            i += 1
+            continue
+        if k not in o or i + 1 >= len(a):
+            sys.exit("ERROR unknown option: " + a[i])
+        v = a[i + 1]
+        if k == "shape":
+            if v not in ("wide", "tall", "square"):
+                sys.exit("ERROR shape: wide, tall or square")
+            o[k] = v
+        else:
+            try:
+                o[k] = type(o[k])(float(v))
+            except ValueError:
+                sys.exit("ERROR %s: a number" % k)
+        i += 2
+    o["speed"] = max(0.25, min(4.0, o["speed"]))
+    return o
+
+
+def frame(i, o):
+    """the width and height of the new picture, never bigger than the old one's height"""
+    w, h = i["w"], i["h"]
+    asp = {"wide": 16 / 9, "tall": 9 / 16, "square": 1.0}.get(o["shape"], w / h)
+    if o["shape"] == "tall":
+        big = o["size"] * 16 / 9 if o["size"] else max(h, w * 9 / 16)      # 1080 tall means 1080 wide, as phones say it
+        big = min(big, 1920 if not o["size"] else big)
+        return even(big * asp), even(big)
+    hh = min(o["size"] or h, h)
+    return even(hh * asp), even(hh)
+
+
+def filters(i, o, w, h):
+    v = []
+    if o["speed"] != 1:
+        v.append("setpts=PTS/%.4f" % o["speed"])
+    if not o["shape"] or abs(w / h - i["w"] / i["h"]) < 0.01:
+        v.append("scale=%d:%d:flags=lanczos" % (w, h))
+        return ",".join(v)
+    if o["fill"]:
+        v.append("scale=%d:%d:force_original_aspect_ratio=increase:flags=lanczos,crop=%d:%d" % (w, h, w, h))
+        return ",".join(v)
+    pre = ",".join(v) + "," if v else ""
+    # behind it: the same picture, blurred (small, so it costs next to nothing)
+    return ("%ssplit[a][b];[a]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d,gblur=sigma=9,eq=brightness=-0.12,scale=%d:%d[bg];"
+            "[b]scale=%d:%d:force_original_aspect_ratio=decrease:flags=lanczos[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2" % (
+                pre, even(w / 6), even(h / 6), even(w / 6), even(h / 6), w, h, w, h))
+
+
+def ff(cmd, sec, lo=0, hi=100):
+    """run ffmpeg and say how far it is"""
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-progress", "pipe:1", "-nostats"] + cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         stdin=subprocess.DEVNULL, text=True)
+    def stop(*_):
+        p.kill()
+        os._exit(1)
+    signal.signal(signal.SIGTERM, stop)
+    last = -1
+    for l in p.stdout:
+        m = re.match(r"out_time_us=(\d+)", l)
+        if m and sec > 0:
+            n = int(lo + (hi - lo) * min(1, int(m.group(1)) / 1e6 / sec))
+            if n != last:
+                last = n
+                print("PROGRESS %d" % n, flush=True)
+    err = p.stderr.read().strip().splitlines()
+    return p.wait(), err[-1] if err else ""
+
+
+def cmd_make(f, a):
+    f, o = video(f), options(a)
+    if not shutil.which("ffmpeg"):
+        sys.exit("ERROR ffmpeg is missing")
+    i = probe(f)
+    if not i["w"] or i["sec"] <= 0:
+        sys.exit("ERROR this file cannot be read")
+    end = min(o["to"] or i["sec"], i["sec"])
+    if end - o["from"] < 0.1 or o["from"] < 0:
+        sys.exit("ERROR the part is too short")
+    if o["gif"] and not o["size"]:
+        o["size"] = 480
+    sec = (end - o["from"]) / o["speed"]
+    base = re.sub(r"_(clip|cut)-\d{6}$", "", os.path.splitext(f)[0])
+    out = base + time.strftime("_clip-%H%M%S")
+    k, e = 2, ".gif" if o["gif"] else ".mp4"
+    while os.path.exists(out + e):
+        out, k = "%s-%d" % (out, k), k + 1
+    out += e
+    part = out[:-4] + ".part" + e
+    cut = ["-ss", "%.3f" % o["from"], "-t", "%.3f" % (end - o["from"]), "-i", f]
+    w, h = frame(i, o)
+    loud = not o["mute"] and not o["gif"] and sound(f)
+    audio = []
+    if loud:
+        s, at = o["speed"], []
+        while s > 2:
+            at.append("atempo=2")
+            s /= 2
+        while s < 0.5:
+            at.append("atempo=0.5")
+            s *= 2
+        audio = (["-af", ",".join(at + ["atempo=%.4f" % s])] if o["speed"] != 1 else []) + ["-c:a", "aac", "-b:a", "128k"]
+    code, err = 1, ""
+    try:
+        if o["gif"]:
+            for trial in range(4):
+                vf = filters(i, o, w, h)
+                code, err = ff(cut + ["-filter_complex", vf + ",fps=15,split[x][y];[x]palettegen=stats_mode=diff[p];[y][p]paletteuse=dither=bayer:bayer_scale=4", "-an", part], sec)
+                if code or not o["mb"] or os.path.getsize(part) <= o["mb"] * 1e6:
+                    break
+                k = max(0.5, (o["mb"] * 1e6 / os.path.getsize(part)) ** 0.5 * 0.95)      # smaller until it fits
+                w, h = even(w * k), even(h * k)
+        else:
+            rate = 0
+            if o["mb"]:
+                rate = o["mb"] * 8000 / sec * 0.95 - (128 if loud else 0)                 # kbit/s for the picture
+                if rate < 60:
+                    sys.exit("ERROR too long for %g MB: keep a shorter part" % o["mb"])
+                # a small sharp picture is better than a big muddy one
+                fps = min(i["fps"] or 30, 60)
+                for hh in (1080, 720, 540, 480, 360, 240):
+                    if h > hh and rate * 1000 / (w * h * fps) < 0.045:
+                        w, h = even(w * hh / h), hh
+            for trial in range(3):
+                vq = ["-crf", "20"] if not rate else ["-b:v", "%dk" % rate, "-maxrate", "%dk" % (rate * 1.25), "-bufsize", "%dk" % (rate * 1.5)]
+                code, err = ff(cut + ["-filter_complex", "[0:v]" + filters(i, o, w, h) + "[v]", "-map", "[v]"] + (["-map", "0:a:0"] if loud else ["-an"]) +
+                               ["-c:v", "libx264", "-preset", "veryfast"] + vq + ["-pix_fmt", "yuv420p"] + audio + ["-movflags", "+faststart", part], sec)
+                if code or not o["mb"] or os.path.getsize(part) <= o["mb"] * 1e6:
+                    break
+                rate *= 0.8 * min(1, o["mb"] * 1e6 / os.path.getsize(part))
+    finally:
+        if code and os.path.exists(part):
+            os.remove(part)
+    if code or not os.path.isfile(part):
+        sys.exit("ERROR " + (err or "ffmpeg failed")[:200])
+    if o["mb"] and os.path.getsize(part) > o["mb"] * 1e6:
+        os.remove(part)
+        sys.exit("ERROR it does not fit in %g MB: keep a shorter part" % o["mb"])
+    os.replace(part, out)
+    print("PROGRESS 100\nDONE " + out, flush=True)
+
+
+# ---------------------------------------------------------------- the last moments
+def running():
+    try:
+        p = int(open(PID).read())
+        return p if b"gpu-screen-recorder" in open("/proc/%d/cmdline" % p, "rb").read() else 0
+    except Exception:
+        return 0
+
+
+def replay_state():
+    c = conf()
+    return {"have": bool(shutil.which("gpu-screen-recorder")), "on": bool(running()), "want": c["replay"], "seconds": c["seconds"]}
+
+
+def replay(a):
+    c, cmd = conf(), a[0] if a else "state"
+    p = running()
+    if cmd == "state":
+        print(json.dumps(replay_state()))
+    elif cmd in ("on", "start"):
+        if not shutil.which("gpu-screen-recorder"):
+            sys.exit("gpu-screen-recorder is missing")
+        if len(a) > 1 and a[1].isdigit():
+            c["seconds"] = max(10, min(300, int(a[1])))
+        if cmd == "start" and not c["replay"]:       # at login: only when you had it on
+            return
+        c["replay"] = True
+        save(c)
+        if p:
+            os.kill(p, signal.SIGINT)
+            for _ in range(30):
+                if not running():
+                    break
+                time.sleep(0.1)
+        os.makedirs(rec_dir(), exist_ok=True)
+        os.makedirs(CACHE, exist_ok=True)
+        with open(CACHE + "/replay.log", "w") as log:
+            r = subprocess.Popen(["gpu-screen-recorder", "-w", "screen", "-f", "60", "-a", "default_output", "-c", "mp4", "-r", str(c["seconds"]), "-o", rec_dir()],
+                                 stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+        with open(PID, "w") as f:
+            f.write(str(r.pid))
+        time.sleep(1.2)
+        if r.poll() is not None:
+            why = open(CACHE + "/replay.log").read().strip().splitlines()
+            sys.exit((why or ["gpu-screen-recorder did not start"])[-1][:200])
+    elif cmd == "length" and len(a) > 1 and a[1].isdigit():
+        c["seconds"] = max(10, min(300, int(a[1])))
+        save(c)
+    elif cmd == "off":
+        c["replay"] = False
+        save(c)
+        if p:
+            os.kill(p, signal.SIGINT)
+    elif cmd == "save":
+        if not p:
+            tell("The last moments are not kept", "Turn it on in Clips first" if shutil.which("gpu-screen-recorder") else "It needs gpu-screen-recorder", "dialog-information")
+            sys.exit(1)
+        d, was = rec_dir(), time.time()
+        os.kill(p, signal.SIGUSR1)
+        for _ in range(80):
+            time.sleep(0.1)
+            new = [f for f in glob.glob(d + "/**/*.mp4", recursive=True) if os.path.getmtime(f) >= was - 0.5]
+            if new:
+                f = max(new, key=os.path.getmtime)
+                n = os.path.getsize(f)
+                time.sleep(0.4)
+                if n and os.path.getsize(f) == n:
+                    print(f)
+                    with open(CACHE + "/rec-card", "w") as o:       # its card comes up, as after a recording
+                        o.write("%f %s\n" % (time.time(), f))
+                    return
+        sys.exit("nothing was written")
+    else:
+        sys.exit(__doc__)
+
+
+def main(a):
+    c = a[1] if len(a) > 1 else ""
+    if c == "list":
+        cmd_list()
+    elif c == "strip" and len(a) == 3:
+        cmd_strip(a[2])
+    elif c == "make" and len(a) > 2:
+        cmd_make(a[2], a[3:])
+    elif c == "star" and len(a) == 3:
+        f, k = video(a[2]), conf()
+        k["stars"] = [x for x in k["stars"] if x != f and os.path.isfile(x)] + ([] if f in k["stars"] else [f])
+        save(k)
+    elif c == "trash" and len(a) == 3:
+        f = video(a[2])
+        if subprocess.run(["gio", "trash", f], capture_output=True).returncode if shutil.which("gio") else 1:
+            t = (os.environ.get("XDG_DATA_HOME") or HOME + "/.local/share") + "/Trash"
+            os.makedirs(t + "/files", exist_ok=True)
+            os.makedirs(t + "/info", exist_ok=True)
+            n = "%d-%s" % (time.time(), os.path.basename(f))
+            with open(t + "/info/" + n + ".trashinfo", "w") as o:
+                from urllib.parse import quote
+                o.write("[Trash Info]\nPath=%s\nDeletionDate=%s\n" % (quote(f), time.strftime("%Y-%m-%dT%H:%M:%S")))
+            shutil.move(f, t + "/files/" + n)
+    elif c == "copy" and len(a) == 3:
+        from urllib.parse import quote
+        subprocess.run(["wl-copy", "-t", "text/uri-list"], input="file://" + quote(video(a[2])) + "\r\n", text=True)
+    elif c == "rename" and len(a) == 4:
+        f, n = video(a[2]), re.sub(r"[/\x00-\x1f]", "", a[3]).strip().lstrip(".")[:120]
+        t = os.path.join(os.path.dirname(f), n + os.path.splitext(f)[1])
+        if not n or os.path.exists(t):
+            sys.exit("ERROR " + ("a name, please" if not n else "that name is taken"))
+        os.rename(f, t)
+        k = conf()
+        if f in k["stars"]:
+            k["stars"] = [t if x == f else x for x in k["stars"]]
+            save(k)
+        print(t)
+    elif c == "replay":
+        replay(a[2:])
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

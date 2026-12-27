@@ -66,7 +66,7 @@ curl -fsSL https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/i
   </tr>
   <tr>
     <td><b>A launcher</b> that finds apps, files, sums and emoji, and a dock that hides when you want.</td>
-    <td><b>Its own apps:</b> Files, Photos, Music and Videos, in the colors of your wallpaper.</td>
+    <td><b>Its own apps:</b> Files, Photos, Music, Videos and Clips (cut, resize and share your recordings), in the colors of your wallpaper.</td>
   </tr>
 </table>
 
@@ -191,6 +191,8 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Themes** | a whole look in one click (DarkShadow, Terminal, Glass, Neon, Ember, Frost), and your colors in VSCodium / VS Code and Discord (Vesktop, Vencord, Equicord, BetterDiscord) |
 | **Care** | Settings > System > Care: what the shell uses part by part with one-click fixes, updates for the whole system (a snapshot first with snapper or timeshift), cleaning up, and **your whole setup in one backup file** to put back anywhere |
 | **Styles** | Settings > Appearance > Themes: 16 styles, among them Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Everforest, Kanagawa, Luxe, OLED, Brutal and Sakura. One click sets the colors, shapes, bar, fonts, notifications and lock screen together |
+| **Clips** | your recordings cut, resized (wide, tall, square), slower or faster, under 10 MB for a chat, or as a GIF; the last moments of your screen with one key (`SUPER + SHIFT + X`, needs gpu-screen-recorder) |
+| **Clipboard** | `SUPER + V`: texts, links, colors and pictures with a big preview, a search that also finds the words in pictures, and pins |
 | **Screenshots** | A card after each shot (edit, copy, pin, delete), a built-in editor with arrows, boxes, blur, steps and text, screenshots pinned over your windows, and QR codes read to the clipboard |
 | **Bar styles** | Settings > Bar & launcher > Bar: the bar styles and 9 workspace styles as live pictures, and how they move |
 | **Equalizer** | the music card of the bar, tab Equalizer: ten bands on a curve you pull like a rope, eight ready ones, your own, and a curve for every output (PipeWire does it; needs WirePlumber 0.5) |
@@ -237,6 +239,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `ALT + Space` | app launcher (DarkShadow Launcher) |
 | `SUPER + Q` | close window |
 | `SUPER + V` | clipboard history |
+| `SUPER + SHIFT + X` | save the last moments of the screen (turn it on in Clips) |
 | `SUPER + SHIFT + V` | toggle floating |
 | `SUPER + P` | pseudo-tile |
 | `SUPER + J` | toggle split direction |

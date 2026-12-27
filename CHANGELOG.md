@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.2.5: clips, and a bigger clipboard
+- **Clips**, a new app (`rice-app clips`, the launcher, or the card after a recording). Your recordings as big pictures, with stars, names and a search. Click one: keep a part of it with two handles on a strip of its pictures, make it wide, tall or square (the sides filled softly with the picture itself, or cut off), smaller, slower or faster, without sound, or **no bigger than 10, 25 or 50 MB** so a chat takes it. Or a GIF. You see it as it will come out. The original always stays.
+- **The last moments** (in Clips, off until you turn it on): the last 30 seconds, one or two minutes of your screen are kept in memory, and `SUPER + SHIFT + X` saves them after it happened. It needs `gpu-screen-recorder`.
+- **The clipboard** (`SUPER + V`) is wide now, with the chosen entry big beside the list: all of a text, a picture, a color, a link that opens. The search also finds **the words in pictures** (with `tesseract`; read on this computer), and you can copy just those. Links and colors are kinds of their own. It no longer waits for its small pictures: they come in while it is open.
+- **Fixed.** Menus in our apps opened to the left of the pointer. The chosen part of a segmented button stuck out of its round ends. Copying a recording from its card with a `#`, a `%` or a letter like `ż` in its name did not work everywhere. Pictures in the clipboard were shown as text with older versions of cliphist.
+
 ## V9.2.4: the day, and the monitor
 - **The day** (`SUPER + ALT + D`, or the button beside the month on the bar): one big panel in the middle of the screen. The time, how much of the day and the year is gone, a month you turn with the wheel or the arrow keys, the holidays that come, the weather with its next hours and days.
 - **Shadow Monitor**, its other side (Tab; also from the CPU on the system card, or the launcher): processor, memory and graphics over the last two minutes, disk, swap and network, and what takes the most, with a way to end it.

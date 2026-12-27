@@ -252,6 +252,7 @@ def default_binds(f, term, files):
         ("Ctrl+Print", "", "screenshot-screen;"),
         ("Alt+Print", "", "screenshot-window;"),
         ("Mod+Shift+R", 'hotkey-overlay-title="Record the screen (again: stop)"', run(b + "rice-hotcorner", "record", "region")),
+        ("Mod+Shift+X", 'hotkey-overlay-title="Save the last moments (Clips)"', run(b + "rice-clips", "replay", "save")),
         # windows
         ("Mod+Q", 'repeat=false hotkey-overlay-title="Close the window"', "close-window;"),
         ("Mod+C", "repeat=false", "close-window;"),
