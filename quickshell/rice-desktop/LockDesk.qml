@@ -34,7 +34,7 @@ QtObject {
             if (mid !== "date") { const m = families[f].filter(function(x) { return x[1] === mid })[0]; return m ? m[0] : families[f][0][0] }
             id = "date"
         }
-        return wc(id).style || ({ visualizer: "strings", date: "flower", words: "left", count: "auto", photo: "auto" })[id] || ""
+        return wc(id).style || ({ visualizer: "rounded", date: "flower", words: "left", count: "auto", photo: "auto" })[id] || ""
     }
     function optOf(id, key, dflt) { return wc(id)[key] ? wc(id)[key] : dflt }
 

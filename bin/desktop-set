@@ -25,7 +25,7 @@ GEOM = ("x", "y", "scale", "w", "h", "opacity", "bg", "style", "flip", "color", 
 # the visualizer's bars (Edit mode > Visualizer)
 VIZ = {"bars": ["16", "32", "48", "64"], "shape": ["square", "rounded", "pill"], "gap": ["thin", "normal", "wide"], "gain": ["1", "1.4", "2", "2.8"],
        "edge": ["bottom", "top", "left", "right"]}
-STYLES = {"visualizer": ["strings", "bars", "mirror", "wave", "dots", "liquid", "orb"], "clock": ["expressive", "stacked", "shape", "analog", "pen", "bubble", "glass", "fine", "rail", "beads", "digital", "line", "cookie", "pixel"],
+STYLES = {"visualizer": ["rounded", "bars", "pills", "blocks", "peaks", "echo"], "clock": ["expressive", "stacked", "shape", "analog", "pen", "bubble", "glass", "fine", "rail", "beads", "digital", "line", "cookie", "pixel"],
           "date": ["flower", "cookie", "clover", "sun", "square", "circle"], "words": ["left", "middle"],
           "count": ["auto", "flower", "cookie", "clover", "sun", "square", "circle"], "photo": ["auto", "whole", "flower", "cookie", "clover", "sun", "square", "circle"]}
 CITIES = ["warsaw", "london", "berlin", "paris", "kyiv", "istanbul", "dubai", "delhi", "singapore", "beijing", "seoul", "tokyo", "sydney",

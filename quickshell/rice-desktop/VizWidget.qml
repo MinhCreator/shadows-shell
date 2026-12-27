@@ -1,15 +1,19 @@
 import Quickshell
 import QtQuick
 
-// Audio visualizer (cava). No background; styles: bars (straight bars like cava in a terminal), mirror, wave, dots,
-// strings (V9.1.7: four strings the music plucks, Strings.qml), liquid (one soft shape with a bright edge) and orb (the cover in your shape with a liquid ring
-// that swells around it).
+// Audio visualizer (cava), flat and without a glow. Styles (V9.4.0):
+//   bars     straight bars like cava in a terminal, with a soft fade (their ends: Bar ends)
+//   rounded  round at the top, straight at the edge of the screen
+//   pills    pills around the middle that grow both ways
+//   blocks   small round blocks on top of each other
+//   peaks    rounded bars, and a cap that stays up for a moment and then falls
+//   echo     rounded bars with their slower shadow behind them
 // colors: accent (your theme color), gradient (it shifts along the bars), rainbow, mono (white, or black on a light wallpaper).
 // flip: grow downwards instead of upwards.
 Item {
     id: vz
     property bool running: true
-    property string style: "bars"
+    property string style: "rounded"
     property string colorMode: "accent"
     property bool flip: false
     property var pal: null            // the widget's palette: tells if the wallpaper behind is light
@@ -23,7 +27,7 @@ Item {
     readonly property int count: nBars === 16 || nBars === 32 || nBars === 48 ? nBars : 64
     readonly property real pitch: width / count
     readonly property real gapK: spacing === "thin" ? 0.16 : (spacing === "wide" ? 0.5 : 0.32)
-    readonly property real gap: style === "dots" ? 4 : (style === "wave" ? 3 : Math.max(2, Math.min(28, pitch * gapK)))
+    readonly property real gap: Math.max(2, Math.min(28, pitch * gapK))
     // the level of bar i: the loudest of the cava bars it covers
     function level(b, i) {
         const k = 64 / count
@@ -61,7 +65,6 @@ Item {
         cv.requestPaint()
     }
     Component.onCompleted: refresh()
-    function css(c, a) { return "rgba(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + "," + a + ")" }
     // the colours are worked out after the change has gone through everything (Qt.callLater): read straight from
     // the accent's change signal, hue and sat were still the old ones, so the bars kept the previous wallpaper's
     // colour until the next change
@@ -77,7 +80,7 @@ Item {
     onSatChanged: vz.refreshLater()
     onToneChanged: vz.refreshLater()
 
-    readonly property bool listening: running && visible && !Look.eco
+    readonly property bool listening: running && visible
     CavaUser { active: vz.listening }
     Connections {
         target: CavaFeed
@@ -85,13 +88,21 @@ Item {
         function onFrame() {
             const p = CavaFeed.bands
             if (p.length === 0) return
-            if (vz.style === "strings") { str.take(p); return }
-            if (vz.style === "liquid") { liq.take(p.map(function(v) { return v * vz.gain })); return }
-            if (vz.style === "orb") { orb.take(p.map(function(v) { return v * vz.gain })); return }
             // rises at once, falls softly
             const o = vz.bars, q = []
             let loud = 0
             for (let i = 0; i < p.length; i++) { const a = o[i] !== undefined ? o[i] : 0; const v = p[i] >= a ? p[i] : a * 0.8 + p[i] * 0.2; q.push(v); if (v > loud) loud = v }
+            // the caps (peaks) and the shadow (echo): they hold for a moment, then fall faster and faster
+            if (vz.style === "peaks" || vz.style === "echo") {
+                const n = vz.count, T = vz.tops.length === n ? vz.tops.slice() : new Array(n).fill(0), V = vz.fall.length === n ? vz.fall.slice() : new Array(n).fill(0)
+                const wait = vz.style === "peaks" ? -7 : 0, g = vz.style === "peaks" ? 0.16 : 0.12
+                for (let i = 0; i < n; i++) {
+                    const v = vz.level(q, i)
+                    if (v >= T[i]) { T[i] = v; V[i] = wait } else { V[i] += 1; if (V[i] > 0) T[i] = Math.max(v, T[i] - V[i] * g) }
+                    if (T[i] > loud) loud = T[i]
+                }
+                vz.tops = T; vz.fall = V
+            }
             // silence: draw the empty picture once, then nothing (no work 30 times a second for no sound)
             if (loud < 0.5 && vz.quiet) return
             vz.quiet = loud < 0.5
@@ -100,138 +111,70 @@ Item {
         }
     }
 
-    // V6.10: the liquid and orb styles are shapes the graphics card draws (not this canvas)
-    readonly property color k1: colorAt(0)
-    readonly property color k2: colorMode === "accent" ? Qt.hsla((hue + 0.09) % 1, sat, tone, 1) : colorAt(count - 1)
-    Strings { id: str; visible: vz.style === "strings"; anchors.fill: parent; c1: vz.k1; c2: vz.colorMode === "accent" ? Qt.hsla((vz.hue + 0.13) % 1, vz.sat, vz.tone, 1) : vz.k2; thick: Math.max(2, Math.min(4, height / 60)); fillA: 0.14; gain: Math.min(1.4, 0.7 + 0.3 * vz.gain) }
-    LiquidWave {
-        id: liq
-        visible: vz.style === "liquid"
-        anchors.fill: parent
-        mode: vz.flip ? "top" : "bottom"; points: Math.max(16, Math.min(40, vz.count / 2)); floor: 0.02
-        c1: vz.k1; c2: vz.k2; fillA: 0.42; lineW: 3
-    }
-    Item {
-        visible: vz.style === "orb"
-        anchors.fill: parent
-        LiquidRing {
-            id: orb
-            anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height); height: width
-            radius: width * 0.3; amp: width * 0.19
-            c1: vz.k1; c2: vz.k2; fillA: 0.45; lineW: 2.5; points: 30
-            NumberAnimation on spin { running: vz.style === "orb" && vz.listening && Player.playing && !Look.covered; from: 0; to: 360; duration: 60000; loops: Animation.Infinite }
-        }
-        ShapeImage {
-            anchors.centerIn: parent
-            width: orb.radius * 2 - 6; height: width
-            kind: Look.shape; source: Player.art
-            empty: Qt.rgba(vz.k1.r, vz.k1.g, vz.k1.b, 0.25); fallbackColor: vz.k1
-        }
-    }
+    property var tops: []
+    property var fall: []
     // everything is drawn here
     property bool quiet: false
     Canvas {
         id: cv
-        visible: vz.style !== "liquid" && vz.style !== "orb" && vz.style !== "strings"
         anchors.fill: parent
         onVisibleChanged: requestPaint()
         onPaint: {
             const c = getContext("2d")
             c.reset()
-            const n = vz.count, W = width, H = height, b = vz.bars
+            const n = vz.count, W = width, H = height, b = vz.bars, sty = vz.style, up = !vz.flip
             if (!b || b.length === 0) return
-            if (vz.style === "bars" || vz.style === "mirror") {
-                // straight bars with flat tops, like cava in a terminal: one soft fade over the whole height,
-                // a little dimmer at the base, brightest in the middle, fading toward the tip
-                const mir = vz.style === "mirror"
-                const span = mir ? H / 2 : H
-                const rr = vz.shape === "pill" ? 0.5 : (vz.shape === "rounded" ? 0.3 : 0)
-                const w = Math.max(1, Math.round(vz.bw))
-                const r = Math.min(w / 2, Math.max(0, w * rr), 14)
-                const cols = vz.cols
-                const one = vz.colorMode === "accent" || vz.colorMode === "mono"
-                function bar(bx, by, bw2, bh2) { if (r > 0.5) c.roundedRect(bx, by, bw2, bh2, r, r); else c.rect(bx, by, bw2, bh2) }
+            const cols = vz.cols, w = Math.max(1, Math.round(vz.bw))
+            const one = vz.colorMode === "accent" || vz.colorMode === "mono"
+            const X = [], L = []
+            for (let i = 0; i < n; i++) { X.push(Math.round(i * (vz.bw + vz.gap))); L.push(Math.max(0, Math.min(1, vz.level(b, i) / 100))) }
+            // every bar in its color; with one color all of them are one path (one fill a frame)
+            function each(draw) {
                 if (one) { c.fillStyle = cols[0] || "#fff"; c.beginPath() }
                 for (let i = 0; i < n; i++) {
-                    const v = Math.max(0, Math.min(1, vz.level(b, i) / 100))
-                    const h = Math.max(Math.max(2, r * 2), Math.round(v * span))
-                    const x = Math.round(i * (vz.bw + vz.gap))
                     if (!one) { c.fillStyle = cols[i] || "#fff"; c.beginPath() }
-                    if (mir) { bar(x, H / 2 - h, w, h); bar(x, H / 2, w, h) }
-                    else bar(x, vz.flip ? 0 : H - h, w, h)
+                    draw(i, X[i])
                     if (!one) c.fill()
                 }
                 if (one) c.fill()
-                // one soft fade over the whole height: a little dimmer at the base, brightest in the middle,
-                // fading toward the tip (two gradients a frame instead of one or two for every bar)
+            }
+            function box(x, y, w2, h2, r) { if (h2 <= 0) return; r = Look.sq ? 0 : Math.min(r, w2 / 2, h2 / 2); if (r > 0.5) c.roundedRect(x, y, w2, h2, r, r); else c.rect(x, y, w2, h2) }
+            // round only at the end that points into the screen
+            function dome(x, h) {
+                const r = Look.sq ? 0 : Math.min(w / 2, 16, h)
+                if (up) { c.moveTo(x, H); c.lineTo(x, H - h + r); c.arcTo(x, H - h, x + r, H - h, r); c.lineTo(x + w - r, H - h); c.arcTo(x + w, H - h, x + w, H - h + r, r); c.lineTo(x + w, H) }
+                else { c.moveTo(x, 0); c.lineTo(x, h - r); c.arcTo(x, h, x + r, h, r); c.lineTo(x + w - r, h); c.arcTo(x + w, h, x + w, h - r, r); c.lineTo(x + w, 0) }
+                c.closePath()
+            }
+            if (sty === "pills") {
+                each(function(i, x) { const h = Math.max(Math.min(w, 18), L[i] * H); box(x, (H - h) / 2, w, h, w / 2) })
+            } else if (sty === "blocks") {
+                const s = Math.max(5, Math.min(14, Math.round(vz.bw * 0.62))), g = Math.max(2, Math.round(s * 0.35))
+                each(function(i, x) {
+                    const k = Math.max(1, Math.round(L[i] * H / (s + g)))
+                    for (let j = 0; j < k; j++) box(x, up ? H - s - j * (s + g) : j * (s + g), w, s, s * 0.4)
+                })
+            } else if (sty === "peaks") {
+                const cap = Math.max(4, Math.min(8, Math.round(w * 0.4))), room = H - cap - 5
+                each(function(i, x) { dome(x, Math.max(cap, L[i] * room)) })
+                each(function(i, x) { const p = Math.min(1, (vz.tops[i] || 0) / 100) * room; box(x, up ? H - Math.max(cap, p) - 5 - cap : Math.max(cap, p) + 5, w, cap, cap / 2) })
+            } else if (sty === "echo") {
+                c.globalAlpha = 0.34
+                each(function(i, x) { dome(x, Math.max(4, Math.min(1, (vz.tops[i] || 0) / 100) * H)) })
+                c.globalAlpha = 1
+                each(function(i, x) { dome(x, Math.max(4, L[i] * H * 0.86)) })
+            } else if (sty === "bars") {
+                const rr = vz.shape === "pill" ? 0.5 : (vz.shape === "rounded" ? 0.3 : 0), r = Math.min(w / 2, w * rr, 14)
+                each(function(i, x) { const h = Math.max(Math.max(2, r * 2), Math.round(L[i] * H)); box(x, up ? H - h : 0, w, h, r) })
+                // one soft fade over the whole height: a little dimmer at the base, brightest in the middle, fading toward the tip
                 c.globalCompositeOperation = "destination-in"
-                // over the whole picture at once; mirror: the same fade both ways from the middle
-                const g = c.createLinearGradient(0, vz.flip && !mir ? H : 0, 0, vz.flip && !mir ? 0 : H)
-                if (mir) {
-                    g.addColorStop(0, "rgba(0,0,0,0.3)"); g.addColorStop(0.25, "rgba(0,0,0,1)"); g.addColorStop(0.5, "rgba(0,0,0,0.82)")
-                    g.addColorStop(0.75, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0.3)")
-                } else {
-                    g.addColorStop(0, "rgba(0,0,0,0.3)"); g.addColorStop(0.5, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0.82)")
-                }
+                const g = c.createLinearGradient(0, up ? 0 : H, 0, up ? H : 0)
+                g.addColorStop(0, "rgba(0,0,0,0.3)"); g.addColorStop(0.5, "rgba(0,0,0,1)"); g.addColorStop(1, "rgba(0,0,0,0.82)")
                 c.fillStyle = g
                 c.fillRect(0, 0, W, H)
                 c.globalCompositeOperation = "source-over"
-            } else if (vz.style === "wave") {
-                const pts = []
-                for (let i = 0; i < n; i++) {
-                    const v = vz.level(b, i) / 100
-                    const x = i * W / (n - 1)
-                    pts.push([x, vz.flip ? v * H * 0.95 : H - v * H * 0.95])
-                }
-                const base = vz.flip ? 0 : H
-                // the fill fades toward the base; the colors run along the wave
-                const fill = c.createLinearGradient(0, 0, W, 0)
-                const line = c.createLinearGradient(0, 0, W, 0)
-                for (let s = 0; s <= 8; s++) {
-                    const col = vz.colorAt(Math.round(s / 8 * (n - 1)))
-                    fill.addColorStop(s / 8, vz.css(col, 0.30))
-                    line.addColorStop(s / 8, vz.css(col, 0.95))
-                }
-                c.beginPath()
-                c.moveTo(0, base)
-                c.lineTo(pts[0][0], pts[0][1])
-                for (let i = 1; i < n; i++) {
-                    const mx = (pts[i - 1][0] + pts[i][0]) / 2, my = (pts[i - 1][1] + pts[i][1]) / 2
-                    c.quadraticCurveTo(pts[i - 1][0], pts[i - 1][1], mx, my)
-                }
-                c.lineTo(W, pts[n - 1][1])
-                c.lineTo(W, base)
-                c.closePath()
-                c.fillStyle = fill
-                c.fill()
-                c.beginPath()
-                c.moveTo(pts[0][0], pts[0][1])
-                for (let i = 1; i < n; i++) {
-                    const mx = (pts[i - 1][0] + pts[i][0]) / 2, my = (pts[i - 1][1] + pts[i][1]) / 2
-                    c.quadraticCurveTo(pts[i - 1][0], pts[i - 1][1], mx, my)
-                }
-                c.lineWidth = 3
-                c.lineCap = "round"
-                c.strokeStyle = line
-                c.stroke()
             } else {
-                const d = Math.max(2, Math.min(vz.bw, 10))
-                const step = d + 3
-                for (let i = 0; i < n; i++) {
-                    const v = vz.level(b, i) / 100
-                    const k = Math.max(1, Math.round(v * H / step))
-                    const x = i * (vz.bw + vz.gap) + vz.bw / 2
-                    c.fillStyle = vz.cols[i] || "#fff"
-                    for (let j = 0; j < k; j++) {
-                        const y = vz.flip ? d / 2 + j * step : H - d / 2 - j * step
-                        c.globalAlpha = 0.35 + 0.6 * (1 - j / Math.max(1, k))
-                        c.beginPath()
-                        c.arc(x, y, d / 2, 0, Math.PI * 2)
-                        c.fill()
-                    }
-                }
-                c.globalAlpha = 1
+                each(function(i, x) { dome(x, Math.max(Math.min(w / 2, 8), L[i] * H)) })
             }
         }
     }

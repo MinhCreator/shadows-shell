@@ -451,6 +451,7 @@ Item {
                 key: "visualizer"; visible: ep.mode !== "dock"
                 order: 2
                 readonly property var w: ep.root && ep.root.wins["visualizer"] ? ep.root.wins["visualizer"] : null
+                readonly property bool flat: !!ep.root && ep.root.styleOf("visualizer") === "bars"      // the other styles have ends of their own
                 readonly property bool vOn: ep.root ? ep.root.enabledOf("visualizer") : false
                 icon: "graphic_eq"; glyph: ""; title: Tr.t("Visualizer")
                 // V6.84: any screen edge (left and right: the bars grow sideways out of it)
@@ -464,7 +465,7 @@ Item {
                     if (e === "left" || e === "right") { w.fw = t; w.fh = sh; w.py = 0; w.px = e === "left" ? 0 : sw - t }
                     else { w.fw = sw; w.fh = t; w.px = 0; w.py = e === "top" ? 0 : sh - t }
                 }
-                sub: vOn ? (Tr.t(ep.cap(viz.edge)) + "  ·  " + (ep.root ? ep.root.styleOf("visualizer") : "")) : Tr.t("Off")
+                sub: vOn ? (Tr.t(ep.cap(viz.edge)) + "  ·  " + (ep.root ? Tr.t(ep.cap(ep.root.styleOf("visualizer"))) : "")) : Tr.t("Off")
                 Switchy { label: Tr.t("On"); on: viz.vOn; onFlipped: function(v) { if (v) ep.root.addWidget("visualizer"); else ep.root.removeWidget("visualizer") } }
                 Label { text: Tr.t("Screen edge") }
                 Pills { options: [["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]]; current: viz.edge
@@ -477,7 +478,7 @@ Item {
                         viz.place(v, t); ep.root.saveGeom("visualizer")
                     } }
                 Label { text: Tr.t("Style") }
-                Pills { options: [["strings", "Strings"], ["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]]; current: ep.root ? ep.root.styleOf("visualizer") : "strings"
+                Pills { options: [["rounded", "Rounded"], ["bars", "Bars"], ["pills", "Pills"], ["blocks", "Blocks"], ["peaks", "Peaks"], ["echo", "Echo"]]; current: ep.root ? ep.root.styleOf("visualizer") : "rounded"
                     onChosen: function(v) { ep.root.setStyle("visualizer", v) } }
                 Label { text: Tr.t("Colors") }
                 Pills { options: [["accent", "Theme"], ["gradient", "Gradient"], ["rainbow", "Rainbow"], ["mono", "Mono"]]
@@ -491,8 +492,8 @@ Item {
                 Pills { options: [["1", "Calm"], ["1.4", "Normal"], ["2", "High"], ["2.8", "Max"]]
                     current: ep.root ? String(ep.root.optOf("visualizer", "gain", "1.4")) : "1.4"
                     onChosen: function(v) { ep.root.setOpt("visualizer", "gain", v) } }
-                Label { text: Tr.t("Bar ends") }
-                Pills { options: [["square", "Square"], ["rounded", "Rounded"], ["pill", "Pill"]]
+                Label { visible: viz.flat; text: Tr.t("Bar ends") }
+                Pills { visible: viz.flat; options: [["square", "Square"], ["rounded", "Rounded"], ["pill", "Pill"]]
                     current: ep.root ? ep.root.optOf("visualizer", "shape", "square") : "square"
                     onChosen: function(v) { ep.root.setOpt("visualizer", "shape", v) } }
                 Label { text: Tr.t("Space between") }

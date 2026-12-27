@@ -32,7 +32,7 @@ ShellRoot {
     // every widget there is (one frame each in Edit mode); free = free width and height instead of scaling
     readonly property var allWidgets: [
         { id: "visualizer", name: "Visualizer", icon: "\udb85\udc7d", free: true,
-          styles: [["strings", "Strings"], ["bars", "Bars"], ["mirror", "Mirror"], ["wave", "Wave"], ["dots", "Dots"], ["liquid", "Liquid"], ["orb", "Orb"]],
+          styles: [["rounded", "Rounded"], ["bars", "Bars"], ["pills", "Pills"], ["blocks", "Blocks"], ["peaks", "Peaks"], ["echo", "Echo"]],
           optKey: "color", opts: [["accent", "Theme color"], ["gradient", "Gradient"], ["rainbow", "Rainbow"], ["mono", "White / black"]], optDefault: "accent" },
         { id: "clock", name: "Clock", icon: "\uf017", styles: [["pen", "Line"], ["bubble", "Bubble"], ["glass", "Glass"], ["fine", "Hair"], ["rail", "Rail"], ["beads", "Beads"], ["expressive", "Expressive"], ["stacked", "Stacked"], ["shape", "Shape"], ["analog", "Analog"]],
           optKey: "font", opts: [["default", "Font: Default"], ["bebas", "Bebas Neue"], ["orbitron", "Orbitron"], ["outfit", "Outfit"],
@@ -92,9 +92,11 @@ ShellRoot {
             id = "date"                 // the date: its shape is its own style
         }
         const w = wins[id]
+        // (a style of before V9.4.0 is drawn as Rounded: VizWidget.qml)
+        if (id === "visualizer") { const v = (w && w.sty) || wc(id).style; return rawInfo(id).styles.some(function(s) { return s[0] === v }) ? v : "rounded" }
         if (w && w.sty) return w.sty
         if (id !== "clock" && wc(id).style) return wc(id).style
-        return id === "clock" ? (cfg.clock && cfg.clock.style ? cfg.clock.style : "expressive") : (id === "visualizer" ? "strings" : (id === "date" ? "flower" : (id === "words" ? "left" : (id === "count" || id === "photo" ? "auto" : ""))))
+        return id === "clock" ? (cfg.clock && cfg.clock.style ? cfg.clock.style : "expressive") : (id === "visualizer" ? "rounded" : (id === "date" ? "flower" : (id === "words" ? "left" : (id === "count" || id === "photo" ? "auto" : ""))))
     }
     // the second choice of a widget (visualizer color, clock font)
     function optOf(id, key, dflt) {
@@ -670,10 +672,10 @@ ShellRoot {
             Component.onCompleted: root.reg(wid, vizWin)
             Component.onDestruction: root.unreg(wid)
             // V6.84: on any screen edge. Left and right are the bottom one turned on its side (the bars grow out of
-            // that edge); the orb stays upright
+            // that edge)
             readonly property string edge: root.optOf("visualizer", "edge", vizWin.flp ? "top" : "bottom")
-            readonly property bool side: (edge === "left" || edge === "right") && style0 !== "orb"
-            readonly property string style0: vizWin.sty !== "" ? vizWin.sty : (root.wc("visualizer").style || "strings")
+            readonly property bool side: (edge === "left" || edge === "right")
+            readonly property string style0: vizWin.sty !== "" ? vizWin.sty : (root.wc("visualizer").style || "rounded")
             // the edge changed somewhere else (Settings > Desktop): the window moves to that edge, as thick as before
             onEdgeChanged: Qt.callLater(vizWin.fitEdge)
             function fitEdge() {

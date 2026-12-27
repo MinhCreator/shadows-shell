@@ -266,13 +266,12 @@ PanelWindow {
     }
 
     // a module with nothing to show right now takes no room (music without a player, a battery on a desktop)
-    function modShows(n) { return n === "media" ? player !== null : (n === "battery" ? hasBatt : true) }
+    function modShows(n) { return n === "battery" ? hasBatt : true }
     function compFor(n) {
         switch (n) {
         case "launcher": return cLauncher
         case "workspaces": return cWs
         case "island": case "clock": return cClock
-        case "media": return cMedia
         case "tray": return cTray
         case "volume": return cVolume
         case "network": return cNet
@@ -376,11 +375,6 @@ PanelWindow {
         }
     }
 
-    Component { id: cMedia
-        Btn { visible: vb.player !== null; icon: vb.player && vb.player.isPlaying ? "pause" : "music_note"; glyph: String.fromCodePoint(vb.player && vb.player.isPlaying ? 0xF03E4 : 0xF075A)
-            onHit: function(m) { if (vb.player) vb.player.togglePlaying() } }
-    }
-
     Component { id: cTray
         Column { spacing: 6
             Repeater {
@@ -462,6 +456,6 @@ PanelWindow {
         Btn { id: dbtn; icon: "calendar_month"; glyph: String.fromCodePoint(0xF00F0); onHit: function(m) { vb.pop("calendar", dbtn) } }
     }
     Component { id: cViz
-        BarViz { vertical: true; style: "bars"; count: 10; thick: vb.barW - 18; active: vb.on; color: vb.goo ? gp.primary : vb.fg }
+        BarViz { vertical: true; count: 10; thick: vb.barW - 18; active: vb.on; color: vb.goo ? gp.primary : vb.fg }
     }
 }

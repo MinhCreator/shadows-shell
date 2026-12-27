@@ -88,6 +88,8 @@ PanelWindow {
     property var pourer: null                                     // the one that stands on the bar now (Pourer.qml)
     property var nf: null                                         // Notifs.qml, for the island
     // (while a card or the launcher hangs on the bar a notification is a pop-up: the island's lay over that card)
+    // another card is open, or on its way: the player of the island stays away
+    readonly property bool cardOpen: barPop.open || trayMenu.open || pourer !== null || popNext !== null
     readonly property bool cardHangs: barPop.open || trayMenu.open || pourer !== null || isl.pinned
     readonly property bool islandNotifs: hasIsland && bc.island_dynamic !== false && bc.island_notifs !== false && !cardHangs
     readonly property bool islandVolume: hasIsland && bc.island_dynamic !== false && bc.island_volume !== false
@@ -385,7 +387,6 @@ PanelWindow {
         case "launcher": return mLauncher
         case "workspaces": return mWorkspaces
         case "title": return mTitle
-        case "media": return mMedia
         case "clock": return mClock
         case "tray": return mTray
         case "volume": return mVolume
@@ -398,7 +399,6 @@ PanelWindow {
         case "visualizer": return mViz
         case "weather": return mWeather
         case "sysmon": return mSysmon
-        case "focus": return mFocus
         case "music": return mMusic
         }
         return null
@@ -474,17 +474,6 @@ PanelWindow {
                 source: tt.appIcon
                 opacity: visible ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } } }
         }
-    }
-
-    Component { id: mMedia
-        Text { id: mt; readonly property bool shown: bar.track !== ""; height: bar.barH; verticalAlignment: Text.AlignVCenter
-            width: Math.min(implicitWidth, 220); elide: Text.ElideRight
-            // the last song stays written while the module folds away (paused, stopped)
-            property string keep: ""
-            Component.onCompleted: keep = bar.track
-            Connections { target: bar; function onTrackChanged() { if (bar.track !== "") mt.keep = bar.track } }
-            text: "\u266a  " + keep
-            color: bar.dim; font.family: Fonts.main; font.pixelSize: 12 }
     }
 
     Component { id: mClock
@@ -626,7 +615,7 @@ PanelWindow {
     // the music, as a few moving bars (Settings > Bar > Modules: Visualizer)
     Component { id: mViz
         Item { property bool shown: true; width: vz.implicitWidth + 8; height: bar.barH
-            BarViz { id: vz; anchors.centerIn: parent; active: bar.on; style: "strings"; size: "medium"
+            BarViz { id: vz; anchors.centerIn: parent; active: bar.on
                 thick: bar.barH - 8; color: gp.primary }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (bar.player) bar.player.togglePlaying() }
         }
@@ -641,7 +630,17 @@ PanelWindow {
     StatsHold { on: (bar.on || bar.ghostOnly) && (bar.hasMod("sysmon") || (barPop.open && barPop.kind === "system")) }
     // a side bar (VBar.qml) opens these cards too: "TIME KIND [X [TAB]]" in ~/.cache/rice/barpop-open
     Trigger { name: bar.extra ? "" : "barpop-open"; onFired: function(o) { const p = o.trim().split(" "); if (!bar.takesCards) { bar.askCard(p[1] || "calendar", p[3] !== undefined ? parseFloat(p[3]) : -1); return } if (p[3] !== undefined) barPop.setTab(p[1], parseInt(p[3]) || 0); barPop.toggle(p[1] || "calendar", p[2] !== undefined ? parseFloat(p[2]) : 200) } }
-    function popAt(it, k) { const p = it.mapToItem(body, it.width / 2, 0); barPop.fromW = it.width + 16; barPop.toggle(k, p.x) }
+    // V9.4.0: the player that hangs from the island goes back in first, then the card comes out: never one over the other
+    property var popNext: null
+    function popAt(it, k) {
+        const x = it.mapToItem(body, it.width / 2, 0).x, w = it.width + 16
+        if (isl.cardShown) { popNext = [k, x, w]; isl.closeCards(); isl.note = null; return }
+        barPop.fromW = w; barPop.toggle(k, x)
+    }
+    Connections {
+        target: isl
+        function onCardShownChanged() { const n = bar.popNext; if (isl.cardShown || !n) return; barPop.fromW = n[2]; barPop.toggle(n[0], n[1]); bar.popNext = null }
+    }
     // ---------- V9.1.7: the part of the bar a card comes out of ----------
     readonly property color skin: flow || card || notch ? flowFill : bg
     property var slots: []                       // the modules (the Pills style: each is a host of its own)
@@ -689,81 +688,6 @@ PanelWindow {
             }
             MouseArea { id: wm2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); bar.popAt(parent, "weather") } }
             HoverLine { on: wm2.containsMouse; color: bar.fg }
-        }
-    }
-    // ---------- V6.60 focus mode (rice-focus): the time left of your work or your break ----------
-    property var fc: ({ phase: "idle" })
-    property real fcNow: Date.now() / 1000
-    readonly property bool focusLaid: laid(lay, "focus")
-    Trigger {
-        path: bar.focusLaid ? bar.home + "/.cache/rice/focus.json" : ""
-        every: 3000
-        onContent: function(t) { try { bar.fc = t.trim() === "" ? ({ phase: "idle" }) : JSON.parse(t) } catch (e) { } }
-    }
-    readonly property real fcLeft: fc.phase === "idle" ? 0 : (fc.paused ? (fc.left || 0) : Math.max(0, (fc.end || 0) - fcNow))
-    Timer {
-        interval: 1000; repeat: true; running: bar.focusLaid && bar.fc.phase !== "idle" && !bar.fc.paused
-        onTriggered: {
-            bar.fcNow = Date.now() / 1000
-            // the main bar moves the phase on when it is over (rice-focus notifies)
-            if (!bar.extra && bar.fcLeft <= 0) bar.run("\"$HOME/.local/bin/rice-focus\" next")
-        }
-    }
-    function fcText(sec) { const m = Math.floor(sec / 60), x = Math.floor(sec % 60); return m + ":" + (x < 10 ? "0" : "") + x }
-    Component { id: mFocus
-        Item {
-            id: fm
-            property bool shown: true
-            readonly property bool on: bar.fc.phase !== "idle"
-            readonly property bool brk: bar.fc.phase === "break"
-            readonly property real frac: on && bar.fc.len > 0 ? Math.max(0, Math.min(1, 1 - bar.fcLeft / bar.fc.len)) : 0
-            readonly property color tint: brk ? Qt.tint(gp.primary, Qt.rgba(1, 0.75, 0.45, 0.45)) : (bar.goo ? gp.primary : bar.fg)
-            width: fr.width + (on ? 14 : 6); height: bar.barH
-            Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
-            // a soft pill while it runs
-            Rectangle {
-                anchors.centerIn: parent; width: parent.width; height: Math.min(bar.barH - 8, 28); radius: Look.sq ? 0 : height / 2
-                color: Qt.rgba(fm.tint.r, fm.tint.g, fm.tint.b, fm.on ? (fma.containsMouse ? 0.24 : 0.16) : (fma.containsMouse ? 0.1 : 0))
-                Behavior on color { ColorAnimation { duration: 200 } }
-            }
-            Row {
-                id: fr
-                anchors.centerIn: parent; spacing: 6
-                Item {
-                    width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter
-                    Canvas {
-                        anchors.fill: parent; visible: fm.on
-                        readonly property real v: fm.frac
-                        readonly property color c: fm.tint
-                        onVChanged: requestPaint(); onCChanged: requestPaint(); onVisibleChanged: requestPaint()
-                        onPaint: {
-                            const g = getContext("2d"); g.reset(); g.lineWidth = 2.2; g.lineCap = "round"
-                            g.strokeStyle = Qt.rgba(c.r, c.g, c.b, 0.25); g.beginPath(); g.arc(10, 10, 8.5, 0, Math.PI * 2); g.stroke()
-                            if (v > 0.003) { g.strokeStyle = c; g.beginPath(); g.arc(10, 10, 8.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * v); g.stroke() }
-                        }
-                    }
-                    MIcon { anchors.centerIn: parent; size: fm.on ? 11 : 18; filled: fm.on
-                        name: fm.brk ? "coffee" : (bar.fc.paused ? "pause" : (fm.on ? "bolt" : "timer"))
-                        glyph: String.fromCodePoint(fm.brk ? 0xF0176 : 0xF13AB); color: fm.on ? fm.tint : bar.dim }
-                }
-                Text {
-                    visible: fm.on; anchors.verticalCenter: parent.verticalCenter
-                    text: bar.fcText(bar.fcLeft)
-                    font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold; font.features: { "tnum": 1 }
-                    color: fm.tint; opacity: bar.fc.paused ? 0.6 : 1
-                    SequentialAnimation on opacity { running: bar.fc.paused === true; loops: Animation.Infinite
-                        NumberAnimation { to: 0.3; duration: 700 } NumberAnimation { to: 0.8; duration: 700 } }
-                }
-            }
-            MouseArea {
-                id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                onClicked: function(e) {
-                    Sfx.play("click")
-                    bar.run("\"$HOME/.local/bin/rice-focus\" " + (e.button === Qt.LeftButton ? "toggle" : (e.button === Qt.MiddleButton ? "skip" : "stop")))
-                    bar.fcNow = Date.now() / 1000
-                }
-            }
         }
     }
     Component { id: mSysmon

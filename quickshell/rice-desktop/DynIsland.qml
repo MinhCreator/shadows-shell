@@ -47,7 +47,7 @@ Item {
     onNoteChanged: if (note) said = { app: String(note.appName || ""), icon: String(note.appIcon || ""), sum: String(note.summary || ""), body: String(note.body || "").replace(/<[^>]*>/g, "") }
     readonly property string mode: flash !== "" ? flash : (bar && bar.recOn ? "rec" : "idle")
     readonly property string cardWant: note ? "notif"
-        : ((pinned || hoverOpen) && Player.has && !ghost ? "media" : "")
+        : ((pinned || hoverOpen) && Player.has && !ghost && !(bar && bar.cardOpen) ? "media" : "")
     readonly property bool big: cardWant !== ""
     function show(what, ms) { if (flash !== what && what !== "ws") bump.restart(); flash = what; flashT.interval = ms; flashT.restart() }
     // something new in the island: it gives a small squeeze, like a drop landing
@@ -202,7 +202,7 @@ Item {
         if (hovering) { closeT.stop(); pinT.stop(); if (on("island_hover") && !big && !ghost) openT.restart() }
         else { openT.stop(); closeT.restart(); if (pinned) pinT.restart() }
     }
-    Timer { id: openT; interval: 280; onTriggered: isl.hoverOpen = Player.has }
+    Timer { id: openT; interval: 280; onTriggered: isl.hoverOpen = Player.has && !isl.bar.cardOpen }     // (V9.4.0: a click while it waited opened both, one over the other)
     Timer { id: closeT; interval: 450; onTriggered: isl.hoverOpen = false }
     Timer { id: pinT; interval: Math.max(2, isl.cfg.island_close || 4) * 1000; onTriggered: isl.pinned = false }
     // the player closes by itself when nothing plays any more

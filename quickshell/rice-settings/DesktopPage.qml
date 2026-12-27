@@ -329,9 +329,9 @@ Item {
         SectionTitle { text: I18n.t("Visualizer") }
         SegRow {
             label: I18n.t("Style")
-            desc: I18n.t("Strings the music plucks, bars, a wave or one soft shape")
-            options: [{ label: I18n.t("Strings"), value: "strings" }, { label: I18n.t("Bars"), value: "bars" }, { label: I18n.t("Mirror"), value: "mirror" }, { label: I18n.t("Wave"), value: "wave" }, { label: I18n.t("Dots"), value: "dots" }, { label: I18n.t("Liquid"), value: "liquid" }, { label: I18n.t("Orb"), value: "orb" }]
-            current: page.wv("visualizer", "style", "strings")
+            desc: I18n.t("Bars with round tops, pills, blocks, or caps that fall")
+            options: [["Rounded", "rounded"], ["Bars", "bars"], ["Pills", "pills"], ["Blocks", "blocks"], ["Peaks", "peaks"], ["Echo", "echo"]].map(function(o) { return { label: I18n.t(o[0]), value: o[1] } })
+            current: page.wv("visualizer", "style", "rounded")
             onChosen: function(v) { page.ctl.dwset("visualizer", "style", v) }
         }
         SegRow {

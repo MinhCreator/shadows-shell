@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.4.0: a visualizer in Material 3
+- **The visualizer on the bar** is a row of soft pills in your theme's color again, flat and without a glow. Without music they rest as dots.
+- **The visualizer on the desktop has new styles**: Rounded (round tops, the new default), Pills (around the middle), Blocks, Peaks (caps that stay up for a moment and fall) and Echo (a slower shadow behind the bars). Bars stays. Strings, Mirror, Wave, Dots, Liquid and Orb are gone; whoever had one of them has Rounded now.
+- **It moves on battery too**, about 20 times a second. It was off there.
+- **One card at a time in the middle of the bar.** With music on, a click on the clock opened the player and the calendar over each other. Now the player goes back in first, then the card comes out.
+- **Bar modules**: the second Music module (only text) and the Focus timer are gone, with `rice-focus`. Music with its player card stays, and so does the Focus timer widget on the desktop.
+
 ## V9.3.5: your own wallpaper folder
 - The three new wallpapers of V9.3.4 counted as yours when the shell looks for the folder with your wallpapers, so it could pick ours instead of a small folder of your own. Now they count as ours.
 

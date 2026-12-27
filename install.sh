@@ -1221,11 +1221,14 @@ reimagined_cleanup() {
   for x in I18nData StarField PresetPreview PresetScene LiquidWave PassField WavyRing ShapeImage AutostartPage NcMini PanelMock PopupMock ZoneCard; do rm -f "$HOME/.config/quickshell/rice-settings/$x.qml"; done
   for x in WeatherWidget CalendarWidget UserCard NotesWidget NowRingWidget PlayPillWidget LyricsWidget GaugeWidget \
     ProgressWidget WeatherPillsWidget TodoWidget Vibe VibeCover VibeEdge VibeWeather VibeLyrics VibeUser VizStrip \
-    Garland Snow HugShape ScreenFrame BlackHoleMark NotchShape MusicPop VolumeMenu BatteryMenu WifiMenu BluetoothMenu PowerMenu; do
+    Garland Snow HugShape Strings LiquidWave LiquidRing ScreenFrame BlackHoleMark NotchShape MusicPop VolumeMenu BatteryMenu WifiMenu BluetoothMenu PowerMenu; do
     rm -f "$HOME/.config/quickshell/rice-desktop/$x.qml"
   done
+  # V9.4.0: the glowing strings of the visualizer and the Focus module of the bar with its program (the Focus widget stays)
+  rm -f "$HOME/.config/quickshell/rice-desktop/strings.frag" "$HOME/.config/quickshell/rice-desktop/strings.frag.qsb" "$HOME/.config/quickshell/rice-lockscreen/strings.frag.qsb" \
+    "$HOME/.local/bin/rice-focus" "$HOME/.cache/rice/focus.json"
   rm -f "$HOME/.config/quickshell/rice-desktop/HubControls.qml" "$HOME/.config/rice/quick-place" "$HOME/.config/quickshell/rice-settings/MoonLogo.qml" "$HOME/.config/quickshell/rice-welcome/MoonLogo.qml"
-  for x in LockBeat CavaFeed CavaUser LiquidWave LiquidRing; do rm -f "$HOME/.config/quickshell/rice-lockscreen/$x.qml"; done
+  for x in LockBeat CavaFeed CavaUser LiquidWave LiquidRing Strings; do rm -f "$HOME/.config/quickshell/rice-lockscreen/$x.qml"; done
   return 0
 }
 # V4.52 removed the hot corner panel: take its files out

@@ -607,8 +607,8 @@ SHARED = ["Look", "Fonts", "DashFont", "MIcon", "T", "Blob", "ShapeImage", "Wavy
           "RoundImage", "NPal", "Trigger", "Shadow", "Tr", "Digits", "Depth", "LockFace", "Frost", "Glyphs",
           "Fest", "Snowfall", "SnowCap"]
 # ... and, when there are widgets on it, everything they are made of
-SHARED_WIDGETS = ["LockWidgets", "LockWidget", "WidgetBody", "WPal", "LumGrid", "Card", "CavaFeed", "CavaUser", "Frame", "Holi", "LiquidRing", "LiquidWave",
-                  "LyricLine", "Lyrics", "LyricsUser", "Player", "Sfx", "SfxBank", "SlowSpin", "SmoothWheel", "Sparkline", "Stats", "StatsHold", "Strings",
+SHARED_WIDGETS = ["LockWidgets", "LockWidget", "WidgetBody", "WPal", "LumGrid", "Card", "CavaFeed", "CavaUser", "Frame", "Holi", 
+                  "LyricLine", "Lyrics", "LyricsUser", "Player", "Sfx", "SfxBank", "SlowSpin", "SmoothWheel", "Sparkline", "Stats", "StatsHold",
                   "WxIcon", "MediaWidget", "ResourcesWidget", "BatteryWidget", "FocusWidget", "SkyWidget", "PlayerWidget", "StorageWidget",
                   "TrioWidget", "ForecastWidget", "MusicCardWidget", "DatePillWidget", "WeekWidget", "MonthWidget", "PhotoPic", "CountWidget", "PhotoWidget", "WorldWidget",
                   "NetWidget", "WordsWidget", "DateWidget", "VizWidget"]
@@ -623,7 +623,7 @@ def sync_shared(widgets=False):
                 os.remove(LOCKQS + "/%s.qml" % n)
             except OSError:
                 pass
-    for n in [x + ".qml" for x in SHARED + (SHARED_WIDGETS if widgets else [])] + (["strings.frag.qsb"] if widgets else []):
+    for n in [x + ".qml" for x in SHARED + (SHARED_WIDGETS if widgets else [])]:
         src, dst = QS + "/rice-desktop/" + n, LOCKQS + "/" + n
         try:
             if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):

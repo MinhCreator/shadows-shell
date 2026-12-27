@@ -1,6 +1,26 @@
 {
- "version": "9.3.5",
+ "version": "9.4.0",
  "slides": [
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "A visualizer in Material 3",
+   "body": "Soft, flat pills in your colors on the bar, and new styles on the desktop: Rounded, Pills, Blocks, Peaks and Echo.",
+   "points": [
+    "It moves on battery too",
+    "Turn it on in Settings: Desktop, Widgets"
+   ],
+   "page": 12
+  },
+  {
+   "kind": "Fixed",
+   "art": "scroll",
+   "title": "One card at a time",
+   "body": "With music on, a click on the clock opened two cards over each other. Now one goes in before the other comes out.",
+   "points": [
+    "The second Music module and the Focus module left the bar"
+   ]
+  },
   {
    "kind": "New features",
    "art": "scroll",
@@ -37,28 +57,6 @@
     "It takes itself down after the 6th of January"
    ],
    "page": 63
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "Themes with pictures",
-   "body": "Every theme has a 3D picture of its own, with a small desktop on it that shows its bar, corners, font and shape.",
-   "points": [
-    "The picture can become your wallpaper too"
-   ],
-   "page": 34
-  },
-  {
-   "kind": "Fixed",
-   "art": "scroll",
-   "title": "niri, polished",
-   "body": "Glass is there from the first moment, corners are smooth, and the wallpaper stays still while workspaces slide over it.",
-   "points": [
-    "Notifications show every time again, on Hyprland too",
-    "Widgets lie on an empty workspace right away",
-    "The Dynamic Island no longer pushes what is beside it"
-   ],
-   "page": 0
   }
  ]
 }

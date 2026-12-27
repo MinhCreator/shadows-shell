@@ -10,6 +10,7 @@ Singleton {
     id: feed
     property int users: 0
     property var bands: []
+    property real last: 0
     signal frame()
     Process {
         command: [Quickshell.env("HOME") + "/.local/bin/rice-cava"]
@@ -17,6 +18,8 @@ Singleton {
         stdout: SplitParser {
             onRead: function(line) {
                 if (Look.calm) return
+                // V9.4.0: on battery it goes on, about 20 times a second (it was off there, and looked broken)
+                if (Look.eco) { const now = Date.now(); if (now - feed.last < 42) return; feed.last = now }
                 const s = line.split(";"), p = []
                 for (let i = 0; i < s.length; i++) if (s[i].length > 0) p.push(+s[i])
                 if (p.length === 0) return

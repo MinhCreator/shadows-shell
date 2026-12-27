@@ -13,11 +13,11 @@ Item {
 
     readonly property var info: ({
         "launcher": ["\udb80\udc3b", "Launcher"], "workspaces": ["\udb80\uddd8", "Workspaces"], "title": ["\udb81\uddb2", "Window title"],
-        "media": ["\udb81\udf5a", "Music"], "tray": ["\udb81\udd70", "Tray"],
+        "tray": ["\udb81\udd70", "Tray"],
         "volume": ["\udb81\udd7e", "Volume"], "network": ["\udb81\udda9", "Wi-Fi"], "bluetooth": ["\udb80\udcaf", "Bluetooth"],
         "battery": ["\udb80\udc79", "Battery"], "notifications": ["\udb80\udc9a", "Notifications"], "power": ["\udb81\udc25", "Power"],
         "island": ["\udb80\udd50", "Island (clock)"], "visualizer": ["\udb81\udc7d", "Visualizer"],
-        "weather": ["\udb81\udd99", "Weather"], "sysmon": ["\udb80\udd28", "System (CPU, RAM, disk)"], "music": ["\udb81\udf5a", "Music (player card)"], "focus": ["\udb84\udfab", "Focus (work and break timer)"]
+        "weather": ["\udb81\udd99", "Weather"], "sysmon": ["\udb80\udd28", "System (CPU, RAM, disk)"], "music": ["\udb81\udf5a", "Music (player card)"]
     })
     readonly property var subsAll: []
     readonly property var defaults: ({

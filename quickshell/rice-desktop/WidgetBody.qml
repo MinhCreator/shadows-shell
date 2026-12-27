@@ -49,8 +49,8 @@ Item {
         Item {
             id: vh
             readonly property string edge: wb.conf.edge || (wb.flip ? "top" : "bottom")
-            readonly property string style: wb.sty !== "" ? wb.sty : (wb.conf.style || "strings")
-            readonly property bool side: (edge === "left" || edge === "right") && style !== "orb"
+            readonly property string style: wb.sty !== "" ? wb.sty : (wb.conf.style || "rounded")
+            readonly property bool side: (edge === "left" || edge === "right")
             VizWidget { anchors.centerIn: parent
                 width: vh.side ? parent.height : parent.width; height: vh.side ? parent.width : parent.height; rotation: !vh.side ? 0 : (vh.edge === "left" ? 90 : -90)
                 running: wb.running; style: vh.style; flip: vh.edge === "top"; pal: wb.pal; colorMode: wb.color !== "" ? wb.color : "accent"
