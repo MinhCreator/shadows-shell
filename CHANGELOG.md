@@ -1,5 +1,9 @@
 # Changelog
 
+## V9.3.2: snow on battery
+- **The snow falls on battery too.** With the charger out it hung still in the air, and the snow on windows and widgets did not come at all. Now it goes on, a little lighter (20 pictures a second instead of 30), and the lights keep twinkling.
+- **Rest on battery** (Settings > Appearance > Christmas > Snow, off): turn it on to save power. The falling snow then goes away until the charger is in, instead of standing still.
+
 ## V9.3.1: snow you can sweep
 - **Snow gathers on your windows** (Settings > Appearance > Christmas > Snow, off until you turn it on): it falls on the top edge of the windows and piles up there. Sweep it off with the mouse and it flies away; drag a floating window and its snow falls down. Then it gathers again. It never takes a click from a window.
 - **The same on your widgets**, with a switch of its own: the music player, the calendar, the world clock and the other cards. The clock itself stays free.

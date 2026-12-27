@@ -1,5 +1,5 @@
 {
- "version": "9.3.1",
+ "version": "9.3.2",
  "slides": [
   {
    "kind": "New features",
@@ -8,7 +8,8 @@
    "body": "Snow can gather on your windows and widgets. Sweep it off with the mouse, or drag a floating window and it falls down.",
    "points": [
     "Off until you turn it on: Christmas, Snow",
-    "It never takes a click from a window"
+    "It never takes a click from a window",
+    "It falls on battery too now"
    ],
    "page": 63
   },

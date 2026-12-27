@@ -24,7 +24,12 @@ Singleton {
     // the lights change places every now and then: one clock for all of them, and it only runs while some are seen
     property int lit: 0
     property int seen: 0
-    property bool calm: false                 // on battery, in gaming mode: they just shine
+    // V9.3.2: on battery it goes on, a little lighter (20 pictures a second instead of 30). It used to stop there, and the snow hung still
+    // in the air. Only with "Rest on battery" it goes away until the charger is in; in gaming mode always
+    property bool battery: false
+    property bool quiet: false
+    readonly property bool calm: quiet || battery && c.rest_batt === true
+    readonly property int beat: battery ? 50 : 33
     Timer { interval: 1700; repeat: true; running: fest.lights === "twinkle" && fest.seen > 0 && !fest.calm; onTriggered: fest.lit = 1 - fest.lit }
     function art(n) { return "file://" + Quickshell.shellPath("../rice-desktop/xmas/" + n) }       // (the pictures are there once, for all three)
 

@@ -98,7 +98,7 @@ Scope {
         Loader {
             anchors.fill: parent
             active: Fest.snow !== "" && !Look.flat
-            sourceComponent: Snowfall { opacity: Desk.shown ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
+            sourceComponent: Snowfall { opacity: Desk.shown && !Fest.calm ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
         }
         // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper
         Rectangle {

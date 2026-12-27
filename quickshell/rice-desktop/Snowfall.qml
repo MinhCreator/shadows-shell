@@ -10,7 +10,7 @@ Item {
     property real speed: 1
     clip: true
     property real t: 40
-    Timer { interval: 33; repeat: true; running: sf.running && sf.visible && !Fest.calm; onTriggered: sf.t += 0.033 * sf.speed }
+    Timer { interval: Fest.beat; repeat: true; running: sf.running && sf.visible && !Fest.calm; onTriggered: sf.t += interval / 1000 * sf.speed }
     Repeater {
         model: [[2, 400, 460, 17, 5, 0.75], [1, 480, 540, 29, 11, 0.85], [0, 560, 620, 46, 19, 0.95]]
         delegate: Image {

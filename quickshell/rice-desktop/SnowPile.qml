@@ -7,7 +7,7 @@ import QtQuick
 // Settings > Appearance > Christmas). A window that you drag away, close or resize loses its snow: it falls down.
 // One clear window over everything, which lets every click through except where snow lies: that strip is above the edge of the window, so
 // nothing you want to press is under it. rice-snow says where the windows are. Each surface has a height for every few pixels; a flake
-// that lands adds to it, and its picture is only drawn again when that changed. All of it rests in full screen, on battery and in gaming mode.
+// that lands adds to it, and its picture is only drawn again when that changed. All of it rests in full screen and in gaming mode.
 PanelWindow {
     id: sp
     property var bar: null
@@ -222,7 +222,7 @@ PanelWindow {
     property real last: 0
     property int tick: 0
     Timer {
-        interval: 33; repeat: true; running: sp.go && (sp.seen.length > 0 || sp.busy > 0)
+        interval: Fest.beat; repeat: true; running: sp.go && (sp.seen.length > 0 || sp.busy > 0)
         onTriggered: sp.move()
     }
     property int busy: 0

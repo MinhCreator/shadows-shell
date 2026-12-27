@@ -92,4 +92,8 @@ for k in keys:
 home = tempfile.mkdtemp(prefix="snow-")
 st = json.loads(subprocess.check_output([sys.executable, root + "/bin/rice-season", "state"], env=dict(os.environ, HOME=home)))
 assert not st.get("pile_win") and not st.get("pile_wid"), st
+# on battery it goes on; only gaming mode stops it, or the switch for that, which is off (V9.3.1 left the snow hanging in the air)
+assert st.get("rest_batt") is False, st
+fest = open(root + "/quickshell/rice-desktop/Fest.qml").read()
+assert "readonly property bool calm: quiet || battery && c.rest_batt === true" in fest
 print("snow: ok")

@@ -215,8 +215,9 @@ ShellRoot {
     property bool flatFile: false
     property bool minSolid: false
     Binding { target: Look; property: "flat"; value: root.flatFile || root.minSolid }
-    // Christmas (Fest.qml): quiet on battery and in gaming mode; once an hour: is the season over? (rice-season)
-    Binding { target: Fest; property: "calm"; value: Look.eco || Look.flat }
+    // Christmas (Fest.qml): lighter on battery, quiet in gaming mode; once an hour: is the season over? (rice-season)
+    Binding { target: Fest; property: "battery"; value: Look.eco }
+    Binding { target: Fest; property: "quiet"; value: Look.flat }
     Timer { interval: 3600000; repeat: true; triggeredOnStart: true; running: Fest.on; onTriggered: Quickshell.execDetached([root.home + "/.local/bin/rice-season", "check"]) }
     // V4.92: the theme color is taken the moment the new wallpaper's colors are written (it was read every 10 s with
     // the rest, so the colors came long after the wallpaper); it flows in (Look.qml)

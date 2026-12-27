@@ -2538,7 +2538,6 @@
  "The lights": "Światła",
  "They twinkle": "Migają",
  "They shine": "Świecą",
- "It falls on the empty desktop and rests while windows cover it and on battery": "Pada na pustym pulpicie, a odpoczywa pod oknami i na baterii",
  "Falling snow": "Padający śnieg",
  "A lot": "Dużo",
  "Fresh snow on the cards": "Świeży śnieg na kartach",
@@ -2584,5 +2583,9 @@
  "Colors with pictures": "Kolory z obrazami",
  "Every color scheme has a small 3D scene in its own colors. Point at one to see it big before you pick it.": "Każdy zestaw kolorów ma małą scenę 3D w swoich barwach. Najedź, a zobaczysz go dużego, zanim wybierzesz.",
  "The lights hang closer to the bar": "Lampki wiszą bliżej paska",
- "Real snow on the control center": "Prawdziwy śnieg na centrum sterowania"
+ "Real snow on the control center": "Prawdziwy śnieg na centrum sterowania",
+ "It falls on the empty desktop and rests while windows cover it": "Pada na pustym pulpicie, a odpoczywa pod oknami",
+ "Rest on battery": "Odpoczynek na baterii",
+ "No falling snow and no twinkling until the charger is in. Off: it goes on, a little lighter": "Bez padającego śniegu i migania do podłączenia ładowarki. Wyłączone: działa dalej, trochę lżej",
+ "It falls on battery too now": "Teraz pada też na baterii"
 }
