@@ -42,9 +42,9 @@ Item {
             x: low ? (index - 3) * (wide + 8) : index * ((po.width - 16) / 3 + 8)
             y: low ? 54 + 104 : 54
             width: low ? (index === 3 ? wide : po.width - 8 - wide) : (po.width - 16) / 3; height: low ? 72 : 96
-            readonly property color tone: red ? "#ffb4ab" : po.bp.acc
+            readonly property color tone: red ? Look.bad : po.bp.acc
             radius: Look.sq ? 0 : (hot ? 20 : (pm.pressed ? 16 : (pm.containsMouse ? 40 : 28))); clip: true
-            color: hot ? Qt.rgba(tone.r * 0.62, tone.g * 0.62, tone.b * 0.62, 1) : (pm.containsMouse ? (red ? "#5c2b28" : po.bp.cont) : po.bp.chip)
+            color: hot ? Qt.rgba(tone.r * 0.62, tone.g * 0.62, tone.b * 0.62, 1) : (pm.containsMouse ? (red ? (Look.light ? "#ffd9d4" : "#5c2b28") : po.bp.cont) : po.bp.chip)
             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
             // they come in one after another
             property real p: 0
@@ -58,8 +58,8 @@ Item {
                 MIcon { anchors.horizontalCenter: parent.horizontalCenter; size: 26; name: bt.modelData.icon; glyph: ""; color: bt.hot ? "#1b1b1b" : po.bp.fg }
                 Text { width: bt.width - 12; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: bt.hot ? Tr.t("Sure?") : bt.modelData.label; color: bt.hot ? "#1b1b1b" : po.bp.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold } }
             Row { visible: bt.low; anchors.centerIn: parent; spacing: 8
-                MIcon { anchors.verticalCenter: parent.verticalCenter; size: 24; name: bt.modelData.icon; glyph: ""; color: bt.hot ? "#1b1b1b" : (bt.red ? "#ffb4ab" : po.bp.fg) }
-                Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, bt.width - 48); elide: Text.ElideRight; text: bt.hot ? Tr.t("Sure?") : bt.modelData.label; color: bt.hot ? "#1b1b1b" : (bt.red ? "#ffb4ab" : po.bp.fg); font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold } }
+                MIcon { anchors.verticalCenter: parent.verticalCenter; size: 24; name: bt.modelData.icon; glyph: ""; color: bt.hot ? "#1b1b1b" : (bt.red ? Look.bad : po.bp.fg) }
+                Text { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, bt.width - 48); elide: Text.ElideRight; text: bt.hot ? Tr.t("Sure?") : bt.modelData.label; color: bt.hot ? "#1b1b1b" : (bt.red ? Look.bad : po.bp.fg); font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold } }
             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: po.run(bt.modelData) }
         }
     }

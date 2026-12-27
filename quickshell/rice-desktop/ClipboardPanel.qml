@@ -327,7 +327,7 @@ PanelWindow {
         property int g: 0
         signal hit()
         width: 34; height: 34; radius: Look.sq ? 0 : (am.pressed ? 10 : 17)
-        color: am.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.06)
+        color: am.containsMouse ? pal.cardHi : Look.veil(0.06)
         Behavior on radius { NumberAnimation { duration: 160 } }
         MIcon { anchors.centerIn: parent; size: 16; name: a.icon; glyph: String.fromCodePoint(a.g); color: cb.fg }
         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: a.hit() }

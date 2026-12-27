@@ -76,11 +76,11 @@ CardPage {
                     readonly property bool over: lim > 0 && modelData[1] >= lim
                     width: parent.width; height: 42; radius: Look.sq ? 0 : 21; color: pg.bp.chip; clip: true
                     // against the app you used the most, or against its limit
-                    Rectangle { height: parent.height; radius: parent.radius; color: ar.over ? "#ff8a80" : pg.bp.acc; opacity: 0.2
+                    Rectangle { height: parent.height; radius: parent.radius; color: ar.over ? Look.bad : pg.bp.acc; opacity: 0.2
                         width: Math.max(parent.height, parent.width * Math.min(1, ar.modelData[1] / (ar.lim > 0 ? ar.lim : Math.max(1, pg.best[0][1])))); Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
                     AppIcon { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 25; name: Usage.iconOf(ar.modelData[0]) }
                     Text { x: 44; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - tt.width - 26; elide: Text.ElideRight; text: Usage.nameOf(ar.modelData[0]); color: pg.bp.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold }
-                    Text { id: tt; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; color: ar.over ? "#ffb4ab" : pg.bp.dim; font.family: Fonts.numbers; font.pixelSize: 12; font.weight: Font.DemiBold
+                    Text { id: tt; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; color: ar.over ? Look.bad : pg.bp.dim; font.family: Fonts.numbers; font.pixelSize: 12; font.weight: Font.DemiBold
                         text: Usage.dur(ar.modelData[1]) + (ar.lim > 0 ? " / " + Usage.dur(ar.lim) : "") }
                 }
             }

@@ -52,7 +52,7 @@ Item {
         radius: Look.sq ? 0 : (nc.nf ? nc.nf.radius : 26)
         color: nc.popup ? nc.pal.surface : nc.pal.card
         border.width: nc.urgent ? 1.5 : (nc.popup ? 1 : 0)
-        border.color: nc.urgent ? "#FFB4AB" : nc.pal.line
+        border.color: nc.urgent ? Look.bad : nc.pal.line
         clip: true
         // the time it has left, as a thin line along the bottom
         Rectangle {
@@ -97,7 +97,7 @@ Item {
             cornerRadius: width / 2
         }
         MIcon { anchors.centerIn: parent; size: 20; filled: true; name: nc.urgent ? "warning" : "notifications"; glyph: ""
-            color: nc.urgent ? "#FFB4AB" : nc.pal.inkContainer; visible: icImg.status !== Image.Ready }
+            color: nc.urgent ? Look.bad : nc.pal.inkContainer; visible: icImg.status !== Image.Ready }
     }
     Column {
         id: body

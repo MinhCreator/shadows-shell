@@ -20,6 +20,7 @@ Item {
         wifi: ["Wi-Fi", "wifi", [2, 1], [1, 1], [4, 2]], bluetooth: ["Bluetooth", "bluetooth", [2, 1], [1, 1], [4, 2]],
         volume: ["Volume", "volume_up", [4, 1], [1, 1], [6, 2]], bright: ["Brightness", "brightness_6", [4, 1], [1, 1], [6, 2]], mic: ["Microphone", "mic", [2, 1], [1, 1], [6, 2]],
         dnd: ["Do Not Disturb", "do_not_disturb_on", [1, 1], [1, 1], [4, 2]], nightlight: ["Night light", "nightlight", [1, 1], [1, 1], [4, 2]], awake: ["Keep awake", "coffee", [1, 1], [1, 1], [4, 2]],
+        tone: ["Light mode", "light_mode", [1, 1], [1, 1], [4, 2]],
         vpn: ["VPN", "vpn_key", [2, 1], [1, 1], [4, 2]],
         airplane: ["Airplane", "airplanemode_active", [1, 1], [1, 1], [4, 2]], record: ["Record", "radio_button_checked", [1, 1], [1, 1], [4, 2]], shot: ["Screenshot", "screenshot_region", [1, 1], [1, 1], [4, 2]],
         profile: ["Power mode", "balance", [2, 1], [1, 1], [4, 2]], battery: ["Battery", "battery_full", [2, 1], [1, 1], [4, 2]], terminal: ["Terminal", "terminal", [1, 1], [1, 1], [4, 2]],
@@ -152,7 +153,7 @@ Item {
                     onCanceled: g.held = ""
                 }
                 Rectangle {
-                    x: -6; y: -6; width: 24; height: 24; radius: Look.sq ? 0 : 12; color: xm.containsMouse ? "#ff8a80" : g.cc.cardHi
+                    x: -6; y: -6; width: 24; height: 24; radius: Look.sq ? 0 : 12; color: xm.containsMouse ? Look.bad : g.cc.cardHi
                     border.width: 2; border.color: Qt.rgba(g.cc.surface.r, g.cc.surface.g, g.cc.surface.b, 1)
                     MIcon { anchors.centerIn: parent; size: 13; name: "close"; glyph: ""; color: xm.containsMouse ? "#3b0a0a" : g.cc.fg }
                     MouseArea { id: xm; anchors.fill: parent; anchors.margins: -3; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("remove"); g.drop(tl.k) } }

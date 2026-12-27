@@ -60,7 +60,7 @@ Singleton {
     // the frames of panels, menus, the bar, the dock and widgets (Frame.qml): the dark outer line and the color one
     readonly property real frameOut: sq && frame === "double" ? 1 : 0
     readonly property real frameIn: sq ? (frame === "thin" ? 1 : 2) : 0
-    readonly property color frameColor: frame === "thin" ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(accentHi.r, accentHi.g, accentHi.b, 0.85)
+    readonly property color frameColor: frame === "thin" ? veil(0.16) : Qt.rgba(accentHi.r, accentHi.g, accentHi.b, 0.85)
     // widget style (Settings > Widgets > Theme): shadow (DarkShadow's Shell), google, outline
     property string theme: "google"
     // text and cards turn light or dark with the wallpaper behind each widget (Settings > Widgets)
@@ -94,9 +94,24 @@ Singleton {
     property int fps: 30
     // the same color made bright enough to stand out on the dark menus (a dark wallpaper gives a dark accent,
     // which looked muddy on switches and sliders): the hue stays, it gets light and a little colorful
-    readonly property color accentHi: Qt.hsla(accent.hslHue < 0 ? 0 : accent.hslHue,
+    readonly property color accentHi: light ? deep(accent.hslHue < 0 ? 0 : accent.hslHue, accent.hslSaturation < 0.08 ? accent.hslSaturation : Math.max(0.42, Math.min(0.85, accent.hslSaturation))) : Qt.hsla(accent.hslHue < 0 ? 0 : accent.hslHue,
         accent.hslSaturation < 0.08 ? accent.hslSaturation : Math.max(0.42, Math.min(0.85, accent.hslSaturation)),
         Math.max(0.7, Math.min(0.82, accent.hslLightness)), 1)
+
+    // V9.2.2: the whole desktop light or dark (Settings > Appearance > Color theme; rice-tone). shell.qml fills it in; the lock
+    // screen stays dark (it stands on your wallpaper). day goes from 0 to 1, so every surface glides over
+    property bool light: false
+    // a thin layer over a surface: a hover, a track, a line. mist: text on a bar without a palette. bad: something is wrong
+    function veil(a) { return light ? Qt.rgba(0, 0, 0, a * 0.8) : Qt.rgba(1, 1, 1, a) }
+    function mist(a) { return light ? Qt.rgba(0.09, 0.09, 0.1, a) : Qt.rgba(0.965, 0.961, 0.957, a) }
+    // the key color on a light surface: as light as it may be and still be read (yellow and green have to be darker than blue)
+    function deepL(h, s) {
+        const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        for (let l = 0.4; l > 0.14; l -= 0.02) { const c = Qt.hsla(h, s, l, 1); if (0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b) < 0.115) return l }
+        return 0.14
+    }
+    function deep(h, s) { return Qt.hsla(h, s, deepL(h, s), 1) }
+    readonly property color bad: light ? "#BA1A1A" : "#FFB4AB"
 
     // brightness of the wallpaper (LumGrid.qml reads it): lumW x lumH cells, each 0 (black) .. 1 (white)
     property var lumGrid: []

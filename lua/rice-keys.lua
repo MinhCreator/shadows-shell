@@ -11,6 +11,8 @@ hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(bin .. "rice-media up"),       
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(bin .. "rice-media down"),        { locked = true })
 hl.bind("XF86AudioMute",         hl.dsp.exec_cmd(bin .. "rice-media mute"),        { locked = true })
 hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd(bin .. "rice-media mic"),         { locked = true })
+hl.bind("SHIFT + XF86AudioRaiseVolume", hl.dsp.exec_cmd(bin .. "rice-media mic-up"),   { locked = true })
+hl.bind("SHIFT + XF86AudioLowerVolume", hl.dsp.exec_cmd(bin .. "rice-media mic-down"), { locked = true })
 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(bin .. "rice-media bright-up"),   { locked = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(bin .. "rice-media bright-down"), { locked = true })
 

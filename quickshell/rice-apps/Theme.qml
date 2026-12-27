@@ -50,24 +50,24 @@ Singleton {
     readonly property bool hasPal: role("primary", "") !== ""
     readonly property color key: hasPal ? role("primary", seed) : lift(seed, 0.62)
     // the cover's color (Player) wins over the wallpaper's
-    readonly property color primary: dyn !== "" ? lift(dyn, 0.6) : key
+    readonly property color primary: dyn !== "" ? (dark ? lift(dyn, 0.6) : mix(dyn, "#000000", 0.3)) : key
     readonly property bool dark: lum(surface) < 0.5
-    readonly property color inkPrimary: dyn !== "" ? mix(dyn, "#000000", 0.78) : role("on_primary", mix(primary, "#000000", 0.78))
-    readonly property color primaryContainer: dyn !== "" ? mix(primary, "#121316", 0.66) : role("primary_container", mix(primary, "#121316", 0.66))
-    readonly property color inkPrimaryC: dyn !== "" ? mix(primary, "#ffffff", 0.6) : role("on_primary_container", mix(primary, "#ffffff", 0.6))
+    readonly property color inkPrimary: dyn !== "" ? (dark ? mix(dyn, "#000000", 0.78) : "#ffffff") : role("on_primary", mix(primary, "#000000", 0.78))
+    readonly property color primaryContainer: dyn !== "" ? mix(primary, dark ? "#121316" : "#ffffff", dark ? 0.66 : 0.78) : role("primary_container", mix(primary, "#121316", 0.66))
+    readonly property color inkPrimaryC: dyn !== "" ? mix(primary, dark ? "#ffffff" : "#000000", 0.6) : role("on_primary_container", mix(primary, "#ffffff", 0.6))
     readonly property color secondary: dyn !== "" ? mix(primary, "#c4c6cc", 0.45) : role("secondary", mix(primary, "#c4c6cc", 0.45))
-    readonly property color secondaryContainer: dyn !== "" ? mix(primary, "#1c1d21", 0.78) : role("secondary_container", mix(primary, "#1c1d21", 0.78))
-    readonly property color inkSecondaryC: mix(secondaryContainer, "#ffffff", 0.82)
+    readonly property color secondaryContainer: dyn !== "" ? mix(primary, dark ? "#1c1d21" : "#ffffff", 0.78) : role("secondary_container", mix(primary, "#1c1d21", 0.78))
+    readonly property color inkSecondaryC: mix(secondaryContainer, dark ? "#ffffff" : "#000000", 0.82)
     readonly property color tertiary: dyn !== "" ? lift(mix(dyn, "#e8a87c", 0.5), 0.6) : role("tertiary", lift(mix(seed, "#e8a87c", 0.55), 0.6))
-    readonly property color tertiaryContainer: mix(tertiary, "#121316", 0.66)
-    readonly property color inkTertiaryC: mix(tertiary, "#ffffff", 0.6)
+    readonly property color tertiaryContainer: mix(tertiary, dark ? "#121316" : "#ffffff", dark ? 0.66 : 0.78)
+    readonly property color inkTertiaryC: mix(tertiary, dark ? "#ffffff" : "#000000", 0.6)
     readonly property color error: role("error", "#ffb4ab")
-    readonly property color errorContainer: "#93000a"
-    readonly property color inkErrorC: "#ffdad6"
+    readonly property color errorContainer: dark ? "#93000a" : "#ffdad6"
+    readonly property color inkErrorC: dark ? "#ffdad6" : "#410002"
 
     function tint(base, k) { return dyn !== "" ? mix(base, dyn, k) : base }
     readonly property color surface: tint(role("surface", mix("#111214", seed, 0.04)), 0.05)
-    readonly property color surfaceLowest: mix(surface, "#000000", 0.35)
+    readonly property color surfaceLowest: dark ? mix(surface, "#000000", 0.35) : mix(surface, "#ffffff", 0.7)
     readonly property color surfaceLow: tint(role("surface_low", mix("#18191c", seed, 0.05)), 0.05)
     readonly property color surfaceC: tint(role("surface_container", mix("#1d1e22", seed, 0.06)), 0.06)
     readonly property color surfaceHigh: tint(role("surface_high", mix("#27292c", seed, 0.07)), 0.07)
@@ -80,7 +80,7 @@ Singleton {
     // little colors for kinds of files (folders take the key color)
     readonly property var kinds: ({ image: "#f2b8b5", video: "#ffb870", audio: "#d0bcff", doc: "#a8c7fa", code: "#9fe0b0",
                                     archive: "#e6c07a", pdf: "#ff8e80", app: "#8fd1ff", other: "#c4c6d0" })
-    function kindColor(k) { return mix(kinds[k] || kinds.other, primary, 0.25) }
+    function kindColor(k) { const c = mix(kinds[k] || kinds.other, primary, 0.25); return dark ? c : mix(c, "#000000", 0.42) }
 
     // fonts: what Settings > Fonts picked for the interface, else Google Sans Flex, Rubik, Inter
     readonly property var fams: Qt.fontFamilies()

@@ -4,6 +4,7 @@ Rectangle {
     id: t
     property var scheme: ({ key: "", name: "", preview: ["#111", "#888", "#eee"] })
     property bool selected: false
+    readonly property var pv: M3.light ? [M3.mix(scheme.preview[1], "#ffffff", 0.88), M3.mix(scheme.preview[1], "#000000", 0.42), M3.mix(scheme.preview[0], "#000000", 0.2)] : scheme.preview
     signal picked(string key)
     signal peek(string key, bool on)
     width: 104
@@ -22,11 +23,11 @@ Rectangle {
         width: parent.width - 16
         height: 38
         radius: M3.sq ? 0 : (9)
-        color: t.scheme.preview[0]
+        color: t.pv[0]
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.10)
-        Rectangle { x: 7; y: 7; width: 30; height: 8; radius: M3.sq ? 0 : (4); color: t.scheme.preview[1] }
-        Rectangle { x: 7; y: 20; width: parent.width - 14; height: 10; radius: M3.sq ? 0 : (5); color: t.scheme.preview[2]; opacity: 0.85 }
+        border.color: M3.veil(0.10)
+        Rectangle { x: 7; y: 7; width: 30; height: 8; radius: M3.sq ? 0 : (4); color: t.pv[1] }
+        Rectangle { x: 7; y: 20; width: parent.width - 14; height: 10; radius: M3.sq ? 0 : (5); color: t.pv[2]; opacity: 0.85 }
         Rectangle {
             visible: t.selected
             anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 5

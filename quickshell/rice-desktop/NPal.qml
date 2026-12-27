@@ -11,10 +11,11 @@ QtObject {
     readonly property bool mono: Look.accent.hslHue < 0 || Look.accent.hslSaturation < 0.1
     readonly property real hue: Look.accent.hslHue < 0 ? 0.55 : Look.accent.hslHue
     readonly property real sat: mono ? 0 : Math.max(0.35, Math.min(0.85, Look.accent.hslSaturation))
-    readonly property bool light: theme === "white"
+    // V9.2.2: every theme has a light side (rice-tone); "white" is light always
+    readonly property bool light: theme === "white" || Look.light
     readonly property real a: Look.flat ? 1 : alpha
     // the key color (buttons that are on, sliders, the wave)
-    readonly property color primary: light ? Qt.hsla(hue, sat, 0.36, 1) : Qt.hsla(hue, sat, 0.78, 1)
+    readonly property color primary: light ? Look.deep(hue, sat) : Qt.hsla(hue, sat, 0.78, 1)
     readonly property color inkPrimary: light ? "#ffffff" : Qt.hsla(hue, Math.min(sat, 0.5), 0.13, 1)
     readonly property color container: light ? Qt.hsla(hue, sat * 0.5, 0.86, 1) : Qt.hsla(hue, sat * (theme === "tinted" ? 0.55 : 0.35), 0.25, 1)
     readonly property color inkContainer: light ? Qt.hsla(hue, sat, 0.2, 1) : Qt.hsla(hue, sat * 0.6, 0.88, 1)
@@ -23,6 +24,14 @@ QtObject {
     // black next to a tinted bar); a theme you picked (graphite, black ...) stays as it is
     readonly property color surface: theme === "shell" && Look.sq ? minSurface : baseSurface
     readonly property color baseSurface: {
+        if (light) switch (theme) {
+        case "black": return Qt.rgba(1, 1, 1, a)
+        case "graphite": return Qt.rgba(0.9, 0.9, 0.905, a)
+        case "slate": return Qt.hsla(0.6, 0.24, 0.9, a)
+        case "white": return Qt.rgba(0.96, 0.96, 0.965, a)
+        case "tinted": return Qt.hsla(hue, mono ? 0 : sat * 0.7, 0.885, a)
+        default: return Qt.hsla(hue, mono ? 0 : 0.34, 0.945, a)
+        }
         switch (theme) {
         // V5.02: the themes are set further apart (they were all nearly the same black, so picking one seemed to
         // do nothing)
@@ -36,10 +45,10 @@ QtObject {
     }
     // V5.00 Minimal mode: the surface of the bar, tinted with your wallpaper's color and lighter than black (a grey
     // wallpaper gives graphite), so the square bar matches the wallpaper instead of being a black slab
-    readonly property color minSurface: light ? baseSurface : Qt.hsla(hue, mono ? 0 : sat * 0.42, 0.17, a)
+    readonly property color minSurface: light ? Qt.hsla(hue, mono ? 0 : sat * 0.6, 0.9, a) : Qt.hsla(hue, mono ? 0 : sat * 0.42, 0.17, a)
     // how solid the cards are (1: solid, as everywhere; the toolbox lets its own Transparency through them too)
     property real cardAlpha: 1
-    readonly property color cardBase: light ? Qt.rgba(1, 1, 1, 1) : Qt.lighter(Qt.rgba(surface.r, surface.g, surface.b, 1), theme === "black" ? 2.6 : 1.75)
+    readonly property color cardBase: light ? (theme === "black" ? Qt.rgba(0.95, 0.95, 0.955, 1) : theme === "white" ? Qt.rgba(1, 1, 1, 1) : Qt.hsla(hue, mono ? 0 : 0.4, 0.99, 1)) : Qt.lighter(Qt.rgba(surface.r, surface.g, surface.b, 1), theme === "black" ? 2.6 : 1.75)
     readonly property color card: Qt.rgba(cardBase.r, cardBase.g, cardBase.b, Look.flat ? 1 : cardAlpha)
     readonly property color cardHi: light ? Qt.hsla(hue, sat * 0.3, 0.9, 1) : Qt.lighter(card, 1.3)
     readonly property color fg: light ? "#16171a" : "#ECEDEE"

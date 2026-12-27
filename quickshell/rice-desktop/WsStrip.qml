@@ -24,8 +24,8 @@ Item {
     // way and settles. How it moves is Settings > Bar > Animation. Dots and number pills stretch the
     // active one instead (the row moves with it), on the same animation.
     readonly property bool slide: gen && st !== "numpills"
-    readonly property color wMid: host.goo ? gp.inkContainer : Qt.rgba(0.965, 0.961, 0.957, 0.62)
-    readonly property color wFaint: host.goo ? gp.track : Qt.rgba(0.965, 0.961, 0.957, 0.24)
+    readonly property color wMid: host.goo ? gp.inkContainer : Look.mist(0.62)
+    readonly property color wFaint: host.goo ? gp.track : Look.mist(0.24)
     // every workspace has the same width, so nothing in the row moves; what moves is one marker that slides
     readonly property real cw: dots ? 16 : ((st === "lines" ? 12 : (st === "bubbles" ? 27 : (st === "numpills" ? 26 : (st === "rings" || st === "squares" ? 20 : 22)))))
     readonly property int count: host.maxWs()
@@ -70,7 +70,7 @@ Item {
         height: wsm.mh * (1 - 0.22 * stretch)
         anchors.verticalCenter: parent.verticalCenter
         radius: Look.sq ? 0 : (wsm.st === "squares" ? 4 : Math.min(width, height) / 2)
-        color: host.goo || wsm.gen ? host.wsTint(host.focusedId) : Qt.rgba(1, 1, 1, 0.16)
+        color: host.goo || wsm.gen ? host.wsTint(host.focusedId) : Look.veil(0.16)
         Behavior on color { ColorAnimation { duration: 220 } }
     }
 
@@ -97,7 +97,7 @@ Item {
                     width: parent.width; height: host.goo && act ? 22 : (host.goo ? 10 : 14); radius: Look.sq ? 0 : (height / 2)
                     Behavior on height { NumberAnimation { duration: host.wsDur; easing.type: host.wsEase; easing.overshoot: 1.4 } }
                     color: host.goo ? (act ? host.wsTint(wid) : (occ ? gp.inkContainer : gp.track))
-                                   : (act ? host.wsTint(wid) : (occ ? Qt.rgba(0.965, 0.961, 0.957, 0.62) : Qt.rgba(0.965, 0.961, 0.957, 0.24)))
+                                   : (act ? host.wsTint(wid) : (occ ? Look.mist(0.62) : Look.mist(0.24)))
                     // Google: the active workspace shows its number
                     Text { anchors.centerIn: parent; visible: host.goo; opacity: act ? 1 : 0; text: String(wid)
                         color: gp.inkPrimary; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Bold

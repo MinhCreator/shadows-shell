@@ -16,6 +16,8 @@ PanelWindow {
     PwObjectTracker { objects: [osd.sink, osd.source] }
     readonly property real vol: Vol.of(sink)
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
+    readonly property bool hasMic: !!source && !source.isSink
+    readonly property real micVol: hasMic && source.audio ? Math.min(1, source.audio.volume) : 0
     readonly property bool micMuted: source && source.audio ? source.audio.muted : false
 
     property bool ready: false          // nothing shows while the shell starts
@@ -23,7 +25,7 @@ PanelWindow {
     property string kind: "volume"      // volume | mic | bright
     readonly property bool mic: kind === "mic"
     readonly property bool sun: kind === "bright"
-    readonly property real level: sun ? Math.max(0, Bright.pct) / 100 : (muted ? 0 : Math.min(1, vol))
+    readonly property real level: sun ? Math.max(0, Bright.pct) / 100 : (mic ? (micMuted ? 0 : micVol) : muted ? 0 : Math.min(1, vol))
     property real shownLevel: level
     Behavior on shownLevel { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
     property bool shown: false
@@ -45,7 +47,9 @@ PanelWindow {
     onVolChanged: pop("volume")
     onMutedChanged: pop("volume")
     onMicMutedChanged: pop("mic")
+    onMicVolChanged: pop("mic")
     onSinkChanged: { ready = false; settle.restart() }
+    onSourceChanged: { ready = false; settle.restart() }
     Timer { id: settle; interval: 600; onTriggered: osd.ready = true }
 
     visible: shown || t > 0.01
@@ -86,20 +90,20 @@ PanelWindow {
             }
         }
         WavyLine {
-            visible: !osd.mic
+            visible: !osd.mic || !osd.micMuted
             x: 62; width: parent.width - 62 - 62; height: 20; anchors.verticalCenter: parent.verticalCenter
-            value: osd.shownLevel; moving: osd.shown && (osd.sun || !osd.muted); color: sqPal.primary; track: sqPal.track
+            value: osd.shownLevel; moving: osd.shown && (osd.sun || osd.mic || !osd.muted); color: sqPal.primary; track: sqPal.track
         }
         Text {
-            visible: !osd.mic
+            visible: !osd.mic || !osd.micMuted
             anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
-            text: !osd.sun && osd.muted ? "0" : Math.round(osd.level * 100)
+            text: !osd.sun && !osd.mic && osd.muted ? "0" : Math.round(osd.level * 100)
             color: sqPal.fg; font.family: Fonts.numbers; font.pixelSize: 16; font.weight: Font.Bold
         }
         Text {
-            visible: osd.mic
+            visible: osd.mic && osd.micMuted
             x: 62; anchors.verticalCenter: parent.verticalCenter
-            text: osd.micMuted ? Tr.t("Microphone off") : Tr.t("Microphone on")
+            text: Tr.t("Microphone off")
             color: sqPal.fg; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold
         }
         }

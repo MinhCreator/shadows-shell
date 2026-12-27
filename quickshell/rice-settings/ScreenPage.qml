@@ -128,9 +128,9 @@ Item {
             width: parent.width
             height: 150
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
-            Blob { width: 220; height: 220; x: parent.width - 170; y: -40; kind: "puffy"; color: M3.alpha(M3.inkPrimaryC, 0.07)
+            Blob { width: 220; height: 220; x: parent.width - 170; y: -40; kind: "puffy"; color: M3.alpha(M3.ink, 0.07)
                 RotationAnimation on rotation { from: -90; to: 0; duration: 1500; easing.type: Easing.OutCubic; running: page.visible } }
             Item {
                 x: 24; anchors.verticalCenter: parent.verticalCenter
@@ -142,10 +142,10 @@ Item {
                 x: 140; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 140 - 24
                 spacing: 3
-                T { text: I18n.t("YOUR SCREEN"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.inkPrimaryC, 0.75) }
-                T { kind: "title"; width: parent.width; elide: Text.ElideRight; font.pixelSize: 24; font.weight: Font.Medium; color: M3.inkPrimaryC
+                T { text: I18n.t("YOUR SCREEN"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.ink, 0.75) }
+                T { kind: "title"; width: parent.width; elide: Text.ElideRight; font.pixelSize: 24; font.weight: Font.Medium; color: M3.ink
                     text: page.m ? page.curRes + "  ·  " + page.m.rate + I18n.t(" Hz") : I18n.t("Looking for screens ...") }
-                T { width: parent.width; elide: Text.ElideRight; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.85)
+                T { width: parent.width; elide: Text.ElideRight; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.85)
                     text: page.m ? page.label(page.m.name) + (page.names[page.m.name] ? " (" + page.m.name + ")" : "") + I18n.t("  ·  size ") + page.scaleText(page.m.scale) + "  ·  " + page.wm : "" }
             }
         }
@@ -197,7 +197,7 @@ Item {
                         width: parent.width - 12
                         spacing: 2
                         T { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 14; font.weight: Font.DemiBold
-                            text: page.label(scr.modelData.name); color: scr.chosen ? M3.inkPrimaryC : M3.ink }
+                            text: page.label(scr.modelData.name); color: scr.chosen ? M3.ink : M3.ink }
                         T { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; font.pixelSize: 11; color: M3.inkDim
                             text: scr.modelData.disabled ? I18n.t("off") : (scr.modelData.width + "×" + scr.modelData.height) }
                     }

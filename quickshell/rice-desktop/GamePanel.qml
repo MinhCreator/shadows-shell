@@ -169,10 +169,10 @@ Pour {
         property bool hot: false
         property bool na: false
         width: (mid.meterW - gp.gap) / 2; height: (mid.height - gp.gap) / 2; radius: Look.sq ? 0 : 24; color: gp.cards; clip: true
-        Sparkline { visible: !mt.na; x: 0; width: parent.width; height: parent.height * 0.5; anchors.bottom: parent.bottom; values: mt.hist; color: mt.hot ? "#FF8A80" : gp.primary; opacity: 0.55 }
+        Sparkline { visible: !mt.na; x: 0; width: parent.width; height: parent.height * 0.5; anchors.bottom: parent.bottom; values: mt.hist; color: mt.hot ? Look.bad : gp.primary; opacity: 0.55 }
         MIcon { x: 14; y: 13; size: 17; name: mt.icon; glyph: ""; color: gp.primary }
         Text { x: 38; y: 12; text: mt.name; color: gp.dim; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
-        Text { visible: !mt.na; anchors.right: parent.right; anchors.rightMargin: 14; y: 12; text: mt.sub; color: mt.hot ? "#FF8A80" : gp.dim; font.family: Fonts.numbers; font.pixelSize: 12 }
+        Text { visible: !mt.na; anchors.right: parent.right; anchors.rightMargin: 14; y: 12; text: mt.sub; color: mt.hot ? Look.bad : gp.dim; font.family: Fonts.numbers; font.pixelSize: 12 }
         Text { x: 14; y: 34; text: mt.na ? "–" : mt.value; color: gp.fg; font.family: Fonts.numbers; font.pixelSize: 26; font.weight: Font.Bold }
     }
     // a switch: round, and it squares up while it is on
@@ -245,10 +245,10 @@ Pour {
                 onHit: { const n = JSON.parse(JSON.stringify(gp.fx)); n.gaming = !on; gp.fx = n; gp.bin(["rice-effects", "gaming", n.gaming ? "on" : "off"]); gp.later() } }
             Tile { icon: "speed"; name: Tr.t("Overlay"); on: !!(gp.hud.perf && gp.hud.perf.on); onHit: gp.bin(["rice-hud", "toggle", "perf", on ? "off" : "on"]) }
             Tile { icon: "keyboard"; name: Tr.t("Keystrokes"); on: !!(gp.hud.keys && gp.hud.keys.on); onHit: gp.bin(["rice-hud", "toggle", "keys", on ? "off" : "on"]) }
-            Tile { icon: gp.recording ? "stop_circle" : "videocam"; name: gp.recording ? gp.recTime : Tr.t("Record"); on: gp.recording; tone: "#FFB4AB"
+            Tile { icon: gp.recording ? "stop_circle" : "videocam"; name: gp.recording ? gp.recTime : Tr.t("Record"); on: gp.recording; tone: Look.bad
                 onHit: { if (gp.recording) { gp.bin(["rice-hotcorner", "record", "stop"]); gp.recording = false } else { gp.recStart = Date.now() / 1000; gp.hide(); recT.restart() } } }
             Tile { icon: "photo_camera"; name: Tr.t("Screenshot"); onHit: { gp.hide(); shotT.restart() } }
-            Tile { icon: gp.micMuted ? "mic_off" : "mic"; name: Tr.t("Microphone"); on: gp.micMuted; tone: "#FFB4AB"; onHit: { gp.bin(["rice-volume", "mic"]); gp.micMuted = !gp.micMuted; gp.later() } }
+            Tile { icon: gp.micMuted ? "mic_off" : "mic"; name: Tr.t("Microphone"); on: gp.micMuted; tone: Look.bad; onHit: { gp.bin(["rice-volume", "mic"]); gp.micMuted = !gp.micMuted; gp.later() } }
             Tile { icon: gp.dnd ? "notifications_off" : "notifications"; name: Tr.t("Silence"); on: gp.dnd; onHit: { gp.bin(["rice-cc", "dnd", gp.dnd ? "off" : "on"]); gp.dnd = !gp.dnd; gp.later() } }
             Tile { icon: gp.profile === "performance" ? "bolt" : gp.profile === "power-saver" ? "eco" : "balance"; name: !gp.havePP ? Tr.t("Power") : Tr.t(gp.profile === "performance" ? "Full power" : gp.profile === "power-saver" ? "Saving" : "Balanced"); on: gp.profile === "performance"; opacity: gp.havePP ? 1 : 0.45
                 onHit: { if (!gp.havePP) return; const n = on ? "balanced" : gp.profile === "balanced" ? "power-saver" : "performance"; gp.profile = n; gp.bin(["rice-services", "profile", n]); gp.later() } }

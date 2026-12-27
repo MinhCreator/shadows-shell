@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Volume, microphone and brightness keys (laptop Fn keys, headset +/- buttons).
-#   rice-media up|down|mute|mic|bright-up|bright-down
+#   rice-media up|down|mute|mic|mic-up|mic-down|bright-up|bright-down
 # Uses swayosd (pretty on-screen bar) when it is running, otherwise wpctl/brightnessctl + a notification.
 set -u
 step=5
@@ -14,7 +14,7 @@ shell_shows() { if [ -x "$HOME/.local/bin/rice-running" ]; then "$HOME/.local/bi
 # never pile up (the volume keeps moving as fast as it can, and stops when you let go)
 lockdir="${XDG_RUNTIME_DIR:-$HOME/.cache}"
 case "${1:-}" in
-  up|down|bright-up|bright-down)
+  up|down|bright-up|bright-down|mic-up|mic-down)
     if [ -d "$lockdir" ] && [ -w "$lockdir" ] && command -v flock >/dev/null 2>&1; then
       exec 8>"$lockdir/rice-media.lock"
       flock -n 8 || exit 0
@@ -53,10 +53,16 @@ case "${1:-}" in
   mic)
     if osd; then swayosd-client --input-volume mute-toggle; else
       wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
-      if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then show "Microphone off" 0 microphone-sensitivity-muted; else show "Microphone on" 100 audio-input-microphone; fi; fi ;;
+      # V9.2.2: the shell shows it itself: there was a notification on top of its pop-up
+      shell_shows || { if wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | grep -q MUTED; then show "Microphone off" 0 microphone-sensitivity-muted; else show "Microphone on" 100 audio-input-microphone; fi; }; fi ;;
+  mic-up|mic-down)
+    # the microphone louder or quieter (louder also turns it on)
+    [ "$1" = mic-up ] && wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
+    if [ "$1" = mic-up ]; then wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SOURCE@ "${step}%+"; else wpctl set-volume @DEFAULT_AUDIO_SOURCE@ "${step}%-"; fi
+    shell_shows || show "Microphone" "$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ | awk '{printf "%d", $2 * 100}')" audio-input-microphone ;;
   bright-up)
     bright 5%+ raise ;;
   bright-down)
     bright 5%- lower ;;
-  *) echo "usage: rice-media up|down|mute|mic|bright-up|bright-down" >&2; exit 1 ;;
+  *) echo "usage: rice-media up|down|mute|mic|mic-up|mic-down|bright-up|bright-down" >&2; exit 1 ;;
 esac

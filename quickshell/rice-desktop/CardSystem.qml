@@ -53,7 +53,7 @@ Item {
                     property real use: Math.max(0, Math.min(100, md.v)) / 100
                     Behavior on use { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
                     Item { x: 9; y: 9; width: 34; height: 34
-                        WavyArc { anchors.fill: parent; value: ti.use; thick: 3; wavy: false; color: ti.md.v >= 90 ? "#ff8a80" : sy.bp.acc; track: sy.bp.pal ? sy.bp.pal.track : "gray" }
+                        WavyArc { anchors.fill: parent; value: ti.use; thick: 3; wavy: false; color: ti.md.v >= 90 ? Look.bad : sy.bp.acc; track: sy.bp.pal ? sy.bp.pal.track : "gray" }
                         MIcon { anchors.centerIn: parent; size: 15; name: ti.md.icon; glyph: ""; color: sy.bp.fg } }
                     Text { anchors.right: parent.right; anchors.rightMargin: 11; y: 13; text: index === 3 ? (ti.md.v > 0 ? ti.md.v + "°" : "--") : ti.md.v + "%"; color: sy.bp.fg; font.family: Fonts.numbers; font.pixelSize: 16; font.weight: Font.Bold }
                     Text { x: 11; y: 50; width: parent.width - 14; elide: Text.ElideRight; text: ti.md.n + (index !== 3 && ti.md.d !== "" ? "  " + ti.md.d : ""); color: sy.bp.dim; font.family: Fonts.main; font.pixelSize: 10 }
@@ -90,7 +90,7 @@ Item {
                     clip: true
                     Text { x: 16; y: 11; text: md[0]; color: sy.bp.dim; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
                     Text { x: 16; y: 29; text: (sy.st[md[1]] || 0) + md[2]; color: sy.bp.fg; font.family: Fonts.numbers; font.pixelSize: 25; font.weight: Font.Bold }
-                    Sparkline { x: 96; y: 14; width: parent.width - 112; height: parent.height - 28; values: Stats.hist[md[1]] || []; color: (sy.st[md[1]] || 0) >= 90 ? "#ff8a80" : sy.bp.acc }
+                    Sparkline { x: 96; y: 14; width: parent.width - 112; height: parent.height - 28; values: Stats.hist[md[1]] || []; color: (sy.st[md[1]] || 0) >= 90 ? Look.bad : sy.bp.acc }
                 }
             }
         }
@@ -127,7 +127,7 @@ Item {
                 Text { id: cpuT; anchors.right: kill.left; anchors.rightMargin: 8; width: 44; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: pr.md ? (pr.md.cpu >= 10 ? Math.round(pr.md.cpu) : pr.md.cpu.toFixed(1)) + "%" : ""; color: sy.bp.fg; font.family: Fonts.numbers; font.pixelSize: 12; font.weight: Font.DemiBold }
                 Rectangle { id: kill; readonly property bool hot: pr.md && procs.sure === pr.md.pid
                     anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; radius: Look.sq ? 0 : 14
-                    color: hot ? "#ff8a80" : (km.containsMouse ? sy.bp.cont : "transparent")
+                    color: hot ? Look.bad : (km.containsMouse ? sy.bp.cont : "transparent")
                     MIcon { anchors.centerIn: parent; size: 15; name: kill.hot ? "check" : "close"; glyph: ""; color: kill.hot ? "#3b0a0a" : sy.bp.dim }
                     MouseArea { id: km; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: { const p = pr.md.pid; if (procs.sure !== p) { procs.sure = p; calm.restart(); return } procs.sure = 0; Quickshell.execDetached(["kill", String(p)]) } } }

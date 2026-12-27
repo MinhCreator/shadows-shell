@@ -153,7 +153,7 @@ Item {
                 radius: M3.sq ? 0 : (14)
                 color: Qt.rgba(0.04, 0.04, 0.05, 0.92)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07)
+                border.color: M3.veil(0.07)
                 Row {
                     anchors.fill: parent
                     anchors.margins: 4
@@ -207,8 +207,8 @@ Item {
             zone: "available"; page: page; wrap: true
             // as tall as its modules need (they wrap onto more lines; they spilled out of a fixed 70 px)
             width: parent.width; height: Math.max(70, flow.implicitHeight + 34)
-            color: hot ? Qt.rgba(1, 1, 1, 0.06) : M3.surfaceLow
-            border.color: hot ? Qt.rgba(1, 1, 1, 0.35) : M3.outlineVariant
+            color: hot ? M3.veil(0.06) : M3.surfaceLow
+            border.color: hot ? M3.veil(0.35) : M3.outlineVariant
             items: page.chips(page.lay.available)
         }
 
@@ -240,14 +240,14 @@ Item {
         height: 36
         width: grow.implicitWidth + 26
         radius: M3.sq ? 0 : (11)
-        color: "#F6F5F4"
+        color: M3.inverseSurface
         scale: 1.06
         Row {
             id: grow
             anchors.centerIn: parent
             spacing: 8
-            T { kind: "icon"; text: ghost.icon; font.pixelSize: 14; color: "#0d0d0d"; anchors.verticalCenter: parent.verticalCenter }
-            T { text: ghost.label; font.pixelSize: 12; font.bold: true; color: "#0d0d0d"; anchors.verticalCenter: parent.verticalCenter }
+            T { kind: "icon"; text: ghost.icon; font.pixelSize: 14; color: M3.surface; anchors.verticalCenter: parent.verticalCenter }
+            T { text: ghost.label; font.pixelSize: 12; font.bold: true; color: M3.surface; anchors.verticalCenter: parent.verticalCenter }
         }
     }
 }

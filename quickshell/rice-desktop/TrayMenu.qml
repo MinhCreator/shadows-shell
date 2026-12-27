@@ -131,11 +131,11 @@ Item {
         // end the app
         Item {
             width: parent.width; height: 44
-            Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (14); color: "#ff8a80"; opacity: qm.containsMouse ? 0.16 : 0
+            Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (14); color: Look.bad; opacity: qm.containsMouse ? 0.16 : 0
                 Behavior on opacity { NumberAnimation { duration: 140 } } }
             Row { x: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 10
-                MIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; name: "close"; glyph: ""; color: "#ffb4ab" }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Tr.t("Close app"); color: "#ffb4ab"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium } }
+                MIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; name: "close"; glyph: ""; color: Look.bad }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: Tr.t("Close app"); color: Look.bad; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium } }
             MouseArea {
                 id: qm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                 onClicked: {

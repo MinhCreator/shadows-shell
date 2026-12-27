@@ -312,7 +312,10 @@ FloatingWindow {
     function pickFace() { faceBox.show() }
     readonly property bool slim: width < 900                  // a small window: the side is only the signs
     readonly property int railW: slim ? 82 : 252
-    readonly property int railStep: 48
+    readonly property int railStep: 46
+    // V9.2.2: the pages of the open group stand under it, in the side (they were tabs over the page)
+    readonly property int subStep: 34
+    readonly property int subCount: slim || curRail.pages.length < 2 ? 0 : curRail.pages.length
     Binding { target: M3; property: "group"; value: win.curRailIdx }
     // rice-effects: blur and transparency are off right now
     property bool flat: false
@@ -458,6 +461,21 @@ FloatingWindow {
         { name: "Extras", icon: "\uf023" }      // 46
     ]
 
+
+    // V9.2.2: what a page is for, under its name, and its own sign
+    readonly property var pageSubs: ({
+        1: "Clicks, typing and the volume keys", 2: "Its style, its place and what is on it", 4: "Gaps, borders, blur and animations", 5: "Record the screen and find your videos",
+        6: "What the pill in the middle shows", 7: "The look of the app launcher", 8: "Dark or light, and the colors of everything", 9: "The pointer and its size",
+        10: "Pop-ups, their place and their look", 11: "What happens when you are away", 12: "A clock, the weather, music and more on your wallpaper", 13: "How see-through things are",
+        14: "The dock at the edge of the screen", 16: "Play without distractions", 18: "Your pictures and live wallpapers", 19: "The letters of the shell", 20: "How windows and menus move",
+        23: "The language of your keys and how they repeat", 25: "Gaps, borders, corners and shadows", 26: "Dates, numbers and units", 28: "Size, place and refresh rate", 29: "Terminal, shell and your file manager",
+        30: "Every key, and your own", 31: "The language of the shell", 34: "The whole desktop in one click", 36: "Where and how each app opens", 41: "Cleaning up, health and battery",
+        42: "A desktop without edges", 43: "Frames a second over your game", 44: "Your keys, for videos and streams", 45: "How long you use what", 46: "Things you can switch on" })
+    function subOf(i) { return pageSubs[i] ? I18n.t(pageSubs[i]) : (rail[railOf(i)].caption || "") }
+    readonly property var pageSyms: ({ 0: "home", 1: "volume_up", 2: "toolbar", 4: "select_window", 5: "videocam", 6: "smart_display", 7: "apps", 8: "palette", 9: "arrow_selector_tool", 10: "notifications", 11: "lock", 12: "widgets",
+        13: "blur_on", 14: "dock_to_bottom", 16: "sports_esports", 17: "info", 18: "wallpaper", 19: "text_fields", 20: "animation", 23: "keyboard", 25: "web_asset", 26: "public", 28: "monitor", 29: "terminal", 30: "keyboard_command_key",
+        31: "translate", 34: "style", 35: "system_update_alt", 36: "rule", 41: "health_and_safety", 42: "open_with", 43: "speed", 44: "keyboard", 45: "hourglass", 46: "extension" })
+    function symOf(i) { return pageSyms[i] || rail[railOf(i)].sym }
 
     // the sidebar: Home, then groups with an arrow (touch one to see its pages)
     readonly property var navTree: [
@@ -771,20 +789,23 @@ FloatingWindow {
             contentHeight: railCol.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            WheelScroll { flick: navFlick }
-            // where you are: one pill that glides from group to group and takes its color
+            WheelScroll { id: navWheel; flick: navFlick }
+            // the open group and its pages lie on one soft card; it glides along and grows
             Rectangle {
                 x: win.slim ? (win.railW - width) / 2 : 12
-                width: win.slim ? 54 : win.railW - 24; height: 46
-                radius: M3.sq ? 0 : (win.slim ? 18 * M3.shapeK : 23 * M3.shapeK)
-                color: M3.tone.box
+                width: win.slim ? 54 : win.railW - 24
+                height: 44 + (win.subCount ? win.subCount * win.subStep + 8 : 0)
+                radius: M3.sq ? 0 : 22 * M3.shapeK
+                color: win.slim ? M3.tone.box : M3.alpha(M3.tone.box, M3.light ? 0.62 : 0.5)
                 y: win.curRailIdx * win.railStep
-                Behavior on y { NumberAnimation { duration: M3.d(M3.bouncy ? 460 : 340); easing.type: M3.bouncy ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 0.9 * Prefs.bounce } }
+                Behavior on y { NumberAnimation { duration: M3.d(M3.bouncy ? 460 : 340); easing.type: M3.bouncy ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 0.7 * Prefs.bounce } }
+                Behavior on height { NumberAnimation { duration: M3.d(380); easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 260 } }
             }
             Column {
                 id: railCol
                 width: win.railW
+                bottomPadding: 8
                 Repeater {
                     model: win.rail
                     delegate: Item {
@@ -792,13 +813,16 @@ FloatingWindow {
                         required property var modelData
                         required property int index
                         readonly property bool on: win.curRailIdx === index
+                        readonly property bool many: modelData.pages.length > 1
                         readonly property var tn: M3.tones[index]
                         width: win.railW
-                        height: win.railStep
-                        Rectangle { x: 12; width: parent.width - 24; height: 46; radius: M3.sq ? 0 : 23 * M3.shapeK; color: M3.surfaceC; opacity: rim.containsMouse && !ri.on && !win.slim ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
+                        height: win.railStep + (on ? win.subCount * win.subStep + (win.subCount ? 8 : 0) : 0)
+                        Behavior on height { NumberAnimation { duration: M3.d(380); easing.type: Easing.OutCubic } }
+                        clip: true
+                        Rectangle { x: 12; width: parent.width - 24; height: 44; radius: M3.sq ? 0 : 22 * M3.shapeK; color: M3.surfaceC; opacity: rim.containsMouse && !ri.on && !win.slim ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
                         Rectangle {
                             id: chip
-                            x: win.slim ? (win.railW - width) / 2 : 19; y: 6
+                            x: win.slim ? (win.railW - width) / 2 : 18; y: 5
                             width: 34; height: 34
                             radius: M3.sq ? 0 : (ri.on ? 17 : 11 * M3.shapeK)
                             color: ri.on ? ri.tn.c : ri.tn.box
@@ -808,12 +832,54 @@ FloatingWindow {
                             Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                             Icon { anchors.centerIn: parent; name: ri.modelData.sym; glyph: ri.modelData.icon; size: 19; color: ri.on ? ri.tn.ink : ri.tn.inkBox }
                         }
-                        T { visible: !win.slim; x: 66; y: 0; height: 46; verticalAlignment: Text.AlignVCenter; width: parent.width - x - 20; elide: Text.ElideRight; text: I18n.t(ri.modelData.name)
+                        T { visible: !win.slim; x: 64; y: 0; height: 44; verticalAlignment: Text.AlignVCenter; width: parent.width - x - (ri.many ? 46 : 20); elide: Text.ElideRight; text: I18n.t(ri.modelData.name)
                             font.pixelSize: 14; font.weight: ri.on ? Font.Bold : Font.Medium; color: ri.on ? ri.tn.inkBox : M3.ink }
-                        MouseArea { id: rim; width: parent.width; height: 46; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.goRail(ri.index)
+                        Icon { visible: !win.slim && ri.many; x: parent.width - 40; y: 12; size: 18; name: "chevron_right"; glyph: "\uf054"; color: ri.on ? ri.tn.inkBox : M3.inkDim
+                            rotation: ri.on ? 90 : 0; Behavior on rotation { NumberAnimation { duration: M3.d(380); easing.type: M3.springy; easing.overshoot: 1.4 * Prefs.bounce } } }
+                        MouseArea { id: rim; width: parent.width; height: 44; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.goRail(ri.index)
                             onContainsMouseChanged: if (containsMouse && win.slim) { win.railTip = ri.index; win.railTipY = ri.mapToItem(card, 0, 4).y } else if (win.railTip === ri.index) win.railTip = -1 }
+                        // its pages: a thin line down from the sign, and a bead that runs along it to the open one
+                        Loader {
+                            active: !win.slim && ri.many && ri.height > win.railStep + 1
+                            y: win.railStep; width: parent.width
+                            sourceComponent: Item {
+                                id: subs
+                                readonly property int at: Math.max(0, ri.modelData.pages.indexOf(win.page))
+                                height: ri.modelData.pages.length * win.subStep
+                                Rectangle { x: 34; y: 4; width: 2; radius: 1; height: parent.height - 10; color: M3.alpha(ri.tn.inkBox, 0.18) }
+                                Rectangle { x: 58; width: parent.width - 58 - 20; height: win.subStep - 4; y: subs.at * win.subStep; radius: M3.sq ? 0 : height / 2; color: ri.tn.c
+                                    Behavior on y { NumberAnimation { duration: M3.d(M3.bouncy ? 420 : 300); easing.type: M3.springy; easing.overshoot: 1.1 * Prefs.bounce } } }
+                                Rectangle { x: 31; width: 8; height: 16; radius: 4; color: ri.tn.c; y: subs.at * win.subStep + (win.subStep - 4 - height) / 2
+                                    Behavior on y { NumberAnimation { duration: M3.d(M3.bouncy ? 520 : 360); easing.type: M3.springy; easing.overshoot: 1.4 * Prefs.bounce } } }
+                                Repeater {
+                                    model: ri.modelData.pages
+                                    delegate: Item {
+                                        id: sp
+                                        required property int modelData
+                                        required property int index
+                                        readonly property bool on: ri.on && win.page === modelData
+                                        x: 58; y: index * win.subStep; width: subs.width - 58 - 20; height: win.subStep - 4
+                                        Rectangle { anchors.fill: parent; radius: M3.sq ? 0 : height / 2; color: M3.alpha(ri.tn.inkBox, 0.1); opacity: spm.containsMouse && !sp.on ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                                        T { x: 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; elide: Text.ElideRight; text: I18n.t(win.pages[sp.modelData].name)
+                                            font.pixelSize: 13; font.weight: sp.on ? Font.DemiBold : Font.Medium; color: sp.on ? ri.tn.ink : M3.alpha(ri.tn.inkBox, 0.86); Behavior on color { ColorAnimation { duration: 180 } } }
+                                        MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.page = sp.modelData }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
+            }
+            // the open group stays in view
+            Behavior on contentY { enabled: !navFlick.dragging && !navFlick.flicking && !navWheel.active; NumberAnimation { duration: M3.d(380); easing.type: Easing.OutCubic } }
+            Connections { target: win; function onPageChanged() { Qt.callLater(navFlick.keep) } }
+            function keep() {
+                const full = win.rail.length * win.railStep + 8 + (win.subCount ? win.subCount * win.subStep + 8 : 0), top = win.curRailIdx * win.railStep
+                const bottom = top + 44 + (win.subCount ? win.subCount * win.subStep + 8 : 0)
+                let y = contentY
+                if (bottom > y + height) y = bottom - height
+                if (top < y) y = top
+                contentY = Math.max(0, Math.min(Math.max(0, full - height), y))
             }
         }
 
@@ -832,48 +898,36 @@ FloatingWindow {
         }
 
         // ================= the top of the pane: what this is, back, close =================
-        Item {
-            id: headSign
-            x: pane.x + 22; y: pane.y + 20; width: 56; height: 56
-            Blob { anchors.fill: parent; kind: Prefs.accentShape; color: M3.tone.c; rotation: win.curRailIdx * 45; Behavior on rotation { NumberAnimation { duration: M3.d(700); easing.type: Easing.OutBack; easing.overshoot: 1.2 } } }
-            Icon { anchors.centerIn: parent; name: win.curRail.sym; glyph: win.curRail.icon; size: 26; color: M3.tone.ink }
-        }
-        Column {
-            id: overline
-            x: headSign.x + headSign.width + 16
-            anchors.verticalCenter: headSign.verticalCenter
-            width: Math.max(80, (win.slim ? searchBox.x : backBtn.x) - x - 16)
-            T {
-                id: pageTitle
-                kind: "title"
-                text: win.pages[win.page] ? I18n.t(win.pages[win.page].name) : ""
-                font.pixelSize: 29
-                font.weight: Font.Bold
-                width: parent.width
-                elide: Text.ElideRight
-            }
-            T { kind: "reading"; text: win.curRail.caption || ""; width: parent.width; elide: Text.ElideRight; font.pixelSize: 13; color: M3.inkDim }
+        PageHero {
+            id: hero
+            objectName: "noindex"
+            win: win; home: homePage
+            x: pane.x + 12; y: pane.y + 12; width: pane.width - 24
+            roomRight: win.slim ? 180 + searchBox.width : 172
         }
         component HeadBtn: Rectangle {
             id: hbn
             property string sym: ""
             property string gl: ""
             signal hit()
-            width: 44; height: 44; radius: M3.sq ? 0 : (hbm.pressed ? 14 : 22)
-            color: hbm.containsMouse ? M3.surfaceHighest : M3.surfaceHigh
+            width: 42; height: 42; radius: M3.sq ? 0 : (hbm.pressed ? 14 : 21)
+            color: hero.bare ? (hbm.containsMouse ? M3.surfaceHighest : M3.surfaceHigh) : M3.alpha(M3.inkPrimaryC, hbm.containsMouse ? 0.22 : 0.1)
             Behavior on radius { NumberAnimation { duration: 160 } }
             Behavior on color { ColorAnimation { duration: 140 } }
-            Icon { anchors.centerIn: parent; name: hbn.sym; glyph: hbn.gl; size: 20; color: M3.ink }
+            Icon { anchors.centerIn: parent; name: hbn.sym; glyph: hbn.gl; size: 20; color: hero.bare ? M3.ink : M3.inkPrimaryC }
             MouseArea { id: hbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hbn.hit() }
         }
-        HeadBtn { id: closeBtn; anchors.right: pane.right; anchors.rightMargin: 20; y: pane.y + 20; sym: "close"; gl: "\u00d7"; onHit: win.closeNow() }
+        HeadBtn { id: closeBtn; anchors.right: hero.right; anchors.rightMargin: 16; y: hero.y + (hero.bare ? 18 : 16); sym: "close"; gl: "\u00d7"; onHit: win.closeNow() }
         HeadBtn { id: backBtn; anchors.right: closeBtn.left; anchors.rightMargin: 8; y: closeBtn.y; sym: "arrow_back"; gl: "\uf060"; onHit: win.goBack()
             opacity: win.page === 0 && win.hist.length === 0 ? 0.35 : 1 }
+        // V9.2.2: the whole desktop dark or light, from every page
+        HeadBtn { id: toneBtn; anchors.right: backBtn.left; anchors.rightMargin: 8; y: closeBtn.y; sym: M3.light ? "dark_mode" : "light_mode"; gl: M3.light ? "\uf186" : "\uf185"
+            onHit: { M3.light = !M3.light; Quickshell.execDetached([win.home + "/.local/bin/rice-tone", M3.light ? "light" : "dark"]) } }
 
         // ---------- search anything (a search bar; results drop down under it) ----------
         Rectangle {
             id: searchBox
-            x: win.slim ? backBtn.x - width - 8 : 14
+            x: win.slim ? toneBtn.x - width - 8 : 14
             y: win.slim ? backBtn.y + 1 : 84
             width: win.slim ? Math.max(120, Math.min(210, parent.width * 0.24)) : win.railW - 28
             height: win.slim ? 42 : 46
@@ -911,7 +965,7 @@ FloatingWindow {
                 width: 26; height: 26; radius: M3.sq ? 0 : (13)
                 anchors.right: parent.right; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                color: clrM.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                color: clrM.containsMouse ? M3.veil(0.12) : "transparent"
                 T { anchors.centerIn: parent; text: "×"; font.pixelSize: 16; color: M3.inkDim }
                 MouseArea { id: clrM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: searchIn.text = "" }
             }
@@ -922,9 +976,9 @@ FloatingWindow {
         Item {
             id: tabs
             readonly property var list: win.curRail.pages
-            visible: list.length > 1
+            visible: win.slim && list.length > 1          // (a big window has them in the side)
             x: pane.x + 18
-            y: pane.y + 90
+            y: hero.y + hero.height + 6
             width: pane.width - 36
             height: visible ? 44 : 0
             // many tabs (or a narrow window): they scroll sideways, the open one is kept in view
@@ -995,7 +1049,7 @@ FloatingWindow {
         Item {
             id: pagesHolder
             x: pane.x
-            y: tabs.visible ? pane.y + 140 : pane.y + 90
+            y: hero.y + hero.height + (tabs.visible ? 54 : 8)
             width: pane.width
             height: pane.y + pane.height - y - 8
             clip: true
@@ -1172,7 +1226,7 @@ FloatingWindow {
                   body: I18n.t("Type what you want to change, like \"blur\", \"bar position\" or \"terminal\", and jump right to it."),
                   rect: function() { return { x: searchBox.x - 5, y: searchBox.y - 5, w: searchBox.width + 10, h: searchBox.height + 10 } } },
                 { title: I18n.t("Every part has a place"), r: 18, icon: "menu",
-                  body: I18n.t("Wallpaper, Appearance, Motion, Desktop, Bar, Sound, System, Gaming and About. Each one has a few tabs at the top."),
+                  body: I18n.t("Wallpaper, Appearance, Motion, Desktop, Bar, Sound, System, Gaming and About. Click one and its pages open under it."),
                   rect: function() { return { x: navFlick.x - 6, y: navFlick.y - 6, w: navFlick.width + 12, h: Math.min(navFlick.height, railCol.height) + 12 } } },
                 { title: I18n.t("Bar & launcher"), page: 2, r: 14, icon: "toolbar",
                   body: I18n.t("The bar's look and place, its modules, the Dynamic island's own settings (what it shows, what a click opens) and the app launcher (%1).", win.niri ? "Super + D" : "Super + R"),

@@ -22,7 +22,7 @@ Item {
     property var pp: (bp && bp.memo.pp) || ({ installed: false, running: false, profiles: [], active: "", why: "" })
     property bool awake: false
     property bool ppWait: false
-    readonly property color tone: !charging && pct <= 15 ? "#FF8A80" : bp.acc        // (V9.1.3: your wallpaper's color while it charges too)
+    readonly property color tone: !charging && pct <= 15 ? Look.bad : bp.acc        // (V9.1.3: your wallpaper's color while it charges too)
     function span(sec) {
         const m = Math.round(sec / 60)
         if (m <= 0 || m > 2880) return ""
@@ -191,11 +191,11 @@ Item {
                     required property var modelData
                     width: parent.width; height: 64; radius: Look.sq ? 0 : 28; color: ba.bp.chip
                     Item { x: 9; y: 9; width: 46; height: 46
-                        WavyArc { anchors.fill: parent; value: modelData.pct / 100; moving: ba.bp.open && dev.on; thick: 3; waves: 10; color: modelData.pct <= 15 ? "#FF8A80" : ba.bp.acc; track: Qt.rgba(1, 1, 1, 0.12) }
+                        WavyArc { anchors.fill: parent; value: modelData.pct / 100; moving: ba.bp.open && dev.on; thick: 3; waves: 10; color: modelData.pct <= 15 ? Look.bad : ba.bp.acc; track: Look.veil(0.12) }
                         MIcon { anchors.centerIn: parent; size: 19; color: ba.bp.fg; glyph: ""
                             name: ({ mouse: "mouse", keyboard: "keyboard", headset: "headphones", headphones: "headphones", "gaming-input": "sports_esports", phone: "smartphone" })[modelData.kind] || "devices" } }
                     Text { x: 66; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 140; elide: Text.ElideRight; text: modelData.name; color: ba.bp.fg; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
-                    Text { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: modelData.pct + "%"; color: modelData.pct <= 15 ? "#FF8A80" : ba.bp.fg; font.family: Fonts.numbers; font.pixelSize: 15; font.weight: Font.Bold }
+                    Text { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: modelData.pct + "%"; color: modelData.pct <= 15 ? Look.bad : ba.bp.fg; font.family: Fonts.numbers; font.pixelSize: 15; font.weight: Font.Bold }
                 }
             } }
         CardEmpty { visible: dev.list.length === 0; bp: ba.bp; icon: "mouse"; text: Tr.t("No wireless mouse, keyboard or headset that tells its battery") }

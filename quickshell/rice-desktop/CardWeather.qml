@@ -100,7 +100,7 @@ Item {
                 // from the coldest to the warmest of all the days
                 Text { id: lo; x: 166; width: 30; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter; text: modelData.lo + "°"; color: we.bp.dim; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.DemiBold }
                 Text { id: hi; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 28; text: modelData.hi + "°"; color: we.bp.fg; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.Bold }
-                Rectangle { id: tr; anchors.left: lo.right; anchors.leftMargin: 9; anchors.right: hi.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter; height: 8; radius: Look.sq ? 0 : 4; color: Qt.rgba(1, 1, 1, 0.09)
+                Rectangle { id: tr; anchors.left: lo.right; anchors.leftMargin: 9; anchors.right: hi.left; anchors.rightMargin: 9; anchors.verticalCenter: parent.verticalCenter; height: 8; radius: Look.sq ? 0 : 4; color: Look.veil(0.09)
                     readonly property real sp: Math.max(1, days.hi - days.lo)
                     Rectangle { height: parent.height; radius: parent.radius; color: we.bp.acc; x: parent.width * (modelData.lo - days.lo) / tr.sp * grow
                         property real grow: days.on ? 1 : 0
@@ -127,10 +127,10 @@ Item {
             function line(a, b) { const o = []; for (let i = 0; i <= 40; i++) { const u = a + (b - a) * i / 40; o.push(Qt.point(bx + bw * u, py(u))) } return o }
             Shape {
                 anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
-                ShapePath { strokeColor: Qt.rgba(1, 1, 1, 0.13); strokeWidth: 3; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathPolyline { path: arc.line(0, 1) } }
+                ShapePath { strokeColor: Look.veil(0.13); strokeWidth: 3; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathPolyline { path: arc.line(0, 1) } }
                 ShapePath { strokeColor: arc.p > 0 ? we.bp.acc : "transparent"; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathPolyline { path: arc.line(0, Math.max(0.001, Math.min(1, arc.p) * arc.run)) } }
             }
-            Rectangle { x: 20; width: parent.width - 40; y: arc.base; height: 1; color: Qt.rgba(1, 1, 1, 0.12) }
+            Rectangle { x: 20; width: parent.width - 40; y: arc.base; height: 1; color: Look.veil(0.12) }
             Blob { visible: arc.p >= 0 && arc.p <= 1; width: 28; height: 28; kind: "verysunny"; color: "#ffd27a"
                 readonly property real u: Math.max(0, Math.min(1, arc.p)) * arc.run
                 x: arc.bx + arc.bw * u - 14; y: arc.py(u) - 14
@@ -154,7 +154,7 @@ Item {
                     onPhChanged: requestPaint()
                     onPaint: {
                         const c = getContext("2d"); c.reset(); const r = 22, x = 23, y = 23
-                        c.fillStyle = Qt.rgba(1, 1, 1, 0.12); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill()
+                        c.fillStyle = Look.veil(0.12); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill()
                         // the lit side: a half circle and the edge of the shadow, an ellipse
                         const wax = ph < 0.5, k = Math.cos(ph * 2 * Math.PI)
                         c.fillStyle = "#f1ead6"; c.beginPath()

@@ -570,7 +570,7 @@ Item {
                     T { visible: modelData[2] >= 0; scaled: false; kind: modelData[2] === 0 ? "" : "icon"; anchors.horizontalCenter: parent.horizontalCenter; y: 12
                         text: modelData[2] === 0 ? "AUTO" : (modelData[2] > 0 ? String.fromCodePoint(modelData[2]) : "")
                         font.pixelSize: modelData[2] === 0 ? 13 : 24; font.bold: modelData[2] === 0
-                        color: parent.sel ? M3.inkPrimary : "#F6F5F4" }
+                        color: parent.sel ? M3.inkPrimary : M3.ink }
                     T { anchors.horizontalCenter: parent.horizontalCenter; y: 48; text: I18n.t(modelData[1]); font.pixelSize: 10
                         color: parent.sel ? M3.inkPrimary : M3.inkDim; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
                     MouseArea { id: lgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.setv("logo", modelData[0]) }

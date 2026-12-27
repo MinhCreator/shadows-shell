@@ -15,7 +15,7 @@ Rectangle {
     height: 36
     width: compact ? 38 : row.implicitWidth + 26
     radius: M3.sq ? 0 : (11)
-    color: m.containsMouse ? M3.surfaceHighest : "#1b1b1b"
+    color: m.containsMouse ? M3.surfaceHighest : M3.surfaceHigh
     border.width: 1
     border.color: m.containsMouse ? M3.outline : M3.surfaceHighest
     opacity: dimmed ? 0.25 : 1
@@ -26,7 +26,7 @@ Rectangle {
         id: row
         anchors.centerIn: parent
         spacing: 8
-        T { kind: "icon"; text: c.icon; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter; color: "#F6F5F4" }
+        T { kind: "icon"; text: c.icon; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter; color: M3.ink }
         T { visible: !c.compact; text: c.label; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
     }
 
@@ -38,8 +38,8 @@ Rectangle {
         width: tip.implicitWidth + 16
         height: 24
         radius: M3.sq ? 0 : (8)
-        color: "#F6F5F4"
-        T { id: tip; anchors.centerIn: parent; text: c.label; font.pixelSize: 11; font.bold: true; color: "#0d0d0d" }
+        color: M3.inverseSurface
+        T { id: tip; anchors.centerIn: parent; text: c.label; font.pixelSize: 11; font.bold: true; color: M3.surface }
     }
 
     MouseArea {

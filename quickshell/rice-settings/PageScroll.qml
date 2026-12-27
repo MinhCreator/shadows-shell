@@ -11,7 +11,7 @@ Item {
     Flickable {
         id: flick
         anchors.fill: parent
-        anchors.margins: 24
+        anchors.margins: 14
         anchors.topMargin: 6
         contentWidth: width
         contentHeight: col.implicitHeight + 24

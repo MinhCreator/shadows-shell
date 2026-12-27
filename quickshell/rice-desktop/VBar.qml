@@ -52,10 +52,10 @@ PanelWindow {
     readonly property real gap: flat ? 0 : 8
     readonly property real alpha: Look.flat ? 1 : (bc.opacity !== undefined ? bc.opacity : 0.72)
     NPal { id: gp; theme: "shell"; alpha: Math.min(1, vb.alpha + 0.14) }
-    readonly property color fg: goo ? gp.fg : "#F6F5F4"
-    readonly property color dim: goo ? gp.dim : Qt.rgba(0.965, 0.961, 0.957, 0.66)
-    readonly property color bg: Look.sq ? gp.minSurface : (goo ? gp.surface : Qt.rgba(0.05, 0.05, 0.05, alpha))
-    readonly property color line: goo ? "transparent" : Qt.rgba(1, 1, 1, 0.07)
+    readonly property color fg: goo ? gp.fg : Look.light ? "#16171a" : "#F6F5F4"
+    readonly property color dim: goo ? gp.dim : Look.mist(0.66)
+    readonly property color bg: Look.sq ? gp.minSurface : (goo ? gp.surface : (Look.light ? Qt.rgba(0.965, 0.965, 0.97, alpha) : Qt.rgba(0.05, 0.05, 0.05, alpha)))
+    readonly property color line: goo ? "transparent" : Look.veil(0.07)
     readonly property int nws: bc.workspaces ? bc.workspaces : 5
     function noClock(l) { return (l || []).map(function(m) { return m === "clock" ? "island" : m }) }
     readonly property var lay: bc.layout ? ({ top: noClock(bc.layout.left), mid: noClock(bc.layout.center), bottom: noClock(bc.layout.right) })
@@ -421,7 +421,7 @@ PanelWindow {
             onHit: function(m) { vb.run(m.button === Qt.RightButton ? "\"$HOME/.local/bin/rice-cc\" dnd toggle" : "\"$HOME/.local/bin/rice-cc\" toggle"); BarSvc.refreshSoon() } }
     }
     Component { id: cPower
-        Btn { id: pbtn; icon: "power_settings_new"; glyph: String.fromCodePoint(0xF0425); tint: "#ff8a80"
+        Btn { id: pbtn; icon: "power_settings_new"; glyph: String.fromCodePoint(0xF0425); tint: Look.bad
             onHit: function(m) { vb.run("\"$HOME/.local/bin/rice-power\" " + vb.menuAt(pbtn)) } }
     }
     // the month, the weather, the system, the music: their cards open beside this bar, level with what you clicked (BarMenus.qml)

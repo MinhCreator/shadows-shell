@@ -79,7 +79,7 @@ Item {
                 readonly property color selFg: lum(th.sel) > 0.55 ? M3.surfaceLow : "#F6F5F4"
                 readonly property int rows: Math.min(5, page.v("lines", 8))
 
-                Rectangle { x: 50; y: 30; width: 220; height: 120; radius: M3.sq ? 0 : (10); color: Qt.rgba(1, 1, 1, 0.05) }
+                Rectangle { x: 50; y: 30; width: 220; height: 120; radius: M3.sq ? 0 : (10); color: M3.veil(0.05) }
 
                 Rectangle {
                     id: win
@@ -97,7 +97,7 @@ Item {
                     radius: M3.sq ? 0 : (bar ? 0 : page.v("radius", 18) * 0.7)
                     color: rprev.withAlpha(rprev.th.bg, rprev.alpha)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.1)
+                    border.color: M3.veil(0.1)
                     Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                     Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
@@ -198,7 +198,7 @@ Item {
                             radius: M3.sq ? 0 : (8)
                             color: th.bg
                             border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.12)
+                            border.color: M3.veil(0.12)
                             Rectangle { x: 6; y: 6; width: 34; height: 8; radius: M3.sq ? 0 : (4); color: th.alt }
                             Rectangle { x: 6; y: 18; width: parent.width - 12; height: 10; radius: M3.sq ? 0 : (5); color: th.sel }
                         }
@@ -334,7 +334,7 @@ Item {
                 }
                 Rectangle {
                     width: 150; height: 38; radius: M3.sq ? 0 : (12)
-                    color: rMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06)
+                    color: rMouse.containsMouse ? M3.veil(0.12) : M3.veil(0.06)
                     Behavior on color { ColorAnimation { duration: 120 } }
                     T { anchors.centerIn: parent; text: I18n.t("Reset"); font.pixelSize: 13 }
                     MouseArea {

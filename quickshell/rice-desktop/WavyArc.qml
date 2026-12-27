@@ -9,7 +9,7 @@ Item {
     property bool wavy: Look.wavy
     property real thick: Look.waveThick
     property color color: "#9ec9bd"
-    property color track: Qt.rgba(1, 1, 1, 0.12)
+    property color track: Look.veil(0.12)
     property real waves: 14
     property real phase: 0
     // the wave moves about 30 times a second, not once every frame of the screen (on a 144 or 240 Hz screen that

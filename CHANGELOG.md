@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.2.2: light, and new Settings
+- **The whole desktop dark or light** (Settings > Appearance > Color theme, the sun in the corner of every page, `rice-tone`). The bar in every style, its cards, the launcher, the control center, notifications, widgets, Edit mode, Settings and our apps have a light side now, with every color scheme and every notification theme. Or by the clock: light by day, dark by night, with your own hours. The terminals, GTK and Qt apps follow a moment later. The lock screen stays dark, it stands on your wallpaper.
+- **New Settings.** The pages of a group open under it in the side, with a bead that runs to the one you are on. Every page has a card on top with its sign, its name and what it is for, and shapes that float behind them: they shy away from the pointer, and a click sends them for a spin. On Home the same card grows and says hello.
+- **The volume in columns** (Settings > Sound > Pop-up): speakers, microphone, brightness and the apps that play, each a glass with liquid in it. Put the pointer on it and it stays: pull a glass, turn the wheel, click its sign to mute it. The pill and "nothing" are there too.
+- **The microphone.** Its key showed a notification on top of the shell's own pop-up: only the pop-up now. It says how loud the microphone is, and `SHIFT` + the volume keys change it.
+- The microphone, and dark or light, are tiles you can add to the control center.
+
 ## V9.2.1: no bar and no launcher after an update, and a way back
 - **After an update there was no bar, or the launcher did not open.** If you had ever changed one of the shell's files, the update kept your old one among all the new ones, and they did not fit together. Now the new file goes in and yours lies next to it (`FILE.rice-mine`). A file the update does not change keeps your edit. Shells that are broken this way are whole again after this update.
 - **An editor with one of the shell's files open** looked like a running shell: after a login the shell did not start, and a restart closed the editor.

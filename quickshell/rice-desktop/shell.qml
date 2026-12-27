@@ -236,6 +236,18 @@ ShellRoot {
     // (a moment later: a loose plug does not make everything change back and forth. At the start it also puts back what a
     // shell that was stopped on battery left behind)
     Timer { id: ecoT; interval: 2500; running: true; onTriggered: { Look.eco = root.eco; Quickshell.execDetached([root.home + "/.local/bin/rice-performance", "live", root.eco ? "on" : "off"]) } }
+    // V9.2.2: dark or light (rice-tone). "auto": the shell looks at the clock and says when it is time
+    property var tone: ({ mode: "dark", light: false, from: "07:00", to: "19:00" })
+    Trigger { path: root.home + "/.config/rice/tone.json"; every: 4000
+        onContent: function(t) { try { const j = JSON.parse(t); root.tone = j; Look.light = j.light === true } catch (e) { } } }
+    function mins(s) { const p = String(s || "").split(":"); return Number(p[0]) * 60 + Number(p[1]) }
+    Timer {
+        interval: 20000; repeat: true; triggeredOnStart: true; running: root.tone.mode === "auto"
+        onTriggered: {
+            const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), a = root.mins(root.tone.from), b = root.mins(root.tone.to)
+            if ((a <= b ? n >= a && n < b : n >= a || n < b) !== (root.tone.light === true)) Quickshell.execDetached([root.home + "/.local/bin/rice-tone", "tick"])
+        }
+    }
     Trigger { path: root.home + "/.config/rice/minimal.json"; every: 3000
         onContent: function(t) {
             let j = {}
@@ -722,7 +734,8 @@ ShellRoot {
     LazyPanel { name: "keys-open"; Cheatsheet { } }
     // SUPER + .: every emoji by kind
     LazyPanel { name: "emoji-open"; EmojiPanel { } }
-    VolumeOsd { islandTakes: mainBar.islandVolume }
+    VolumeOsd { islandTakes: mainBar.islandVolume || Vol.look !== "pill" }
+    LazyLoader { active: Vol.look === "columns"; VolumeColumns { } }
     // V9.00: numbers and keys over your games (Settings > Gaming); two small files are watched, nothing else while off
     Hud { }
     LazyPanel { id: gameP; name: "gamebar-open"; GamePanel { bar: root.barRef; gb: root.cfg.gamebar ? root.cfg.gamebar : ({}) } }

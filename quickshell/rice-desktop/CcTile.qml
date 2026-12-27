@@ -29,6 +29,7 @@ Item {
         case "dnd": return cc.nf && cc.nf.shellMode ? cc.nf.dnd : cc.sv.dnd === true
         case "nightlight": case "awake": case "airplane": case "vpn": return cc.sv[k] === true
         case "record": return cc.recording
+        case "tone": return Look.light
         case "profile": return cc.sv.profile === "performance"
         }
         return false
@@ -39,6 +40,7 @@ Item {
         case "mic": return srcM ? "mic_off" : "mic"
         case "wifi": return on ? "wifi" : "wifi_off"
         case "bluetooth": return on ? (cc.btDev !== "" ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled"
+        case "tone": return on ? "light_mode" : "dark_mode"
         case "record": return on ? "stop_circle" : def[1]
         case "profile": return cc.sv.profile === "performance" ? "bolt" : (cc.sv.profile === "power-saver" ? "eco" : "balance")
         case "battery": return cc.charging ? "battery_charging_full" : (cc.battPct < 20 ? "battery_1_bar" : cc.battPct < 50 ? "battery_3_bar" : cc.battPct < 85 ? "battery_5_bar" : "battery_full")
@@ -64,7 +66,7 @@ Item {
         case "battery": return cc.charging ? Tr.t("Charging") : Tr.t("On battery")
         case "weather": return cc.wx ? Tr.wx(cc.wx.cond) : ""
         case "vpn": return on ? Tr.t("Connected") : (cc.sv.have && cc.sv.have.vpn === false ? Tr.t("Add one") : Tr.t("Off"))
-        case "dnd": case "nightlight": case "awake": case "airplane": return on ? Tr.t("On") : Tr.t("Off")
+        case "dnd": case "nightlight": case "awake": case "airplane": case "tone": return on ? Tr.t("On") : Tr.t("Off")
         }
         return ""
     }
@@ -78,6 +80,7 @@ Item {
         Sfx.play("click")
         switch (k) {
         case "record": cc.bin(["rice-hotcorner", "record", cc.recording ? "stop" : "full"]); if (cc.recording) cc.recording = false; else cc.hide(); break
+        case "tone": cc.bin(["rice-tone", "toggle"]); break
         case "shot": cc.hide(); cc.shotSoon(); break
         case "profile": cc.nextProfile(); break
         case "battery": cc.hide(); cc.bin(["rice-battery", "menu", String(Math.round(cc.sw - 230))]); break
@@ -202,7 +205,7 @@ Item {
         Item {
             id: cv
             x: 12; anchors.verticalCenter: parent.verticalCenter; width: md.cs; height: md.cs
-            WavyArc { anchors.fill: parent; value: Player.frac; moving: Player.playing && t.cc.open; thick: md.tall ? 4 : 2.5; color: t.cc.primary; track: Qt.rgba(1, 1, 1, 0.12) }
+            WavyArc { anchors.fill: parent; value: Player.frac; moving: Player.playing && t.cc.open; thick: md.tall ? 4 : 2.5; color: t.cc.primary; track: Look.veil(0.12) }
             ShapeImage { anchors.centerIn: parent; width: parent.width * 0.77; height: width; kind: Look.shape; source: Player.art; empty: t.cc.container; fallbackColor: t.cc.inkContainer
                 SlowSpin { turn: 360; period: 26000; running: t.cc.open && Player.playing } }
         }
@@ -210,7 +213,7 @@ Item {
             x: cv.x + cv.width + 14; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x - 16; spacing: 3
             Text { width: parent.width - (md.tall ? 0 : 46); elide: Text.ElideRight; text: Player.title; color: t.cc.fg; font.family: Fonts.main; font.pixelSize: md.tall ? 16 : 14; font.weight: Font.DemiBold }
             Text { width: parent.width - (md.tall ? 0 : 46); visible: text !== ""; elide: Text.ElideRight; text: Player.artist; color: t.cc.dim; font.family: Fonts.main; font.pixelSize: 12 }
-            WavyLine { visible: md.tall; width: parent.width; height: 20; value: Player.frac; moving: Player.playing && t.cc.open; seekable: t.live; color: t.cc.primary; track: Qt.rgba(1, 1, 1, 0.12); onMoved: function(v) { Player.seekTo(v) } }
+            WavyLine { visible: md.tall; width: parent.width; height: 20; value: Player.frac; moving: Player.playing && t.cc.open; seekable: t.live; color: t.cc.primary; track: Look.veil(0.12); onMoved: function(v) { Player.seekTo(v) } }
             Row {
                 visible: md.tall; spacing: 6; topPadding: 2
                 Repeater {
@@ -218,7 +221,7 @@ Item {
                     delegate: Rectangle {
                         required property var modelData
                         readonly property bool big: modelData[1] === 1
-                        width: big ? 72 : 44; height: 38; radius: Look.sq ? 0 : (pm.pressed ? 11 : (big && Player.playing ? 14 : 19)); color: big ? t.cc.primary : (pm.containsMouse ? t.cc.cardHi : Qt.rgba(1, 1, 1, 0.06))
+                        width: big ? 72 : 44; height: 38; radius: Look.sq ? 0 : (pm.pressed ? 11 : (big && Player.playing ? 14 : 19)); color: big ? t.cc.primary : (pm.containsMouse ? t.cc.cardHi : Look.veil(0.06))
                         Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
                         MIcon { anchors.centerIn: parent; size: parent.big ? 22 : 18; name: parent.big ? (Player.playing ? "pause" : "play_arrow") : modelData[0]; glyph: ""; color: parent.big ? t.cc.inkPrimary : t.cc.fg }
                         MouseArea { id: pm; anchors.fill: parent; enabled: t.live; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { if (modelData[1] === 1) Player.toggle(); else if (modelData[1] === 0) Player.prev(); else Player.next() } }

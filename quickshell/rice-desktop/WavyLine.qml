@@ -10,7 +10,7 @@ Item {
     property bool wavy: Look.wavy
     property real thick: Look.waveThick
     property color color: "#9ec9bd"
-    property color track: Qt.rgba(1, 1, 1, 0.14)
+    property color track: Look.veil(0.14)
     property bool handle: true
     property bool seekable: false
     signal moved(real v)

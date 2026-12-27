@@ -121,6 +121,59 @@ Item {
             current: page.snd.curve || "gentle"
             onChosen: function(v) { page.sndSet("curve", v) }
         }
+        // ---------- the pop-up (V9.2.2) ----------
+        SectionTitle { text: I18n.t("Pop-up"); sym: "speaker_notes"; sub: I18n.t("What shows when the volume, the microphone or the brightness changes") }
+        Row {
+            id: osdRow
+            width: parent.width; spacing: 10
+            Repeater {
+                model: [{ k: "pill", n: "Pill", d: "On the island, or at the bottom" }, { k: "columns", n: "Columns", d: "Speakers, microphone, brightness and apps" }, { k: "off", n: "Nothing", d: "Only the bar changes" }]
+                delegate: Rectangle {
+                    id: ot
+                    required property var modelData
+                    readonly property bool on: (page.snd.osd || "pill") === modelData.k
+                    width: (osdRow.width - 20) / 3; height: 196
+                    radius: M3.sq ? 0 : M3.rL; color: on ? M3.secondaryContainer : otm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    border.width: on ? 2 : 0; border.color: M3.primary
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    // it plays while you point at it, and once in a while on the one you use
+                    property real v: 0.42
+                    Behavior on v { NumberAnimation { duration: 620; easing.type: Easing.InOutCubic } }
+                    Timer { interval: 900; repeat: true; running: page.visible && Prefs.shown && (otm.containsMouse || ot.on); onTriggered: ot.v = 0.25 + Math.random() * 0.7 }
+                    Rectangle {
+                        id: scr
+                        x: 10; y: 10; width: parent.width - 20; height: 118; radius: M3.sq ? 0 : 14; clip: true
+                        gradient: Gradient { GradientStop { position: 0; color: M3.stageTop } GradientStop { position: 1; color: M3.stageBottom } }
+                        Rectangle { visible: ot.modelData.k === "pill"; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 38; width: 132; height: 26; radius: M3.sq ? 0 : 13; color: M3.surface
+                            Rectangle { x: 4; y: 4; width: 18; height: 18; radius: 9; color: M3.primary; Icon { anchors.centerIn: parent; name: "volume_up"; glyph: "\uf028"; size: 11; color: M3.inkPrimary } }
+                            Rectangle { x: 30; y: 11; width: 90; height: 4; radius: 2; color: M3.surfaceHighest; Rectangle { width: parent.width * ot.v; height: 4; radius: 2; color: M3.primary } } }
+                        Rectangle { visible: ot.modelData.k === "columns"; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; width: cr.width + 16; height: 96; radius: M3.sq ? 0 : 14; color: M3.surface
+                            Row { id: cr; x: 8; y: 8; spacing: 5
+                                Repeater { model: [["volume_up", 0], ["mic", 0.66], ["light_mode", 0.8], ["music_note", 0.5]]
+                                    delegate: Rectangle { id: gcol; required property var modelData; required property int index; width: index === 0 ? 24 : 16; height: 80; radius: M3.sq ? 0 : 8; color: M3.surfaceHighest; clip: true
+                                        Rectangle { width: parent.width; height: parent.height * (gcol.index === 0 ? ot.v : gcol.modelData[1]); y: parent.height - height; radius: parent.radius; color: gcol.index === 0 ? M3.primary : M3.alpha(M3.primary, 0.5) }
+                                        Icon { anchors.horizontalCenter: parent.horizontalCenter; y: 62; name: gcol.modelData[0]; glyph: ""; size: 11; color: M3.inkPrimary } } } } }
+                        Icon { visible: ot.modelData.k === "off"; anchors.centerIn: parent; name: "visibility_off"; glyph: "\uf070"; size: 30; color: M3.inkDim }
+                    }
+                    T { x: 14; y: 138; width: parent.width - 28; elide: Text.ElideRight; text: I18n.t(ot.modelData.n); font.pixelSize: 14; font.weight: Font.DemiBold }
+                    T { kind: "reading"; x: 14; y: 158; width: parent.width - 28; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: I18n.t(ot.modelData.d); font.pixelSize: 11; color: M3.inkDim }
+                    MouseArea { id: otm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.sndSet("osd", ot.modelData.k) }
+                }
+            }
+        }
+        SegRow {
+            visible: page.snd.osd === "columns"
+            label: I18n.t("Side"); desc: I18n.t("Put the pointer on it and it stays: pull a column, click its sign to mute it")
+            options: [{ label: I18n.t("Left"), value: "left" }, { label: I18n.t("Right"), value: "right" }]
+            current: page.snd.osd_side || "right"
+            onChosen: function(v) { page.sndSet("osd_side", v) }
+        }
+        ToggleRow {
+            visible: page.snd.osd === "columns"
+            label: I18n.t("Apps that play"); desc: I18n.t("A column of its own for each of them, up to four")
+            dflt: true; checked: page.snd.osd_apps !== false
+            onToggled: function(v) { const n = Object.assign({}, page.snd); n.osd_apps = v; page.snd = n; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-sound", "set", "osd_apps", v ? "on" : "off"]) }
+        }
         // ---------- the equalizer (rice-equalizer) ----------
         SectionTitle { text: I18n.t("Equalizer"); sym: "instant_mix"; sub: I18n.t("Ten bands you pull like a rope, a curve of its own for every output") }
         ToggleRow {

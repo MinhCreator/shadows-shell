@@ -59,22 +59,22 @@ Item {
 
         // ---------- the clock as you will see it ----------
         Rectangle {
-            width: parent.width; height: 150; radius: M3.sq ? 0 : (M3.rXL); color: M3.primaryContainer
+            width: parent.width; height: 150; radius: M3.sq ? 0 : (M3.rXL); color: M3.surfaceC
             clip: true
             Item {
                 x: 24; anchors.verticalCenter: parent.verticalCenter
                 width: 110; height: 110
                 Blob { anchors.fill: parent; kind: Prefs.accentShape; color: M3.alpha(M3.primary, 0.3)
                     RotationAnimation on rotation { from: -90; to: 0; duration: 1500; easing.type: Easing.OutCubic; running: page.visible } }
-                Icon { anchors.centerIn: parent; name: "language"; glyph: ""; size: 40; color: M3.inkPrimaryC }
+                Icon { anchors.centerIn: parent; name: "language"; glyph: ""; size: 40; color: M3.ink }
             }
             Column {
                 x: 160; anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                T { text: I18n.t("LANGUAGE & REGION"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.inkPrimaryC, 0.75) }
-                T { kind: "number"; text: page.clockText; font.pixelSize: 34; font.weight: Font.Medium; color: M3.inkPrimaryC }
+                T { text: I18n.t("LANGUAGE & REGION"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.ink, 0.75) }
+                T { kind: "number"; text: page.clockText; font.pixelSize: 34; font.weight: Font.Medium; color: M3.ink }
                 T { text: page.now.toLocaleDateString(I18n.loc, "dddd, d MMMM") + "  ·  " + (page.rg.units === "f" ? "41°F" : "5°C") + I18n.t(" outside (example)")
-                    font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.85) }
+                    font.pixelSize: 12; color: M3.alpha(M3.ink, 0.85) }
             }
         }
 

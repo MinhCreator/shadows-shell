@@ -137,14 +137,19 @@ def notify():
 
 CONF = os.path.expanduser("~/.config/rice/sound.json")
 P = {"gentle": 1.8, "natural": 3.0}
+# the pop-up when the volume, the microphone or the brightness changes
+OSD = {"osd": ("pill", "columns", "off"), "osd_side": ("right", "left"), "osd_apps": (True, False)}
 
 
 def load():
-    c = {"curve": "gentle", "max": 100}          # max: always 100 since V8.30 (a louder top was a setting)
+    c = {"curve": "gentle", "max": 100, "osd": "pill", "osd_side": "right", "osd_apps": True}          # max: always 100 since V8.30 (a louder top was a setting)
     try:
         j = json.load(open(CONF))
         if j.get("curve") in P:
             c["curve"] = j["curve"]
+        for k, l in OSD.items():
+            if j.get(k) in l:
+                c[k] = j[k]
     except Exception:
         pass
     return c
@@ -200,6 +205,10 @@ def main(a):
     elif cmd == "set" and len(a) == 4:
         if a[2] == "curve" and a[3] in P:
             c["curve"] = a[3]
+        elif a[2] == "osd_apps" and a[3] in ("on", "off"):
+            c["osd_apps"] = a[3] == "on"
+        elif a[2] in ("osd", "osd_side") and a[3] in OSD[a[2]]:
+            c[a[2]] = a[3]
         else:
             sys.exit(__doc__)
         os.makedirs(os.path.dirname(CONF), exist_ok=True)

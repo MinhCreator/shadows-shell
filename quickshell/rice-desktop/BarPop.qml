@@ -164,7 +164,7 @@ Item {
             visible: !pop.hug
             radius: Look.sq ? 0 : Math.min(height / 2, width / 2, 28)
             color: pop.pal ? pop.pal.surface : "#141414"
-            border.width: 1; border.color: pop.pal ? pop.pal.line : Qt.rgba(1, 1, 1, 0.06)
+            border.width: 1; border.color: pop.pal ? pop.pal.line : Look.veil(0.06)
             Frame { visible: Look.sq && Look.frameIn > 0 }
         }
         Joint { id: jt; anchors.fill: parent; visible: pop.hug; fill: pop.hugFill; down: pop.down; host: pop.hug ? pop.host : null; at: pop.x + shape.x

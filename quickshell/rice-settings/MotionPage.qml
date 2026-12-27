@@ -64,7 +64,7 @@ Item {
             readonly property var st: page.cur()
             height: wide ? 292 : scene.height + words.implicitHeight + 66
             radius: M3.sq ? 0 : M3.rXL
-            color: M3.primaryContainer
+            color: M3.surfaceC
             Column {
                 id: words
                 x: 26; y: stage.wide ? (parent.height - height) / 2 : scene.height + 44
@@ -72,10 +72,10 @@ Item {
                 spacing: 8
                 Row { spacing: 10
                     Icon { anchors.verticalCenter: parent.verticalCenter; name: stage.st.sym; glyph: ""; size: 26; color: M3.primary; filled: true }
-                    T { kind: "title"; text: I18n.t(stage.st.n); font.pixelSize: 30; font.weight: Font.Medium; color: M3.inkPrimaryC } }
-                T { kind: "reading"; text: I18n.t(stage.st.d); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.alpha(M3.inkPrimaryC, 0.9) }
-                T { kind: "reading"; visible: page.eco && UPower.onBattery && page.style !== "feather"; text: I18n.t("You are on battery: until you plug in, everything moves like Feather (System > Care > Lighter on battery)."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.75) }
-                T { kind: "reading"; visible: page.niri; text: I18n.t("On niri a style is how quick and how springy things move; the ways in are Hyprland's."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.75) }
+                    T { kind: "title"; text: I18n.t(stage.st.n); font.pixelSize: 30; font.weight: Font.Medium; color: M3.ink } }
+                T { kind: "reading"; text: I18n.t(stage.st.d); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.alpha(M3.ink, 0.9) }
+                T { kind: "reading"; visible: page.eco && UPower.onBattery && page.style !== "feather"; text: I18n.t("You are on battery: until you plug in, everything moves like Feather (System > Care > Lighter on battery)."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
+                T { kind: "reading"; visible: page.niri; text: I18n.t("On niri a style is how quick and how springy things move; the ways in are Hyprland's."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
                 Item { width: 1; height: 4 }
                 // what it is playing right now; a click goes there
                 Flow {
@@ -87,10 +87,10 @@ Item {
                             required property int index
                             readonly property bool on: scene.act === index
                             width: at.implicitWidth + 26; height: 32; radius: M3.sq ? 0 : (on ? 16 : 10)
-                            color: on ? M3.primary : M3.alpha(M3.inkPrimaryC, am.containsMouse ? 0.18 : 0.1)
+                            color: on ? M3.primary : M3.alpha(M3.ink, am.containsMouse ? 0.18 : 0.1)
                             Behavior on radius { NumberAnimation { duration: M3.d(220) } }
                             Behavior on color { ColorAnimation { duration: 160 } }
-                            T { id: at; anchors.centerIn: parent; text: I18n.t(modelData); font.pixelSize: 12; font.weight: Font.DemiBold; color: parent.on ? M3.inkPrimary : M3.inkPrimaryC }
+                            T { id: at; anchors.centerIn: parent; text: I18n.t(modelData); font.pixelSize: 12; font.weight: Font.DemiBold; color: parent.on ? M3.inkPrimary : M3.ink }
                             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (page.moves) scene.jump(index) }
                         }
                     }

@@ -16,9 +16,9 @@ Rectangle {
     readonly property alias flow: fl
 
     radius: M3.sq ? 0 : (12)
-    color: hot ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+    color: hot ? M3.veil(0.06) : "transparent"
     border.width: 1
-    border.color: hot ? Qt.rgba(1, 1, 1, 0.35) : (page && page.dragKind === kind ? Qt.rgba(1, 1, 1, 0.12) : "transparent")
+    border.color: hot ? M3.veil(0.35) : (page && page.dragKind === kind ? M3.veil(0.12) : "transparent")
     Behavior on color { ColorAnimation { duration: 120 } }
     Behavior on border.color { ColorAnimation { duration: 120 } }
 
@@ -28,7 +28,7 @@ Rectangle {
         text: zr.title
         font.pixelSize: 9
         font.letterSpacing: 1.2
-        color: "#5a5a62"
+        color: M3.outline
     }
 
     // index where a chip dropped at (px, py) (in this zone's coordinates) would go
@@ -97,7 +97,7 @@ Rectangle {
         anchors.verticalCenterOffset: zr.title.length > 0 ? 5 : 0
         text: zr.wrap ? I18n.t("Drop here") : "empty"
         font.pixelSize: 11
-        color: "#4a4a52"
+        color: M3.outline
     }
     Rectangle {
         visible: zr.marker >= 0

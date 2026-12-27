@@ -81,8 +81,8 @@ Item {
                     GradientStop { position: 0; color: M3.stageTop }
                     GradientStop { position: 1; color: M3.stageBottom }
                 }
-                Rectangle { x: 40; y: 26; width: 180; height: 60; radius: M3.sq ? 0 : (10); color: Qt.rgba(1, 1, 1, 0.07) }
-                Rectangle { x: parent.width - 260; y: 18; width: 200; height: 76; radius: M3.sq ? 0 : (10); color: Qt.rgba(1, 1, 1, 0.05) }
+                Rectangle { x: 40; y: 26; width: 180; height: 60; radius: M3.sq ? 0 : (10); color: M3.veil(0.07) }
+                Rectangle { x: parent.width - 260; y: 18; width: 200; height: 76; radius: M3.sq ? 0 : (10); color: M3.veil(0.05) }
                 Rectangle {
                     id: mockDock
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -95,7 +95,7 @@ Item {
                     color: page.dv("background", true) === false ? "transparent"
                          : Qt.rgba(0.1, 0.1, 0.11, Number(page.dv("opacity", 0.78)))
                     border.width: page.dv("background", true) === false ? 0 : 1
-                    border.color: Qt.rgba(1, 1, 1, 0.07)
+                    border.color: M3.veil(0.07)
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Row {
                         id: icons

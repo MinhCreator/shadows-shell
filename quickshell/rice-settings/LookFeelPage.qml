@@ -138,9 +138,9 @@ Item {
         Column {
             x: 16; y: 68; width: parent.width - 32
             spacing: 2
-            T { text: tl.name; font.pixelSize: 15; font.weight: Font.DemiBold; color: tl.on ? M3.inkPrimaryC : M3.ink }
+            T { text: tl.name; font.pixelSize: 15; font.weight: Font.DemiBold; color: tl.on ? M3.ink : M3.ink }
             T { kind: "reading"; text: I18n.t(tl.desc); width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                font.pixelSize: 12; color: tl.on ? M3.alpha(M3.inkPrimaryC, 0.8) : M3.inkDim }
+                font.pixelSize: 12; color: tl.on ? M3.alpha(M3.ink, 0.8) : M3.inkDim }
         }
         MouseArea {
             id: tm; anchors.fill: parent; z: -1; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -158,11 +158,11 @@ Item {
             width: parent.width
             height: Math.max(240, Math.min(470, out.contentHeight + 96))
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
-            Blob { width: 260; height: 260; x: parent.width - 190; y: -70; kind: "cookie"; color: M3.alpha(M3.inkPrimaryC, 0.06) }
+            Blob { width: 260; height: 260; x: parent.width - 190; y: -70; kind: "cookie"; color: M3.alpha(M3.ink, 0.06) }
             T { x: 22; y: 16; text: I18n.t("YOUR TERMINAL"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
-                color: M3.alpha(M3.inkPrimaryC, 0.75) }
+                color: M3.alpha(M3.ink, 0.75) }
             Row {
                 anchors.right: parent.right; anchors.rightMargin: 16; y: 10
                 spacing: 8

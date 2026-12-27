@@ -12,7 +12,7 @@ Rectangle {
     anchors.horizontalCenter: parent.horizontalCenter
     y: parent.height + 4
     color: pal ? pal.surface : "#141414"
-    border.width: 1; border.color: pal ? pal.line : Qt.rgba(1, 1, 1, 0.08)
+    border.width: 1; border.color: pal ? pal.line : Look.veil(0.08)
     Text { id: lab; anchors.centerIn: parent; width: tt.width - 16; elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
         text: tt.text; color: tt.pal ? tt.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 11 }
 }

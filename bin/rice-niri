@@ -321,6 +321,8 @@ def default_binds(f, term, files):
         ("XF86AudioLowerVolume", "allow-when-locked=true", run(b + "rice-media", "down")),
         ("XF86AudioMute", "allow-when-locked=true", run(b + "rice-media", "mute")),
         ("XF86AudioMicMute", "allow-when-locked=true", run(b + "rice-media", "mic")),
+        ("Shift+XF86AudioRaiseVolume", "allow-when-locked=true", run(b + "rice-media", "mic-up")),
+        ("Shift+XF86AudioLowerVolume", "allow-when-locked=true", run(b + "rice-media", "mic-down")),
         ("XF86MonBrightnessUp", "allow-when-locked=true", run(b + "rice-media", "bright-up")),
         ("XF86MonBrightnessDown", "allow-when-locked=true", run(b + "rice-media", "bright-down")),
         ("XF86AudioPlay", "allow-when-locked=true", run("playerctl", "play-pause")),

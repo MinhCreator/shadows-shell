@@ -64,9 +64,9 @@ Item {
             width: parent.width
             height: 150
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
-            Blob { width: 220; height: 220; x: parent.width - 170; y: -40; kind: "puffy"; color: M3.alpha(M3.inkPrimaryC, 0.07)
+            Blob { width: 220; height: 220; x: parent.width - 170; y: -40; kind: "puffy"; color: M3.alpha(M3.ink, 0.07)
                 RotationAnimation on rotation { from: -90; to: 0; duration: 1500; easing.type: Easing.OutCubic; running: page.visible } }
             Item {
                 x: 24; anchors.verticalCenter: parent.verticalCenter
@@ -78,11 +78,11 @@ Item {
                 x: 140; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 140 - 24
                 spacing: 3
-                T { text: I18n.t("CURRENT LAYOUT"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.inkPrimaryC, 0.75) }
-                T { kind: "title"; width: parent.width; elide: Text.ElideRight; font.pixelSize: 24; font.weight: Font.Medium; color: M3.inkPrimaryC
+                T { text: I18n.t("CURRENT LAYOUT"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.ink, 0.75) }
+                T { kind: "title"; width: parent.width; elide: Text.ElideRight; font.pixelSize: 24; font.weight: Font.Medium; color: M3.ink
                     text: page.st.layouts.length ? page.nameOf(page.st.layouts[0]) : "…" }
-                T { font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.85); text: page.varOf(0) ? I18n.t("Variant: ") + page.varOf(0) : I18n.t("Default variant") }
-                T { font.pixelSize: 11; color: M3.alpha(M3.inkPrimaryC, 0.7); visible: page.st.active !== ""; text: (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" reports: ") + page.st.active }
+                T { font.pixelSize: 12; color: M3.alpha(M3.ink, 0.85); text: page.varOf(0) ? I18n.t("Variant: ") + page.varOf(0) : I18n.t("Default variant") }
+                T { font.pixelSize: 11; color: M3.alpha(M3.ink, 0.7); visible: page.st.active !== ""; text: (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" reports: ") + page.st.active }
                 Btn { visible: page.st.layouts.length > 1; text: I18n.t("Next layout"); sym: "keyboard_tab"; icon: ""; primary: true; onClicked: page.run(["kbd-next"]) }
             }
         }

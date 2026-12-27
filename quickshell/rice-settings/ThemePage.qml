@@ -1,3 +1,5 @@
+import Quickshell
+import Quickshell.Io
 import QtQuick
 
 Item {
@@ -5,6 +7,17 @@ Item {
     property var ctl: Prefs.win
 
     property string peekKey: ""
+    // V9.2.2: dark, light or by the clock (rice-tone)
+    property var tone: ({ mode: "dark", light: false, from: "07:00", to: "19:00" })
+    readonly property string toneBin: Quickshell.env("HOME") + "/.local/bin/rice-tone"
+    FileView { path: Quickshell.env("HOME") + "/.config/rice/tone.json"; watchChanges: true; printErrors: false; onFileChanged: reload()
+        onLoaded: { try { page.tone = JSON.parse(text()) } catch (e) { } } }
+    function setTone(m) { const n = Object.assign({}, tone); n.mode = m; tone = n; if (m !== "auto") M3.light = m === "light"; Quickshell.execDetached([toneBin, m]); ctl.status = I18n.t("Applied") }
+    function mins(s) { const p = String(s).split(":"); return Number(p[0]) * 60 + Number(p[1]) }
+    function hm(n) { n = Math.round(n); return (n < 600 ? "0" : "") + Math.floor(n / 60) + ":" + (n % 60 < 10 ? "0" : "") + n % 60 }
+    function setTimes(a, b) { if (a === b) return; const n = Object.assign({}, tone); n.from = hm(a); n.to = hm(b); tone = n; Quickshell.execDetached([toneBin, "times", n.from, n.to]) }
+    // a scheme on the light desktop
+    function side(p) { return M3.light ? [M3.mix(p[1], "#ffffff", 0.88), M3.mix(p[1], "#000000", 0.42), M3.mix(p[0], "#000000", 0.2)] : p }
     readonly property var shown: {
         const l = page.ctl.schemes || []
         const k = peekKey.length > 0 ? peekKey : page.ctl.colorMode
@@ -21,12 +34,32 @@ Item {
     PageScroll {
         anchors.fill: parent
 
+        Row {
+            id: tones
+            width: parent.width; spacing: 10
+            Repeater {
+                model: [{ k: "dark", n: "Dark", d: "Easy on the eyes at night" }, { k: "light", n: "Bright", d: "Paper and daylight, for bright rooms" }, { k: "auto", n: "By the clock", d: "Light by day, dark by night" }]
+                delegate: ToneCard {
+                    required property var modelData
+                    width: (tones.width - 20) / 3
+                    k: modelData.k; name: I18n.t(modelData.n); desc: I18n.t(modelData.d)
+                    on: (page.tone.mode || "dark") === modelData.k; running: page.visible
+                    onPicked: page.setTone(modelData.k)
+                }
+            }
+        }
+        SliderRow { visible: page.tone.mode === "auto"; label: I18n.t("The day starts"); desc: I18n.t("From then on everything is light"); from: 0; to: 1425; step: 15; sayer: page.hm
+            value: page.mins(page.tone.from || "07:00"); dflt: 420; onCommitted: function(v) { page.setTimes(v, page.mins(page.tone.to || "19:00")) } }
+        SliderRow { visible: page.tone.mode === "auto"; label: I18n.t("The night starts"); desc: I18n.t("From then on everything is dark"); from: 0; to: 1425; step: 15; sayer: page.hm
+            value: page.mins(page.tone.to || "19:00"); dflt: 1140; onCommitted: function(v) { page.setTimes(page.mins(page.tone.from || "07:00"), v) } }
+
         // ---------- live preview: a tiny desktop in the hovered (or current) scheme ----------
         Rectangle {
             id: tprev
-            readonly property color surf: page.shown.preview[0]
-            readonly property color acc: page.shown.preview[1]
-            readonly property color txt: page.shown.preview[2]
+            readonly property var side: page.side(page.shown.preview)
+            readonly property color surf: side[0]
+            readonly property color acc: side[1]
+            readonly property color txt: side[2]
             width: parent.width
             height: 210
             radius: M3.sq ? 0 : (16)
@@ -35,7 +68,7 @@ Item {
             border.color: M3.outlineVariant
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.darker(tprev.surf, 1.5) }
+                GradientStop { position: 0; color: Qt.darker(tprev.surf, M3.light ? 1.12 : 1.5) }
                 GradientStop { position: 1; color: Qt.rgba(tprev.surf.r * 0.7 + tprev.acc.r * 0.3, tprev.surf.g * 0.7 + tprev.acc.g * 0.3, tprev.surf.b * 0.7 + tprev.acc.b * 0.3, 1) }
             }
             // bar
@@ -75,7 +108,7 @@ Item {
                         width: 92; height: 26; radius: M3.sq ? 0 : (13)
                         color: tprev.acc
                         T { anchors.centerIn: parent; text: I18n.t("Button"); font.pixelSize: 11; font.bold: true
-                            color: (0.299 * tprev.acc.r + 0.587 * tprev.acc.g + 0.114 * tprev.acc.b) > 0.55 ? M3.surfaceLow : "#F6F5F4" }
+                            color: (0.299 * tprev.acc.r + 0.587 * tprev.acc.g + 0.114 * tprev.acc.b) > 0.55 ? "#141416" : "#F6F5F4" }
                     }
                 }
             }

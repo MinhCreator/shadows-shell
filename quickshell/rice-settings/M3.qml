@@ -47,34 +47,57 @@ Singleton {
     readonly property real hue: mono ? 0.6 : sc.hslHue
     readonly property real sat: mono ? 0.16 : Math.max(0.34, Math.min(0.72, sc.hslSaturation * 1.1))
     function hsl(h, s, l) { return Qt.hsla(((h % 1) + 1) % 1, Math.max(0, Math.min(1, s)), l, 1) }
-    readonly property color primary: hsl(hue, mono ? 0.22 : Math.max(0.38, Math.min(0.85, sc.hslSaturation)), 0.78)
-    readonly property color inkPrimary: hsl(hue, sat * 0.8, 0.12)
-    readonly property color primaryContainer: hsl(hue, sat * 0.8, 0.27)
-    readonly property color inkPrimaryC: hsl(hue, sat, 0.9)
-    readonly property color secondaryContainer: hsl(hue, sat * 0.62, 0.235)
-    readonly property color inkSecondaryC: hsl(hue, sat * 0.9, 0.91)
-    readonly property color tertiary: hsl(hue + 0.15, mono ? 0.3 : 0.58, 0.77)
+    // V9.2.2: dark or light (rice-tone). L: the lightness of a role, dark and light; glides over when it changes
+    property bool light: false
+    property real day: light ? 1 : 0
+    Behavior on day { NumberAnimation { duration: 420; easing.type: Easing.InOutCubic } }
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/rice/tone.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { m.light = JSON.parse(text()).light === true } catch (e) { } }
+    }
+    function dl(d, l) { return d + (l - d) * day }
+    function role(h, sd, ld, sl, ll) { return hsl(h, dl(sd, sl), dl(ld, ll)) }
+    // a thin layer over a surface (a hover, a line)
+    function veil(a) { return Qt.rgba(1 - day, 1 - day, 1 - day, a) }
+    // the key color on a light surface: as light as it may be and still be read (yellow and green have to be darker than blue)
+    function deepL(h, s) {
+        const f = v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        for (let l = 0.4; l > 0.14; l -= 0.02) { const c = Qt.hsla(h, s, l, 1); if (0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b) < 0.115) return l }
+        return 0.14
+    }
+    readonly property real pSat: mono ? 0.22 : Math.max(0.38, Math.min(0.85, sc.hslSaturation))
+    readonly property real dSat: mono ? 0.14 : Math.max(0.42, pSat * 0.8)
+    readonly property color primary: role(hue, pSat, 0.78, dSat, deepL(hue, dSat))
+    readonly property color inkPrimary: role(hue, sat * 0.8, 0.12, sat, 0.985)
+    readonly property color primaryContainer: role(hue, sat * 0.8, 0.27, sat * 1.1, 0.85)
+    readonly property color inkPrimaryC: role(hue, sat, 0.9, sat, 0.17)
+    readonly property color secondaryContainer: role(hue, sat * 0.62, 0.235, sat * 0.75, 0.86)
+    readonly property color inkSecondaryC: role(hue, sat * 0.9, 0.91, sat * 0.8, 0.17)
+    readonly property color tertiary: role(hue + 0.15, mono ? 0.3 : 0.58, 0.77, mono ? 0.2 : 0.45, 0.38)
 
-    readonly property color surface: hsl(hue, sat * 0.5, 0.062)
-    readonly property color surfaceLow: hsl(hue, sat * 0.44, 0.092)
-    readonly property color surfaceC: hsl(hue, sat * 0.44, 0.132)
-    readonly property color surfaceHigh: hsl(hue, sat * 0.42, 0.172)
-    readonly property color surfaceHighest: hsl(hue, sat * 0.4, 0.22)
-    readonly property color ink: hsl(hue, sat * 0.4, 0.93)
-    readonly property color inkDim: hsl(hue, sat * 0.24, 0.74)
-    readonly property color outline: hsl(hue, sat * 0.18, 0.57)
-    readonly property color outlineVariant: hsl(hue, sat * 0.34, 0.27)
-    readonly property color error: "#FFB4AB"
+    readonly property color surface: role(hue, sat * 0.5, 0.062, sat * 0.75, 0.94)
+    readonly property color surfaceLow: role(hue, sat * 0.44, 0.092, sat * 0.8, 0.972)
+    readonly property color surfaceC: role(hue, sat * 0.44, 0.132, sat * 0.6, 0.925)
+    readonly property color surfaceHigh: role(hue, sat * 0.42, 0.172, sat * 0.55, 0.895)
+    readonly property color surfaceHighest: role(hue, sat * 0.4, 0.22, sat * 0.5, 0.855)
+    readonly property color ink: role(hue, sat * 0.4, 0.93, sat * 0.4, 0.11)
+    readonly property color inkDim: role(hue, sat * 0.24, 0.74, sat * 0.24, 0.34)
+    readonly property color outline: role(hue, sat * 0.18, 0.57, sat * 0.18, 0.47)
+    readonly property color outlineVariant: role(hue, sat * 0.34, 0.27, sat * 0.34, 0.79)
+    readonly property color error: light ? "#BA1A1A" : "#FFB4AB"
     // more roles for tonal surfaces
-    readonly property color secondary: hsl(hue, sat * 0.45, 0.76)
-    readonly property color tertiaryContainer: hsl(hue + 0.15, mono ? 0.14 : 0.4, 0.26)
-    readonly property color inkTertiaryC: hsl(hue + 0.15, mono ? 0.3 : 0.6, 0.9)
-    readonly property color errorContainer: "#93000A"
-    readonly property color inkErrorC: "#FFDAD6"
-    readonly property color surfaceLowest: hsl(hue, sat * 0.5, 0.045)
-    readonly property color surfaceBright: hsl(hue, sat * 0.38, 0.265)
-    readonly property color inverseSurface: hsl(hue, sat * 0.3, 0.9)
-    readonly property color inversePrimary: hsl(hue, sat, 0.36)
+    readonly property color secondary: role(hue, sat * 0.45, 0.76, sat * 0.45, 0.4)
+    readonly property color tertiaryContainer: role(hue + 0.15, mono ? 0.14 : 0.4, 0.26, mono ? 0.2 : 0.6, 0.86)
+    readonly property color inkTertiaryC: role(hue + 0.15, mono ? 0.3 : 0.6, 0.9, mono ? 0.3 : 0.6, 0.17)
+    readonly property color errorContainer: light ? "#FFDAD6" : "#93000A"
+    readonly property color inkErrorC: light ? "#410002" : "#FFDAD6"
+    readonly property color surfaceLowest: role(hue, sat * 0.5, 0.045, sat * 0.5, 0.995)
+    readonly property color surfaceBright: role(hue, sat * 0.38, 0.265, sat * 0.6, 0.985)
+    readonly property color inverseSurface: role(hue, sat * 0.3, 0.9, sat * 0.3, 0.2)
+    readonly property color inversePrimary: role(hue, sat, 0.36, sat, 0.8)
     // the little stage behind live previews
     readonly property color stageTop: mix(surfaceHigh, primary, 0.14)
     readonly property color stageBottom: surfaceLow

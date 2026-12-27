@@ -72,7 +72,7 @@ PanelWindow {
     readonly property real lumNow: dragging ? -1 : Look.lumAt(px, py, dispW, dispH, bw, bh)
     onLumNowChanged: if (lumNow >= 0) lum = lumNow
     // the card: its own strength (the editor) times the transparency of all widgets (Settings > Widgets)
-    readonly property var pal: WPal { wall: w.lum; k: w.bgv * Look.widgetAlpha }
+    readonly property var pal: WPal { bare: ["clock", "words", "visualizer"].indexOf(w.wid) >= 0; wall: w.lum; k: w.bgv * Look.widgetAlpha }
     readonly property real dispW: free ? fw : cw * sc
     readonly property real dispH: free ? fh : ch * sc
 

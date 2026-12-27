@@ -1,6 +1,39 @@
 {
-  "version": "9.2.1",
+  "version": "9.2.2",
   "slides": [
+    {
+      "kind": "New look",
+      "art": "scroll",
+      "title": "Dark or light",
+      "body": "The whole desktop has a light side now: the bar, menus, widgets, Settings and your apps.",
+      "points": [
+        "The sun or moon in the corner of every page",
+        "By the clock: light by day, dark by night",
+        "Every color scheme works in both"
+      ],
+      "page": 8
+    },
+    {
+      "kind": "New look",
+      "art": "scroll",
+      "title": "New Settings",
+      "body": "Pages open under their group in the side, and every page has a card with floating shapes.",
+      "points": [
+        "Point at the shapes, or click them"
+      ],
+      "page": 0
+    },
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "The volume in columns",
+      "body": "Speakers, microphone, brightness and apps as glasses with liquid. Point at them and they stay.",
+      "points": [
+        "The microphone key shows one pop-up, not two",
+        "SHIFT + the volume keys: the microphone"
+      ],
+      "page": 1
+    },
     {
       "kind": "Fixed",
       "art": "scroll",
@@ -24,37 +57,6 @@
         "It opens at once, also with hundreds of new ones"
       ],
       "page": 18
-    },
-    {
-      "kind": "Better",
-      "art": "scroll",
-      "title": "Settings do not stand still",
-      "body": "Should this window ever stop answering, it closes itself, notes why and opens again.",
-      "points": [
-        "About is filled at once and wakes no sleeping graphics card"
-      ],
-      "page": 17
-    },
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "One version, everything in it",
-      "body": "Wallpapers from the internet, a VPN card, the whole screen translated and softer white are for everyone now.",
-      "points": [
-        "SUPER + SHIFT + T translates what is on the screen",
-        "SUPER + W, then the tab Internet"
-      ],
-      "page": 46
-    },
-    {
-      "kind": "New features",
-      "art": "login",
-      "title": "Off until you want them",
-      "body": "The password window and the face unlock change how you log in, so you turn them on yourself.",
-      "points": [
-        "Settings > System > Extras"
-      ],
-      "page": 46
     }
   ]
 }

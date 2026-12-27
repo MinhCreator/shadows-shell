@@ -17,7 +17,7 @@ Rectangle {
     Component.onDestruction: if (holderItem) { const me = this; holderItem.cards = holderItem.cards.filter(c => c !== me) }
     color: pal ? pal.cardColor : Qt.rgba(0.10, 0.10, 0.115, 0.46 * k)
     border.width: pal ? pal.edgeWidth : 1
-    border.color: pal ? pal.edge : Qt.rgba(1, 1, 1, 0.10 * k)
+    border.color: pal ? pal.edge : Look.veil(0.10 * k)
     Frame { opacity: parent.k > 0.02 ? 1 : 0 }      // V4.98 Minimal mode
     // a soft shadow under the card (Settings > Desktop > Windows > Shell shadows)
     Shadow { z: -1; anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius); on: Look.shadows && Look.shadowWidgets && parent.k > 0.02 && parent.color.a > 0.05
@@ -29,8 +29,8 @@ Rectangle {
         radius: Look.sq ? 0 : (parent.radius)
         opacity: 0.6 * parent.k
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.07) }
-            GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+            GradientStop { position: 0; color: Look.veil(0.07) }
+            GradientStop { position: 0.45; color: Look.veil(0.0) }
         }
     }
 }

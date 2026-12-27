@@ -34,10 +34,10 @@ Item {
         Text { visible: text !== ""; width: parent.width; elide: Text.ElideRight; text: r.sub; color: r.busy ? r.bp.acc : r.bp.dim; font.family: Fonts.main; font.pixelSize: 11 } }
     Row { id: ar; anchors.right: parent.right; anchors.rightMargin: 8; y: 10; spacing: 4
         Repeater { model: r.acts
-            delegate: Rectangle { required property var modelData; width: 36; height: 36; radius: Look.sq ? 0 : 18; color: am.containsMouse ? (modelData[2] ? Qt.rgba(1, 0.45, 0.42, 0.24) : Qt.rgba(1, 1, 1, 0.1)) : "transparent"
+            delegate: Rectangle { required property var modelData; width: 36; height: 36; radius: Look.sq ? 0 : 18; color: am.containsMouse ? (modelData[2] ? Qt.rgba(1, 0.45, 0.42, 0.24) : Look.veil(0.1)) : "transparent"
                 visible: rm.containsMouse || am.containsMouse || r.chosen || modelData[3] === true
                 Behavior on color { ColorAnimation { duration: 140 } }
-                MIcon { anchors.centerIn: parent; size: 18; name: modelData[0]; glyph: ""; color: am.containsMouse && modelData[2] ? "#ffb4ab" : r.bp.dim }
+                MIcon { anchors.centerIn: parent; size: 18; name: modelData[0]; glyph: ""; color: am.containsMouse && modelData[2] ? Look.bad : r.bp.dim }
                 MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); r.act(modelData[1]) } } } } }
     Item { id: box; y: 56; width: parent.width; height: r.extra; clip: true }
 }

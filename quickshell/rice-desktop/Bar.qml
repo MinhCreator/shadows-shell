@@ -168,11 +168,11 @@ PanelWindow {
         }
         return "tux"
     }
-    readonly property color fg: goo ? gp.fg : "#F6F5F4"
-    readonly property color dim: goo ? gp.dim : Qt.rgba(0.965, 0.961, 0.957, 0.66)
-    readonly property color line: goo ? "transparent" : Qt.rgba(1, 1, 1, 0.09)
+    readonly property color fg: goo ? gp.fg : Look.light ? "#16171a" : "#F6F5F4"
+    readonly property color dim: goo ? gp.dim : Look.mist(0.66)
+    readonly property color line: goo ? "transparent" : Look.veil(0.09)
     readonly property real alpha: Look.flat ? 1 : (bc.opacity !== undefined ? bc.opacity : 0.72)
-    readonly property color bg: Look.sq ? gp.minSurface : (goo ? gp.surface : Qt.rgba(0.05, 0.05, 0.05, alpha))
+    readonly property color bg: Look.sq ? gp.minSurface : (goo ? gp.surface : (Look.light ? Qt.rgba(0.965, 0.965, 0.97, alpha) : Qt.rgba(0.05, 0.05, 0.05, alpha)))
     readonly property real gap: floating ? 8 : 0
     property string cfgText: ""
     property bool cfgReady: false
@@ -828,8 +828,8 @@ PanelWindow {
                 readonly property bool wide: bar.flow && playing && bar.track !== ""
                 width: wide ? 190 : (playing ? 46 : 24); height: bar.barH - 12; clip: wide; radius: Look.sq ? 0 : (height / 2)
                 Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                color: playing ? (wide ? (mum.containsMouse ? gp.cardHi : gp.container) : bar.goo ? gp.primary : Qt.rgba(1, 1, 1, mum.containsMouse ? 0.16 : 0.08))
-                               : (mum.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent")
+                color: playing ? (wide ? (mum.containsMouse ? gp.cardHi : gp.container) : bar.goo ? gp.primary : Look.veil(mum.containsMouse ? 0.16 : 0.08))
+                               : (mum.containsMouse ? Look.veil(0.1) : "transparent")
                 Behavior on color { ColorAnimation { duration: 200 } }
                 scale: mum.pressed ? 0.92 : (mum.containsMouse ? 1.05 : 1)
                 Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
@@ -864,13 +864,13 @@ PanelWindow {
     }
     Component { id: mPower
         Item { property bool shown: true; width: 22; height: bar.barH
-            MIcon { anchors.centerIn: parent; name: "power_settings_new"; glyph: String.fromCodePoint(0xF0425); size: 18; color: pm.containsMouse ? "#ff6b6b" : bar.dim
+            MIcon { anchors.centerIn: parent; name: "power_settings_new"; glyph: String.fromCodePoint(0xF0425); size: 18; color: pm.containsMouse ? Look.bad : bar.dim
                 Behavior on color { ColorAnimation { duration: 150 } } }
             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: function(m) {
                     Sfx.play("click"); bar.popAt(parent, "power")
                 } }
-            HoverLine { on: pm.containsMouse; color: "#ff6b6b" }
+            HoverLine { on: pm.containsMouse; color: Look.bad }
         }
     }
 
@@ -1159,13 +1159,13 @@ PanelWindow {
                 Item {
                     width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter
                     MIcon { anchors.centerIn: parent; size: 19; name: bar.micMuted ? "mic_off" : "mic"
-                        glyph: String.fromCodePoint(bar.micMuted ? 0xF036D : 0xF036C); color: bar.micMuted ? "#ff8a8a" : bar.fg }
+                        glyph: String.fromCodePoint(bar.micMuted ? 0xF036D : 0xF036C); color: bar.micMuted ? Look.bad : bar.fg }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                         onClicked: { bar.run("\"$HOME/.local/bin/rice-volume\" mic"); BarSvc.micMuted = !BarSvc.micMuted } }
                 }
                 Item {
                     width: 26; height: 26; anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { anchors.centerIn: parent; width: 15; height: 15; radius: Look.sq ? 0 : (4); color: "transparent"; border.width: 2; border.color: "#ff8a8a" }
+                    Rectangle { anchors.centerIn: parent; width: 15; height: 15; radius: Look.sq ? 0 : (4); color: "transparent"; border.width: 2; border.color: Look.bad }
                     MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor
                         onClicked: { BarSvc.recOn = false; bar.run("\"$HOME/.local/bin/rice-hotcorner\" record stop") } }
                 }

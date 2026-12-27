@@ -90,6 +90,9 @@ else
   cmd=(matugen image "$src" --source-color-index 0)
 fi
 
+# V9.2.2: the light desktop (rice-tone)
+grep -q '"light": *true' "$HOME/.config/rice/tone.json" 2>/dev/null && cmd+=(-m light)
+
 mat="$(command -v matugen 2>/dev/null)"
 [ -z "$mat" ] && [ -x "$HOME/.local/bin/matugen" ] && mat="$HOME/.local/bin/matugen"
 if [ -z "$mat" ]; then

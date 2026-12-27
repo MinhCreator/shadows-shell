@@ -45,16 +45,16 @@ Item {
             width: parent.width
             height: 132
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
-            Blob { width: 220; height: 220; x: parent.width - 150; y: -50; kind: "flower"; color: M3.alpha(M3.inkPrimaryC, 0.06) }
-            Icon { x: 24; y: 22; name: "translate"; glyph: ""; size: 20; color: M3.alpha(M3.inkPrimaryC, 0.75) }
+            Blob { width: 220; height: 220; x: parent.width - 150; y: -50; kind: "flower"; color: M3.alpha(M3.ink, 0.06) }
+            Icon { x: 24; y: 22; name: "translate"; glyph: ""; size: 20; color: M3.alpha(M3.ink, 0.75) }
             T { x: 54; y: 22; text: I18n.t("YOUR LANGUAGE"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
-                color: M3.alpha(M3.inkPrimaryC, 0.75) }
+                color: M3.alpha(M3.ink, 0.75) }
             T { x: 24; y: 48; kind: "title"; text: I18n.nameOf(I18n.lang); font.pixelSize: 30; font.weight: Font.Medium
-                color: M3.inkPrimaryC; width: parent.width - 48; elide: Text.ElideRight }
+                color: M3.ink; width: parent.width - 48; elide: Text.ElideRight }
             T { x: 24; y: 94; kind: "reading"; text: I18n.t("The language of the whole shell. It changes right away."); font.pixelSize: 13
-                color: M3.alpha(M3.inkPrimaryC, 0.85); width: parent.width - 48; elide: Text.ElideRight }
+                color: M3.alpha(M3.ink, 0.85); width: parent.width - 48; elide: Text.ElideRight }
         }
 
         // the font for Japanese, Korean or Chinese is on its way (or could not be had)

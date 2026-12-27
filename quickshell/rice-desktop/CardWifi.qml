@@ -26,13 +26,13 @@ Item {
             readonly property bool big: WifiSvc.radio && !!wi.now
             width: parent.width; height: 84; radius: Look.sq ? 0 : 30; color: big || wi.wire ? wi.bp.cont : wi.bp.chip; Behavior on color { ColorAnimation { duration: 220 } }
             Item { id: hi; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 58
-                WavyArc { visible: hero.big; anchors.fill: parent; anchors.margins: -5; value: wi.now ? wi.now.signal / 100 : 0; moving: wi.bp.open && nets.on; thick: 3.5; color: wi.bp.acc; track: Qt.rgba(1, 1, 1, 0.12) }
+                WavyArc { visible: hero.big; anchors.fill: parent; anchors.margins: -5; value: wi.now ? wi.now.signal / 100 : 0; moving: wi.bp.open && nets.on; thick: 3.5; color: wi.bp.acc; track: Look.veil(0.12) }
                 Blob { anchors.centerIn: parent; width: hero.big ? 44 : 54; height: width; kind: hero.big || wi.wire ? Look.shape : "circle"; color: hero.big || wi.wire ? wi.bp.acc : wi.bp.cont }
                 MIcon { anchors.centerIn: parent; size: 22; name: wi.wire ? "lan" : (WifiSvc.radio ? (wi.now ? wi.bars(wi.now.signal) : "wifi") : "wifi_off"); glyph: ""; color: hero.big || wi.wire ? wi.bp.ink : wi.bp.inkCont } }
             Column { anchors.left: hi.right; anchors.leftMargin: 16; anchors.right: rs.left; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                 Text { width: parent.width; elide: Text.ElideRight; text: hero.big ? wi.now.ssid : (wi.wire ? Tr.t("Cable") : "Wi-Fi"); color: hero.big || wi.wire ? wi.bp.inkCont : wi.bp.fg; font.family: Fonts.main; font.pixelSize: 17; font.weight: Font.Bold }
                 Text { width: parent.width; elide: Text.ElideRight; text: WifiSvc.busyFor !== "" ? Tr.t("Connecting…") : hero.big ? Tr.t("Connected") + "  ·  " + wi.now.signal + "%" : (wi.wire ? Tr.t("Connected") : (WifiSvc.radio ? Tr.t("Not connected") : Tr.t("Off"))); color: wi.bp.dim; font.family: Fonts.main; font.pixelSize: 12 } }
-            Rectangle { id: rs; visible: WifiSvc.radio; anchors.right: sw.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; radius: Look.sq ? 0 : 19; color: rsm.containsMouse ? Qt.rgba(1, 1, 1, 0.1) : "transparent"
+            Rectangle { id: rs; visible: WifiSvc.radio; anchors.right: sw.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: 38; height: 38; radius: Look.sq ? 0 : 19; color: rsm.containsMouse ? Look.veil(0.1) : "transparent"
                 MIcon { anchors.centerIn: parent; size: 19; name: "refresh"; glyph: ""; color: wi.bp.dim; RotationAnimation on rotation { id: spin; running: false; from: 0; to: 360; duration: 900; easing.type: Easing.OutCubic } }
                 MouseArea { id: rsm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { spin.restart(); WifiSvc.rescan() } } }
             CardSwitch { id: sw; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; bp: wi.bp; on: WifiSvc.radio; onFlipped: WifiSvc.power(!WifiSvc.radio) }
@@ -66,7 +66,7 @@ Item {
                 } }
         }
         CardEmpty { visible: nets.none; anchors.centerIn: undefined; x: (parent.width - width) / 2; y: hero.height + 26; bp: wi.bp; icon: "wifi_find"; busy: true; text: Tr.t("Looking for networks…") }
-        Text { id: er; visible: WifiSvc.msg !== ""; x: 8; y: hero.height + 8; width: parent.width - 16; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: WifiSvc.msg; color: "#ffb4ab"; font.family: Fonts.main; font.pixelSize: 12 }
+        Text { id: er; visible: WifiSvc.msg !== ""; x: 8; y: hero.height + 8; width: parent.width - 16; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: WifiSvc.msg; color: Look.bad; font.family: Fonts.main; font.pixelSize: 12 }
     }
     CardVpn { id: vpn; bp: wi.bp; nth: 2; live: on && wi.bp.open }
     CardPage {

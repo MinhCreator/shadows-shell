@@ -162,7 +162,7 @@ Item {
         clip: true
         Behavior on height { NumberAnimation { duration: 460; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
         opacity: ep.stg(sec.order); transform: Translate { x: (1 - ep.stg(sec.order)) * 30 }
-        Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (22); color: sec.open ? pal.card : (hm.containsMouse ? pal.card : Qt.rgba(1, 1, 1, 0.03))
+        Rectangle { anchors.fill: parent; radius: Look.sq ? 0 : (22); color: sec.open ? pal.card : (hm.containsMouse ? pal.card : Look.veil(0.03))
             Behavior on color { ColorAnimation { duration: 200 } } }
         Item {
             id: head
@@ -226,7 +226,7 @@ Item {
                 readonly property bool on: pls.current === modelData[0]
                 width: pt.implicitWidth + 22; height: 30
                 radius: Look.sq ? 0 : (on ? 15 : 9)
-                color: on ? pal.primary : (pm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                color: on ? pal.primary : (pm.containsMouse ? pal.cardHi : Look.veil(0.05))
                 Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
                 Behavior on color { ColorAnimation { duration: 160 } }
                 Text { id: pt; anchors.centerIn: parent; text: modelData[1]; color: parent.on ? pal.inkPrimary : pal.fg; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium }
@@ -297,7 +297,7 @@ Item {
                 width: (mt.width - mt.spacing * (mt.options.length - 1)) / Math.max(1, mt.options.length)
                 height: 80
                 radius: Look.sq ? 0 : (on ? 22 : 14)
-                color: on ? pal.container : (tm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                color: on ? pal.container : (tm.containsMouse ? pal.cardHi : Look.veil(0.05))
                 border.width: on ? 2 : 0; border.color: pal.primary
                 Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                 Behavior on color { ColorAnimation { duration: 160 } }
@@ -348,7 +348,7 @@ Item {
         width: 30; height: 30; radius: Look.sq ? 0 : (15)
         color: tbm.containsMouse && !dimmed ? (danger ? Qt.rgba(1, 0.35, 0.35, 0.22) : pal.cardHi) : "transparent"
         opacity: dimmed ? 0.3 : 1
-        MIcon { anchors.centerIn: parent; size: 15; name: tb.sym; glyph: tb.glyph; color: tb.danger ? "#ffb4ab" : pal.fg }
+        MIcon { anchors.centerIn: parent; size: 15; name: tb.sym; glyph: tb.glyph; color: tb.danger ? Look.bad : pal.fg }
         MouseArea { id: tbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (!tb.dimmed) tb.picked() }
     }
     // a link at the end of a tab
@@ -416,7 +416,7 @@ Item {
                             readonly property bool picked: ep.ed.sel === modelData.id || (ep.ed.sel !== "" && ep.root.famOf(ep.ed.sel) === modelData.id)
                             width: (parent.width - 12) / 3; height: 70
                             radius: Look.sq ? 0 : (wc.on ? 20 : 14)
-                            color: wc.picked ? pal.primary : (wc.on ? pal.container : (wm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05)))
+                            color: wc.picked ? pal.primary : (wc.on ? pal.container : (wm.containsMouse ? pal.cardHi : Look.veil(0.05)))
                             Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                             Behavior on color { ColorAnimation { duration: 180 } }
                             scale: wm.pressed ? 0.94 : 1
@@ -432,7 +432,7 @@ Item {
                                 visible: wc.on
                                 x: parent.width - 22; y: 4
                                 width: 18; height: 18; radius: Look.sq ? 0 : (9)
-                                color: xm.containsMouse ? Qt.rgba(1, 0.4, 0.4, 0.55) : (wc.picked ? Qt.rgba(0, 0, 0, 0.15) : Qt.rgba(1, 1, 1, 0.12))
+                                color: xm.containsMouse ? Qt.rgba(1, 0.4, 0.4, 0.55) : (wc.picked ? Qt.rgba(0, 0, 0, 0.15) : Look.veil(0.12))
                                 MIcon { anchors.centerIn: parent; size: 11; name: "close"; glyph: "\uf00d"; color: wc.picked ? pal.inkPrimary : pal.inkContainer }
                                 MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: { ep.root.removeWidget(wc.modelData.id); if (wc.picked) ep.ed.sel = "" } }
@@ -572,7 +572,7 @@ Item {
                             readonly property bool on: at >= 0
                             width: (parent.width - 12) / 3; height: 70
                             radius: Look.sq ? 0 : (on ? 20 : 14)
-                            color: on ? pal.container : (mtm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                            color: on ? pal.container : (mtm.containsMouse ? pal.cardHi : Look.veil(0.05))
                             border.width: on ? 2 : 0; border.color: pal.primary
                             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -620,7 +620,7 @@ Item {
                             height: 34
                             width: appsPart ? apT.implicitWidth + 44 : 34 + 30 + 30
                             radius: Look.sq ? 0 : (17)
-                            color: appsPart ? pal.primary : Qt.rgba(1, 1, 1, 0.08)
+                            color: appsPart ? pal.primary : Look.veil(0.08)
                             Row {
                                 visible: oc.appsPart
                                 anchors.centerIn: parent; spacing: 6
@@ -681,7 +681,7 @@ Item {
                 Rectangle {
                     id: addBox
                     width: parent.width; height: 42; radius: Look.sq ? 0 : (ep.addOpen ? 21 : 14)
-                    color: ep.addOpen ? pal.cardHi : (abm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                    color: ep.addOpen ? pal.cardHi : (abm.containsMouse ? pal.cardHi : Look.veil(0.05))
                     border.width: addField.activeFocus ? 2 : 0; border.color: pal.primary
                     Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                     MIcon { x: 13; anchors.verticalCenter: parent.verticalCenter; size: 17; name: ep.addOpen ? "search" : "add_circle"
@@ -774,7 +774,7 @@ Item {
                             width: (parent.width - 6) / 2; height: 78
                             radius: Look.sq ? 0 : (on ? 22 : 16)
                             // the chosen one: an outline, not a fill (its icons' own shapes would melt into it)
-                            color: on ? Qt.rgba(0, 0, 0, 0.28) : (ltm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                            color: on ? Qt.rgba(0, 0, 0, 0.28) : (ltm.containsMouse ? pal.cardHi : Look.veil(0.05))
                             border.width: on ? 2 : 0; border.color: pal.primary
                             Behavior on radius { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                             Behavior on color { ColorAnimation { duration: 160 } }
@@ -810,7 +810,7 @@ Item {
                             required property string modelData
                             readonly property bool on: (ep.dk ? ep.dk.shape : "") === modelData
                             width: 48; height: 48; radius: Look.sq ? 0 : (on ? 24 : 14)
-                            color: on ? pal.container : (scm.containsMouse ? pal.cardHi : Qt.rgba(1, 1, 1, 0.05))
+                            color: on ? pal.container : (scm.containsMouse ? pal.cardHi : Look.veil(0.05))
                             border.width: on ? 2 : 0; border.color: pal.primary
                             Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
                             Blob {

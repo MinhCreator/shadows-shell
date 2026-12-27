@@ -11,6 +11,10 @@ Singleton {
     id: vo
     property string curve: "gentle"
     property real max: 1
+    // V9.2.2: the pop-up when it changes (rice-sound): "pill" (the island, or the pill at the bottom), "columns" (VolumeColumns.qml), "off"
+    property string look: "pill"
+    property string side: "right"
+    property bool appCols: true
     readonly property real p: curve === "natural" ? 3 : 1.8
     function ui(v) { return Math.max(0, Math.min(1, Math.pow(Math.max(0, v) / max, 3 / p))) }
     function pw(d) { return max * Math.pow(Math.max(0, Math.min(1, d)), p / 3) }
@@ -31,6 +35,9 @@ Singleton {
             let j = {}
             try { j = JSON.parse(text()) } catch (e) { j = {} }
             vo.curve = j.curve === "natural" ? "natural" : "gentle"
+            vo.look = ["columns", "off"].indexOf(j.osd) >= 0 ? j.osd : "pill"
+            vo.side = j.osd_side === "left" ? "left" : "right"
+            vo.appCols = j.osd_apps !== false
         }
         onLoadFailed: { vo.curve = "gentle"; vo.max = 1 }
     }

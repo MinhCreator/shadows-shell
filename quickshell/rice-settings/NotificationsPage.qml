@@ -63,20 +63,27 @@ Item {
     readonly property real hue: { const h = Qt.color(M3.seed).hslHue; return h < 0 ? 0.55 : h }
     readonly property real sat: (Qt.color(M3.seed).hslHue < 0 || Qt.color(M3.seed).hslSaturation < 0.1) ? 0 : Math.max(0.35, Math.min(0.85, Qt.color(M3.seed).hslSaturation))
     function pal(k, a) {
-        const light = k === "white"
+        const light = k === "white" || M3.light
         let s
-        switch (k) {
+        if (light) switch (k) {
+        case "black": s = Qt.rgba(1, 1, 1, a); break
+        case "graphite": s = Qt.rgba(0.9, 0.9, 0.905, a); break
+        case "slate": s = Qt.hsla(0.6, 0.24, 0.9, a); break
+        case "white": s = Qt.rgba(0.96, 0.96, 0.965, a); break
+        case "tinted": s = Qt.hsla(hue, sat === 0 ? 0 : sat * 0.7, 0.885, a); break
+        default: s = Qt.hsla(hue, sat === 0 ? 0 : 0.34, 0.945, a)
+        }
+        else switch (k) {
         case "black": s = Qt.rgba(0, 0, 0, a); break
         case "graphite": s = Qt.rgba(0.16, 0.16, 0.17, a); break
         case "slate": s = Qt.hsla(0.6, 0.22, 0.17, a); break
-        case "white": s = Qt.rgba(0.96, 0.96, 0.965, a); break
         case "tinted": s = Qt.hsla(hue, sat === 0 ? 0 : sat * 0.55, 0.17, a); break
         default: s = Qt.hsla(hue, sat === 0 ? 0 : 0.12, 0.1, a)
         }
         return {
             surface: s,
             fg: light ? "#16171a" : "#ECEDEE", dim: light ? "#5a5e66" : "#A9ADB2",
-            primary: light ? Qt.hsla(hue, sat, 0.36, 1) : Qt.hsla(hue, sat, 0.78, 1),
+            primary: light ? Qt.hsla(hue, sat, M3.deepL(hue, sat), 1) : Qt.hsla(hue, sat, 0.78, 1),
             container: light ? Qt.hsla(hue, sat * 0.5, 0.86, 1) : Qt.hsla(hue, sat * (k === "tinted" ? 0.55 : 0.35), 0.25, 1),
             inkContainer: light ? Qt.hsla(hue, sat, 0.2, 1) : Qt.hsla(hue, sat * 0.6, 0.88, 1),
             line: light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.06)

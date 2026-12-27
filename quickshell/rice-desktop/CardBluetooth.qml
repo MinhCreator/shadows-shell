@@ -26,14 +26,14 @@ Item {
             readonly property bool big: BtSvc.radio && !!bl.now
             Item { id: hi; x: hero.big ? 14 : 12; anchors.verticalCenter: parent.verticalCenter; width: hero.big ? 88 : 52; height: width
                 Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                WavyArc { visible: hero.big && bl.batt >= 0; anchors.fill: parent; value: bl.batt / 100; moving: bl.bp.open && mine.on; thick: 4; color: bl.batt <= 15 ? "#ff8a80" : bl.bp.acc; track: Qt.rgba(1, 1, 1, 0.12) }
+                WavyArc { visible: hero.big && bl.batt >= 0; anchors.fill: parent; value: bl.batt / 100; moving: bl.bp.open && mine.on; thick: 4; color: bl.batt <= 15 ? Look.bad : bl.bp.acc; track: Look.veil(0.12) }
                 Blob { anchors.centerIn: parent; width: parent.width * (hero.big && bl.batt >= 0 ? 0.74 : 1); height: width; kind: BtSvc.radio ? Look.shape : "circle"; color: BtSvc.radio ? bl.bp.acc : bl.bp.cont; SlowSpin { turn: 360; period: 26000; running: hero.big && bl.bp.open && mine.on } }
                 MIcon { anchors.centerIn: parent; size: hero.big ? 30 : 24; name: hero.big ? BtSvc.iconOf(bl.now)[0] : (BtSvc.radio ? "bluetooth" : "bluetooth_disabled"); glyph: ""; color: BtSvc.radio ? bl.bp.ink : bl.bp.inkCont } }
             Column { anchors.left: hi.right; anchors.leftMargin: 14; anchors.right: sw.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 1
                 Text { width: parent.width; elide: Text.ElideRight; text: hero.big ? bl.now.name : "Bluetooth"; color: hero.big ? bl.bp.inkCont : bl.bp.fg; font.family: Fonts.main; font.pixelSize: 17; font.weight: Font.Bold }
                 Text { width: parent.width; elide: Text.ElideRight; text: hero.big ? bl.sub(bl.now) : (BtSvc.radio ? Tr.t("Nothing connected") : Tr.t("Off")); color: bl.bp.dim; font.family: Fonts.main; font.pixelSize: 12 }
                 Item { visible: hero.big; width: 1; height: 5 }
-                Rectangle { visible: hero.big; width: dt.implicitWidth + 28; height: 30; radius: Look.sq ? 0 : 15; color: dm.containsMouse ? bl.bp.acc : Qt.rgba(1, 1, 1, 0.1); Behavior on color { ColorAnimation { duration: 150 } }
+                Rectangle { visible: hero.big; width: dt.implicitWidth + 28; height: 30; radius: Look.sq ? 0 : 15; color: dm.containsMouse ? bl.bp.acc : Look.veil(0.1); Behavior on color { ColorAnimation { duration: 150 } }
                     Text { id: dt; anchors.centerIn: parent; text: Tr.t("Disconnect"); color: dm.containsMouse ? bl.bp.ink : bl.bp.inkCont; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.DemiBold }
                     MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); BtSvc.drop(bl.now) } } } }
             CardSwitch { id: sw; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; bp: bl.bp; on: BtSvc.radio; onFlipped: BtSvc.power(!BtSvc.radio) }
@@ -44,7 +44,7 @@ Item {
                     acts: [[modelData.active ? "link_off" : "delete", "drop", true]]; onHit: BtSvc.pick(modelData); onAct: BtSvc.drop(modelData) } }
             CardRow { bp: bl.bp; nth: bl.rest.length; icon: "add"; name: Tr.t("Connect a new device"); onHit: bl.bp.setTab(1) }
         }
-        Text { id: er; visible: BtSvc.msg !== ""; x: 8; y: hero.height + 8; width: parent.width - 16; wrapMode: Text.WordWrap; text: BtSvc.msg; color: "#ffb4ab"; font.family: Fonts.main; font.pixelSize: 12 }
+        Text { id: er; visible: BtSvc.msg !== ""; x: 8; y: hero.height + 8; width: parent.width - 16; wrapMode: Text.WordWrap; text: BtSvc.msg; color: Look.bad; font.family: Fonts.main; font.pixelSize: 12 }
     }
     CardPage {
         id: near

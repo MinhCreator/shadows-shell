@@ -153,13 +153,13 @@ Item {
             width: parent.width
             height: 196
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
-            Blob { width: 240; height: 240; x: parent.width - 280; y: -60; kind: "flower"; color: M3.alpha(M3.inkPrimaryC, 0.06) }
+            Blob { width: 240; height: 240; x: parent.width - 280; y: -60; kind: "flower"; color: M3.alpha(M3.ink, 0.06) }
             T { x: 24; y: 20; text: I18n.t("KEYS TO KNOW"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
-                color: M3.alpha(M3.inkPrimaryC, 0.75) }
+                color: M3.alpha(M3.ink, 0.75) }
             T { x: 24; y: 40; kind: "title"; text: I18n.t("Super is the key with the Windows logo"); font.pixelSize: 22; font.weight: Font.Medium
-                color: M3.inkPrimaryC; width: parent.width - 48; elide: Text.ElideRight }
+                color: M3.ink; width: parent.width - 48; elide: Text.ElideRight }
             Row {
                 x: 24; y: 92
                 spacing: 12
@@ -175,8 +175,8 @@ Item {
                         color: M3.alpha(M3.surface, 0.55)
                         Row {
                             x: 14; y: 12; spacing: 8
-                            Icon { name: modelData[2]; glyph: ""; size: 18; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
-                            T { text: I18n.t(modelData[1]); font.pixelSize: 13; font.weight: Font.DemiBold; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { name: modelData[2]; glyph: ""; size: 18; color: M3.ink; anchors.verticalCenter: parent.verticalCenter }
+                            T { text: I18n.t(modelData[1]); font.pixelSize: 13; font.weight: Font.DemiBold; color: M3.ink; anchors.verticalCenter: parent.verticalCenter }
                         }
                         Caps { x: 14; y: 44; keys: modelData[0] }
                     }
@@ -208,8 +208,8 @@ Item {
             width: parent.width; height: page.exact ? 104 : 0; visible: height > 1; clip: true
             Behavior on height { NumberAnimation { duration: M3.d(360); easing.type: Easing.OutCubic } }
             Rectangle {
-                width: parent.width; height: 104; radius: M3.sq ? 0 : M3.rXL; color: M3.primaryContainer; clip: true
-                Blob { width: 190; height: 190; x: 40; y: -60; kind: "flower"; color: M3.alpha(M3.inkPrimaryC, 0.07) }
+                width: parent.width; height: 104; radius: M3.sq ? 0 : M3.rXL; color: M3.surfaceC; clip: true
+                Blob { width: 190; height: 190; x: 40; y: -60; kind: "flower"; color: M3.alpha(M3.ink, 0.07) }
                 Row {
                     x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                     Repeater {
@@ -221,7 +221,7 @@ Item {
                             readonly property bool plus: index % 2 === 1
                             width: plus ? 14 : Math.max(52, at.implicitWidth + 30); height: 52; radius: M3.sq ? 0 : 17
                             color: plus ? "transparent" : M3.primary
-                            T { id: at; anchors.centerIn: parent; text: ac.modelData; font.pixelSize: ac.plus ? 16 : 18; font.weight: Font.DemiBold; color: ac.plus ? M3.inkPrimaryC : M3.inkPrimary }
+                            T { id: at; anchors.centerIn: parent; text: ac.modelData; font.pixelSize: ac.plus ? 16 : 18; font.weight: Font.DemiBold; color: ac.plus ? M3.ink : M3.inkPrimary }
                             scale: 0; Component.onCompleted: aIn.start()
                             SequentialAnimation { id: aIn; PauseAnimation { duration: M3.d(ac.index * 40) } NumberAnimation { target: ac; property: "scale"; to: 1; duration: M3.d(360); easing.type: Easing.OutBack; easing.overshoot: 1.6 } }
                         }
@@ -230,8 +230,8 @@ Item {
                 Column {
                     anchors.right: parent.right; anchors.rightMargin: chg.visible ? chg.width + 36 : 28; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width * 0.42; spacing: 3
-                    T { kind: "title"; width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: page.last ? page.last.what : ""; font.pixelSize: 20; font.weight: Font.Medium; color: M3.inkPrimaryC }
-                    T { width: parent.width; horizontalAlignment: Text.AlignRight; text: page.last ? page.last.sub : ""; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.75) }
+                    T { kind: "title"; width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: page.last ? page.last.what : ""; font.pixelSize: 20; font.weight: Font.Medium; color: M3.ink }
+                    T { width: parent.width; horizontalAlignment: Text.AlignRight; text: page.last ? page.last.sub : ""; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
                 }
                 Btn { id: chg; visible: !!(page.last && page.last.k && page.last.k[2] && page.km.loaded); anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                     text: I18n.t("Change"); sym: "edit"; onClicked: page.editing = page.last.k }

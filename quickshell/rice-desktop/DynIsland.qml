@@ -34,6 +34,7 @@ Item {
     readonly property var source: Pipewire.defaultAudioSource
     PwObjectTracker { objects: [isl.source] }
     readonly property bool micMuted: source && source.audio ? source.audio.muted : false
+    readonly property real micVol: source && source.audio && !source.isSink ? Math.min(1, source.audio.volume) : 0
 
     // ---------- what it shows ----------
     // the island in the bar: the time, or for a moment the volume, the microphone or the workspace, or the recording
@@ -81,11 +82,12 @@ Item {
     Timer { running: true; interval: 2500; onTriggered: isl.ready = true }
     readonly property real vol: bar ? bar.vol : 0
     readonly property bool muted: bar ? bar.muted : false
-    onVolChanged: if (ready && !ghost && on("island_volume")) show("volume", 1600)
-    onMutedChanged: if (ready && !ghost && on("island_volume")) show("volume", 1600)
-    onMicMutedChanged: if (ready && !ghost && on("island_volume")) show("mic", 1600)
+    onVolChanged: if (ready && !ghost && Vol.look === "pill" && on("island_volume")) show("volume", 1600)
+    onMutedChanged: if (ready && !ghost && Vol.look === "pill" && on("island_volume")) show("volume", 1600)
+    onMicVolChanged: if (ready && !ghost && Vol.look === "pill" && on("island_volume") && source && !source.isSink) show("mic", 1600)
+    onMicMutedChanged: if (ready && !ghost && Vol.look === "pill" && on("island_volume")) show("mic", 1600)
     // V8.20: the brightness keys (Bright.qml)
-    Connections { target: Bright; function onKeyed() { if (isl.ready && !isl.ghost && isl.on("island_volume")) isl.show("bright", 1600) } }
+    Connections { target: Bright; function onKeyed() { if (isl.ready && !isl.ghost && Vol.look === "pill" && isl.on("island_volume")) isl.show("bright", 1600) } }
     // the charger: plugged in or out (UPower's "on battery", which also works when a laptop holds its battery
     // below full and so never says "charging")
     readonly property bool plugged: bar ? bar.plugged : false
@@ -271,11 +273,11 @@ Item {
                     color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.numbers; font.pixelSize: 14; font.weight: Font.Medium }
                 Item { width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter
                     MIcon { anchors.centerIn: parent; size: 17; name: isl.micMuted ? "mic_off" : "mic"
-                        glyph: String.fromCodePoint(isl.micMuted ? 0xF036D : 0xF036C); color: isl.micMuted ? "#ff8a8a" : (isl.pal ? isl.pal.fg : "white") }
+                        glyph: String.fromCodePoint(isl.micMuted ? 0xF036D : 0xF036C); color: isl.micMuted ? Look.bad : (isl.pal ? isl.pal.fg : "white") }
                     MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                         onClicked: isl.bar.run("\"$HOME/.local/bin/rice-volume\" mic") } }
                 Item { width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter
-                    Rectangle { anchors.centerIn: parent; width: 13; height: 13; radius: Look.sq ? 0 : (4); color: "transparent"; border.width: 2; border.color: "#ff8a8a" }
+                    Rectangle { anchors.centerIn: parent; width: 13; height: 13; radius: Look.sq ? 0 : (4); color: "transparent"; border.width: 2; border.color: Look.bad }
                     MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
                         // V6.80: the stop button stopped nothing since V6.56: recOn became the shared state (BarSvc), read-only
                         // on the bar, so setting it threw before the stop ran. The command goes first now
@@ -295,16 +297,17 @@ Item {
                         name: isl.mode === "mic" ? (isl.micMuted ? "mic_off" : "mic") : (isl.muted ? "volume_off" : (isl.vol < 0.5 ? "volume_down" : "volume_up"))
                         glyph: "" } }
                 WavyLine {
-                    visible: isl.mode !== "mic"
+                    readonly property bool mic: isl.mode === "mic"
+                    visible: !mic || !isl.micMuted
                     width: parent.width - isl.bh - 48; height: 18; anchors.verticalCenter: parent.verticalCenter
-                    value: isl.muted ? 0 : Math.min(1, isl.vol); moving: !isl.muted; seekable: true
+                    value: mic ? isl.micVol : isl.muted ? 0 : Math.min(1, isl.vol); moving: mic || !isl.muted; seekable: true
                     color: isl.pal ? isl.pal.primary : "white"; track: isl.pal ? isl.pal.track : "#444"
-                    onMoved: function(v) { Vol.set(isl.bar.sink, v); isl.show("volume", 1600) }
+                    onMoved: function(v) { if (mic) { isl.source.audio.volume = v; isl.show("mic", 1600) } else { Vol.set(isl.bar.sink, v); isl.show("volume", 1600) } }
                 }
-                Text { visible: isl.mode === "mic"; width: parent.width - isl.bh - 48; anchors.verticalCenter: parent.verticalCenter
-                    text: isl.micMuted ? Tr.t("Microphone off") : Tr.t("Microphone on"); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
-                Text { width: 30; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; visible: isl.mode !== "mic"
-                    text: isl.muted ? "0" : Math.round(isl.vol * 100); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.Medium }
+                Text { visible: isl.mode === "mic" && isl.micMuted; width: parent.width - isl.bh - 48; anchors.verticalCenter: parent.verticalCenter
+                    text: Tr.t("Microphone off"); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
+                Text { width: 30; anchors.verticalCenter: parent.verticalCenter; horizontalAlignment: Text.AlignRight; visible: isl.mode !== "mic" || !isl.micMuted
+                    text: isl.mode === "mic" ? Math.round(isl.micVol * 100) : isl.muted ? "0" : Math.round(isl.vol * 100); color: isl.pal ? isl.pal.fg : "white"; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.Medium }
             }
         }
 
@@ -341,7 +344,7 @@ Item {
             name: "charge"; width: 340; height: isl.bh
             readonly property bool on: isl.plugged
             readonly property color green: isl.pal ? isl.pal.primary : "#9be08f"       // (V9.1.3: your wallpaper's color)
-            readonly property color tone: on ? green : (isl.bar && isl.bar.battPct <= 15 ? "#ff8a80" : (isl.pal ? isl.pal.primary : "white"))
+            readonly property color tone: on ? green : (isl.bar && isl.bar.battPct <= 15 ? Look.bad : (isl.pal ? isl.pal.primary : "white"))
             property real fillV: 0          // the bar, 0..1
             property real shown: 0          // the number
             property real pop: 1            // the icon's size

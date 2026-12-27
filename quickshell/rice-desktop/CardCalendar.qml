@@ -53,9 +53,9 @@ Item {
                     width: month.width / 7; height: 34
                     Blob { visible: dc.today; anchors.centerIn: parent; width: 34; height: 34; kind: Look.shape; color: ca.bp.acc }
                     Rectangle { visible: !dc.today && dcm.containsMouse && dc.mine; anchors.centerIn: parent; width: 30; height: 30; radius: Look.sq ? 0 : 15; color: ca.bp.chip }
-                    Text { anchors.centerIn: parent; text: dc.d.getDate(); color: dc.today ? ca.bp.ink : (dc.h && dc.h[2] ? "#ffb4ab" : (dc.index % 7 === 6 ? ca.bp.acc : ca.bp.fg)); opacity: dc.mine || dc.today ? 1 : 0.28
+                    Text { anchors.centerIn: parent; text: dc.d.getDate(); color: dc.today ? ca.bp.ink : (dc.h && dc.h[2] ? Look.bad : (dc.index % 7 === 6 ? ca.bp.acc : ca.bp.fg)); opacity: dc.mine || dc.today ? 1 : 0.28
                         font.family: Fonts.numbers; font.pixelSize: 13; font.weight: dc.today ? Font.Bold : Font.Medium }
-                    Rectangle { visible: !!dc.h && !dc.today; anchors.horizontalCenter: parent.horizontalCenter; y: 28; width: 4; height: 4; radius: 2; color: dc.h && dc.h[2] ? "#ffb4ab" : ca.bp.acc }
+                    Rectangle { visible: !!dc.h && !dc.today; anchors.horizontalCenter: parent.horizontalCenter; y: 28; width: 4; height: 4; radius: 2; color: dc.h && dc.h[2] ? Look.bad : ca.bp.acc }
                     MouseArea { id: dcm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
                     ToolTipLite { text: dc.h ? dc.h[1] : ""; show: dcm.containsMouse && !!dc.h; pal: ca.bp.pal }
                 }

@@ -35,7 +35,7 @@ CardPage {
             Text { width: parent.width; elide: Text.ElideRight; text: !pg.ok ? Tr.t(pg.why) : (pg.busy !== "" && pg.busy !== "add" ? Tr.t("Connecting…") : (pg.cur ? Tr.t("Connected") + "  ·  " + pg.cur.kind : Tr.t("Off"))); color: pg.cur ? pg.bp.inkCont : pg.bp.dim; opacity: pg.cur ? 0.8 : 1; font.family: Fonts.main; font.pixelSize: 12 } }
         CardSwitch { visible: pg.list.length > 0; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; bp: pg.bp; on: !!pg.cur; onFlipped: pg.run([pg.cur ? "down" : "up"], pg.cur ? "off" : "last") }
     }
-    Text { id: note; visible: pg.msg !== ""; x: 8; y: 92; width: parent.width - 16; wrapMode: Text.WordWrap; text: Tr.t(pg.msg); color: "#ffb4ab"; font.family: Fonts.main; font.pixelSize: 12 }
+    Text { id: note; visible: pg.msg !== ""; x: 8; y: 92; width: parent.width - 16; wrapMode: Text.WordWrap; text: Tr.t(pg.msg); color: Look.bad; font.family: Fonts.main; font.pixelSize: 12 }
     CardList { id: ls; visible: pg.list.length > 0; y: 94 + (pg.msg !== "" ? note.implicitHeight + 12 : 0); width: parent.width; bp: pg.bp; maxH: 186
         Repeater { model: pg.list
             delegate: CardRow { required property var modelData; required property int index

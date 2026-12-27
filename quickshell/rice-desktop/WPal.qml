@@ -6,6 +6,7 @@ QtObject {
     id: p
     property real wall: 0.3         // brightness of the wallpaper behind the widget, 0 (black) .. 1 (white)
     property real k: 1              // card opacity from the editor (0 = no card)
+    property bool bare: false       // nothing lies under it (the clock, the words, the visualizer)
     property bool light: false      // light wallpaper: dark text on a light card
 
     readonly property string theme: Look.theme
@@ -14,7 +15,12 @@ QtObject {
     readonly property real hue: acc.hslHue < 0 ? 0 : acc.hslHue
     readonly property real sat: acc.hslSaturation < 0.08 ? acc.hslSaturation : Math.max(0.42, Math.min(0.9, acc.hslSaturation))
 
+    // V9.2.2: the light desktop: a widget on a card takes a light one. Without a card its text goes by the wallpaper, as before
+    readonly property bool day: Look.light
+    onDayChanged: decide()
+    onKChanged: decide()
     function decide() {
+        if (Look.light && !bare && theme !== "outline" && k > 0.35) { light = true; return }
         if (!Look.adapt) { light = false; return }
         // two thresholds, so a widget on the edge of dark and light does not flicker
         if (wall > 0.58) light = true
@@ -45,7 +51,7 @@ QtObject {
 
     // ---- the main color: rings, the day of today, play buttons
     property color primary: theme === "google"
-        ? (light ? Qt.hsla(hue, sat, 0.34, 1) : Qt.hsla(hue, sat, 0.78, 1))
+        ? (light ? Look.deep(hue, sat) : Qt.hsla(hue, sat, 0.78, 1))
         : fg
     property color inkOn: theme === "google" ? (light ? "#ffffff" : Qt.hsla(hue, Math.min(sat, 0.5), 0.12, 1))
                                                   : (light ? "#F6F5F4" : "#0d0d0d")

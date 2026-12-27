@@ -105,7 +105,7 @@ Scope {
                     Item { anchors.horizontalCenter: parent.horizontalCenter; width: 92; height: 92; scale: 0.5 + 0.5 * Math.min(1, win.soft * 1.05)
                         WavyArc { anchors.fill: parent; visible: win.state === "check" && !win.done; value: 0.3; moving: visible; thick: 4; color: pal.primary; track: Qt.rgba(pal.primary.r, pal.primary.g, pal.primary.b, 0.15)
                             RotationAnimator on rotation { from: 0; to: 360; duration: 1100; loops: Animation.Infinite; running: win.state === "check" && win.open } }
-                        Blob { id: sign; anchors.centerIn: parent; width: win.state === "check" && !win.done ? 66 : 84; height: width; kind: win.done ? "sun" : Look.shape; color: win.done ? pal.primary : (win.tries > 0 && win.note !== "" ? "#ffb4ab" : pal.container)
+                        Blob { id: sign; anchors.centerIn: parent; width: win.state === "check" && !win.done ? 66 : 84; height: width; kind: win.done ? "sun" : Look.shape; color: win.done ? pal.primary : (win.tries > 0 && win.note !== "" ? Look.bad : pal.container)
                             Behavior on width { NumberAnimation { duration: 320; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 220 } }
                             SlowSpin { turn: 360; period: 26000; running: win.open } }
                         MIcon { anchors.centerIn: parent; size: 34; name: win.done ? "check" : "lock"; glyph: ""; color: win.done ? pal.inkPrimary : (win.tries > 0 && win.note !== "" ? "#410e0b" : pal.inkContainer) } }
@@ -114,7 +114,7 @@ Scope {
                 Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 5; elide: Text.ElideRight; text: win.message; textFormat: Text.PlainText; color: pal.dim; font.family: Fonts.main; font.pixelSize: 13; lineHeight: 1.15 }
                 // the password: a shape for every letter, they pop in
                 Rectangle {
-                    width: parent.width; height: 56; radius: Look.sq ? 0 : 28; color: pal.card; border.width: 2; border.color: win.note !== "" ? "#ffb4ab" : (pw.activeFocus && win.state === "type" ? pal.primary : "transparent"); clip: true
+                    width: parent.width; height: 56; radius: Look.sq ? 0 : 28; color: pal.card; border.width: 2; border.color: win.note !== "" ? Look.bad : (pw.activeFocus && win.state === "type" ? pal.primary : "transparent"); clip: true
                     Behavior on border.color { ColorAnimation { duration: 180 } }
                     TextInput {
                         id: pw
@@ -136,13 +136,13 @@ Scope {
                             Blob { required property int index; width: 17; height: 17; kind: dots.kinds[index % 8]; color: index % 3 === 1 ? pal.dim : pal.primary; scale: 0; Component.onCompleted: scale = 1
                                 Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 2.6 } } } }
                     }
-                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; visible: pw.length === 0; color: win.note !== "" ? "#ffb4ab" : pal.dim; font.family: Fonts.main; font.pixelSize: 14
+                    Text { x: 24; anchors.verticalCenter: parent.verticalCenter; visible: pw.length === 0; color: win.note !== "" ? Look.bad : pal.dim; font.family: Fonts.main; font.pixelSize: 14
                         text: win.done ? "" : win.note !== "" ? win.note : (win.state === "check" ? Tr.t("Checking ...") : (win.who !== "" ? Tr.t("Password of %1").replace("%1", win.who) : Tr.t("Password"))) }
                     MIcon { id: see; property bool on: false; visible: win.secret; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; size: 20; name: on ? "visibility_off" : "visibility"; glyph: ""; color: pal.dim
                         MouseArea { anchors.fill: parent; anchors.margins: -10; cursorShape: Qt.PointingHandCursor; onClicked: { see.on = !see.on; pw.forceActiveFocus() } }
                         Connections { target: win; function onOpenChanged() { see.on = false } } }
                 }
-                Text { visible: ask.flow && ask.flow.supplementaryMessage !== "" && win.note === ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: ask.flow ? ask.flow.supplementaryMessage : ""; color: ask.flow && ask.flow.supplementaryIsError ? "#ffb4ab" : pal.dim; font.family: Fonts.main; font.pixelSize: 12 }
+                Text { visible: ask.flow && ask.flow.supplementaryMessage !== "" && win.note === ""; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; textFormat: Text.PlainText; text: ask.flow ? ask.flow.supplementaryMessage : ""; color: ask.flow && ask.flow.supplementaryIsError ? Look.bad : pal.dim; font.family: Fonts.main; font.pixelSize: 12 }
                 // what exactly it is, for who wants to know
                 Text { visible: win.details; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText; text: win.action; color: pal.dim; font.family: Fonts.numbers; font.pixelSize: 11 }
                 Row {

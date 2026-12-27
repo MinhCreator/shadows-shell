@@ -45,6 +45,7 @@ jobs:
           python3 tests/extras.py
           python3 tests/walls.py
           python3 tests/about.py
+          python3 tests/tone.py
           python3 tests/update.py
       - name: Widgets and workspaces
         run: |

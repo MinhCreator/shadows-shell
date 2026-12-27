@@ -129,7 +129,7 @@ Item {
             width: parent.width
             height: 150
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.primaryContainer
+            color: M3.surfaceC
             clip: true
             T {
                 id: aa
@@ -139,16 +139,16 @@ Item {
                 font.family: Fonts.main
                 font.pixelSize: 92
                 font.weight: hov.hovered ? Font.Black : Font.Normal
-                color: M3.inkPrimaryC
+                color: M3.ink
                 HoverHandler { id: hov }
             }
             Column {
                 x: 26 + 150; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - 24
                 spacing: 6
-                T { text: I18n.t("INTERFACE FONT"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.inkPrimaryC, 0.75) }
-                T { kind: "title"; text: Fonts.main; font.pixelSize: 26; font.weight: Font.Medium; color: M3.inkPrimaryC }
-                T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.inkPrimaryC, 0.85)
+                T { text: I18n.t("INTERFACE FONT"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2; color: M3.alpha(M3.ink, 0.75) }
+                T { kind: "title"; text: Fonts.main; font.pixelSize: 26; font.weight: Font.Medium; color: M3.ink }
+                T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.85)
                     text: page.have("Google Sans Flex") ? I18n.t("Settings, the bar, the launcher, notifications, the island and widgets all use it. Point at Aa to see it bold.")
                                                          : "Google Sans Flex is not installed yet: run rice-fonts (the installer does it for you)." }
                 Btn { visible: page.have("Google Sans Flex") && Fonts.main !== "Google Sans Flex"; text: I18n.t("Use Google Sans Flex"); sym: "font_download"; icon: ""; primary: true; onClicked: page.useGoogle() }

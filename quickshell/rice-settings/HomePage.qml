@@ -224,66 +224,10 @@ Item {
 
         Column {
             id: col
-            x: 24
-            y: 28
-            width: flick.width - 48
+            x: 12
+            y: 4
+            width: flick.width - 24
             spacing: 12
-
-            // ---------- hello ----------
-            Rectangle {
-                id: hero; objectName: "noindex"
-                width: parent.width
-                height: 196
-                radius: M3.sq ? 0 : (M3.rXL)
-                color: M3.primaryContainer
-                clip: true
-                RollShapes { running: page.live; from: 0.3; to: 1.04 }
-                AtomLogo {
-                    id: homeLogo
-                    objectName: "homeLogo"
-                    anchors.right: parent.right; anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: 188
-                    running: page.live
-                }
-                Column {
-                    x: 28
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width - 28 - 270
-                    spacing: 6
-                    T { kind: "title"; text: page.greeting() + ", " + (page.user || "").charAt(0).toUpperCase() + (page.user || "").slice(1); font.pixelSize: 32; font.weight: Font.Medium; color: M3.inkPrimaryC
-                        width: parent.width; elide: Text.ElideRight }
-                    T { text: page.now.toLocaleDateString(I18n.loc, "dddd, d MMMM") + "  \u00b7  " + page.now.toLocaleTimeString(I18n.loc, "HH:mm")
-                        color: M3.alpha(M3.inkPrimaryC, 0.8); font.pixelSize: 14 }
-                    Flow {
-                        width: parent.width
-                        spacing: 6
-                        topPadding: 6
-                        Repeater {
-                            model: [
-                                { s: "palette", i: "\udb80\udfd8", t: I18n.t("Color theme") + ": " + page.themeName(), p: 8 },
-                                { s: "schedule", i: "\uf017", t: I18n.t("Running for %1", page.uptime), p: -1 },
-                                { s: "", i: page.ctl.osGlyph(), t: page.ctl.osName, p: 17 }
-                            ]
-                            delegate: Rectangle {
-                                height: 30
-                                width: chip.implicitWidth + 24
-                                radius: M3.sq ? 0 : (15)
-                                color: M3.alpha(M3.inkPrimaryC, chM.containsMouse && modelData.p >= 0 ? 0.2 : 0.12)
-                                Behavior on color { ColorAnimation { duration: 120 } }
-                                Row {
-                                    id: chip
-                                    anchors.centerIn: parent
-                                    spacing: 7
-                                    Icon { name: modelData.s; glyph: modelData.i; size: 14; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
-                                    T { text: modelData.t; font.pixelSize: 12; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
-                                }
-                                MouseArea { id: chM; anchors.fill: parent; hoverEnabled: true; cursorShape: modelData.p >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (modelData.p >= 0) page.ctl.page = modelData.p }
-                            }
-                        }
-                    }
-                }
-            }
 
             // ---------- the computer ----------
             Row {

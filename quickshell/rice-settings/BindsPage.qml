@@ -53,7 +53,7 @@ Column {
                 width: parent.width - 190 - 56
                 text: modelData.cmd
                 elide: Text.ElideRight
-                color: "#a0a0a0"
+                color: M3.inkDim
                 font.pixelSize: 12
             }
             Rectangle {
@@ -63,7 +63,7 @@ Column {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                color: delMouse.containsMouse ? "#3a2020" : "transparent"
+                color: delMouse.containsMouse ? M3.errorContainer : "transparent"
                 T { anchors.centerIn: parent; text: "\u00d7"; font.pixelSize: 18 }
                 MouseArea {
                     id: delMouse
@@ -164,7 +164,7 @@ Column {
         spacing: 3
         Repeater {
             model: page.active
-            delegate: T { width: parent.width; text: modelData; font.pixelSize: 11; color: "#a0a0a0"; elide: Text.ElideRight }
+            delegate: T { width: parent.width; text: modelData; font.pixelSize: 11; color: M3.inkDim; elide: Text.ElideRight }
         }
     }
 }

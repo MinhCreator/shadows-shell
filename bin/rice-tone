@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""rice-tone: the whole desktop dark or light (Settings > Appearance > Color theme; the control center).
+
+  rice-tone state              JSON {"mode", "light", "from", "to"}
+  rice-tone dark | light       that one, always
+  rice-tone toggle             the other one
+  rice-tone auto               light by day, dark by night
+  rice-tone times 07:00 19:00  when the day starts and ends
+  rice-tone tick               auto: change over when it is time (the shell calls it)
+
+The shell, Settings, the lock screen and our apps watch ~/.config/rice/tone.json and change at once. The terminals, GTK and Qt apps
+follow a moment later: matugen makes the colors again (hyprquickpaper/commands.sh reads the same file).
+"""
+import fcntl
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+CFG = os.environ.get("XDG_CONFIG_HOME") or HOME + "/.config"
+FILE = HOME + "/.config/rice/tone.json"
+CURRENT = HOME + "/.cache/hyprquickpaper-current"
+APPLY = HOME + "/.config/quickshell/hyprquickpaper/commands.sh"
+DEFAULT = {"mode": "dark", "light": False, "from": "07:00", "to": "19:00"}
+
+
+def clock(s):
+    """minutes since midnight, or None"""
+    m = re.match(r"^([01]?\d|2[0-3]):([0-5]\d)$", str(s).strip())
+    return int(m.group(1)) * 60 + int(m.group(2)) if m else None
+
+
+def load():
+    d = dict(DEFAULT)
+    try:
+        j = json.load(open(FILE))
+        if j.get("mode") in ("dark", "light", "auto"):
+            d["mode"] = j["mode"]
+        d["light"] = j.get("light") is True
+        for k in ("from", "to"):
+            if clock(j.get(k)) is not None:
+                d[k] = j[k]
+    except Exception:
+        pass
+    return d
+
+
+def save(d):
+    os.makedirs(os.path.dirname(FILE), exist_ok=True)
+    with open(FILE + ".tmp", "w") as f:
+        json.dump(d, f)
+    os.replace(FILE + ".tmp", FILE)
+
+
+def is_day(d, now=None):
+    """between `from` and `to`, also when that goes over midnight"""
+    if now is None:
+        t = time.localtime()
+        now = t.tm_hour * 60 + t.tm_min
+    a, b = clock(d["from"]), clock(d["to"])
+    return a <= now < b if a <= b else (now >= a or now < b)
+
+
+def want(d, now=None):
+    return is_day(d, now) if d["mode"] == "auto" else d["mode"] == "light"
+
+
+def run(cmd, t=8):
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=t)
+    except Exception:
+        pass
+
+
+def gtk_ini(path, light):
+    """the two keys that say dark or light; everything else in the file stays. Only for the theme the shell set"""
+    try:
+        t = open(path).read()
+    except Exception:
+        return
+    n = re.sub(r"(?m)^gtk-application-prefer-dark-theme=.*$", "gtk-application-prefer-dark-theme=%d" % (0 if light else 1), t)
+    m = re.search(r"(?m)^gtk-theme-name=(.*)$", n)
+    if m:
+        n = n.replace(m.group(0), "gtk-theme-name=" + twin(m.group(1).strip(), light))
+    if n != t:
+        with open(path + ".tmp", "w") as f:
+            f.write(n)
+        os.replace(path + ".tmp", path)
+
+
+def twin(theme, light):
+    """the light or dark one of a pair we know; a theme of your own stays"""
+    pairs = {"adw-gtk3": "adw-gtk3-dark", "Adwaita": "Adwaita-dark"}
+    if light:
+        return next((a for a, b in pairs.items() if b == theme), theme)
+    return pairs.get(theme, theme)
+
+
+def apps(light):
+    if shutil.which("gsettings"):
+        k = "org.gnome.desktop.interface"
+        run(["gsettings", "set", k, "color-scheme", "prefer-light" if light else "prefer-dark"])
+        try:
+            g = subprocess.run(["gsettings", "get", k, "gtk-theme"], capture_output=True, text=True, timeout=5).stdout.strip().strip("'")
+        except Exception:
+            g = ""
+        if g and twin(g, light) != g:
+            run(["gsettings", "set", k, "gtk-theme", twin(g, light)])
+    for v in ("gtk-3.0", "gtk-4.0"):
+        gtk_ini("%s/%s/settings.ini" % (CFG, v), light)
+    try:
+        cur = open(CURRENT).read().strip()
+    except Exception:
+        cur = ""
+    if cur and os.path.isfile(cur) and os.path.isfile(APPLY):
+        env = dict(os.environ, RICE_COLORS_ONLY="1")
+        try:
+            subprocess.run(["bash", APPLY, cur], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, timeout=90)
+        except Exception:
+            pass
+
+
+def follow():
+    """one at a time, and the last word counts: two quick changes never leave the apps in the wrong one"""
+    p = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or HOME + "/.cache", "rice-tone.lock")
+    with open(p, "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        light = load()["light"]
+        mark = HOME + "/.cache/rice/tone-apps"
+        try:
+            done = open(mark).read().strip()
+        except Exception:
+            done = ""
+        if done == str(int(light)):
+            return
+        apps(light)
+        os.makedirs(os.path.dirname(mark), exist_ok=True)
+        with open(mark, "w") as f:
+            f.write(str(int(light)))
+
+
+def change(d):
+    old = load()
+    d["light"] = want(d)
+    if d != old or not os.path.exists(FILE):
+        save(d)
+    if d["light"] != old["light"]:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "follow"], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def main(a):
+    c = a[1] if len(a) > 1 else ""
+    d = load()
+    if c == "state":
+        print(json.dumps(d))
+    elif c in ("dark", "light", "auto"):
+        d["mode"] = c
+        change(d)
+    elif c == "toggle":
+        d["mode"] = "dark" if d["light"] else "light"
+        change(d)
+    elif c == "times" and len(a) == 4:
+        if clock(a[2]) is None or clock(a[3]) is None or clock(a[2]) == clock(a[3]):
+            sys.exit("rice-tone times 07:00 19:00")
+        d["from"], d["to"] = ["%02d:%02d" % divmod(clock(x), 60) for x in a[2:4]]
+        change(d)
+    elif c == "tick":
+        change(d)
+    elif c == "follow":
+        follow()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

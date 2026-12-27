@@ -72,8 +72,8 @@ Item {
                         anchors.right: parent.right; anchors.rightMargin: on ? 34 : 10
                         y: 10
                         width: hb.implicitWidth + 12; height: 18; radius: M3.sq ? 0 : (9)
-                        color: Qt.rgba(1, 1, 1, 0.08)
-                        T { id: hb; anchors.centerIn: parent; text: I18n.t("Hyprcursor"); font.pixelSize: 9; color: "#cfcfcf" }
+                        color: M3.veil(0.08)
+                        T { id: hb; anchors.centerIn: parent; text: I18n.t("Hyprcursor"); font.pixelSize: 9; color: M3.inkDim }
                     }
                     T {
                         x: 14
