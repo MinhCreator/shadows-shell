@@ -236,6 +236,29 @@ ShellRoot {
     // (a moment later: a loose plug does not make everything change back and forth. At the start it also puts back what a
     // shell that was stopped on battery left behind)
     Timer { id: ecoT; interval: 2500; running: true; onTriggered: { Look.eco = root.eco; Quickshell.execDetached([root.home + "/.local/bin/rice-performance", "live", root.eco ? "on" : "off"]) } }
+    // V9.2.3: the battery runs low (Settings > Care; rice-battery warn): said once at your number, once more near empty, and again only
+    // after the charger was in. Critical ones stay until you read them
+    property var bw: ({ on: true, at: 20, saver: false })
+    Trigger { path: root.home + "/.config/rice/battery.json"; every: 6000; onContent: function(t) { try { root.bw = Object.assign({ on: true, at: 20, saver: false }, JSON.parse(t)) } catch (e) { } } }
+    readonly property var bdev: UPower.displayDevice
+    readonly property bool draining: UPower.onBattery && !!bdev && bdev.ready && bdev.isLaptopBattery
+    readonly property int bpct: bdev && bdev.ready ? Math.round(bdev.percentage * (bdev.percentage <= 1 ? 100 : 1)) : 100
+    property int told: 0                       // 0 nothing yet, 1 low, 2 nearly empty
+    onDrainingChanged: if (!draining) told = 0; else lowT.restart()
+    onBpctChanged: lowT.restart()
+    Timer { id: lowT; interval: 3000; onTriggered: root.low() }
+    function low() {
+        if (!draining || !bw.on) return
+        const end = Math.max(5, Math.min(8, bw.at - 5)), now = bpct <= end ? 2 : bpct <= bw.at ? 1 : 0
+        if (now <= told) return
+        told = now
+        const left = bdev.timeToEmpty > 60 ? "  \u00b7  " + Tr.t("about %1 min left").replace("%1", Math.round(bdev.timeToEmpty / 60)) : ""
+        Quickshell.execDetached(["notify-send", "-a", Tr.t("Battery"), "-i", now === 2 ? "battery-empty" : "battery-low", "-u", now === 2 ? "critical" : "normal",
+            now === 2 ? Tr.t("Battery nearly empty: %1%").replace("%1", bpct) : Tr.t("Battery low: %1%").replace("%1", bpct), Tr.t("Plug in the charger") + left])
+        if (bw.saver) Quickshell.execDetached([home + "/.local/bin/rice-services", "profile", "power-saver"])
+    }
+    // apps that were updated get their new entry, with the icon you gave them (rice-entries)
+    Timer { interval: 25000; running: true; onTriggered: Quickshell.execDetached([root.home + "/.local/bin/rice-entries", "sync"]) }
     // V9.2.2: dark or light (rice-tone). "auto": the shell looks at the clock and says when it is time
     property var tone: ({ mode: "dark", light: false, from: "07:00", to: "19:00" })
     Trigger { path: root.home + "/.config/rice/tone.json"; every: 4000

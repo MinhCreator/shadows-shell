@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.2.3: your terminal, your apps
+- **A page for the terminal** (Settings > Appearance > Terminal; `rice-look term`): see-through, text size, the room around it, the cursor (block, beam, underline, blinking, a trail in kitty) and how far you can scroll back, for kitty, foot, Alacritty and Ghostty. On top a window in your real colors types by itself and shows every change at once. Only what you set is written; your own lines count for the rest.
+- **Apps** (Settings > Bar & launcher > Apps; `rice-entries`). Give any app another icon, from your icon themes or a picture of yours; it stays when the app is updated, and "its own icon" leaves nothing behind. And make apps: a website (in a window of its own with Chromium, Chrome, Brave, Vivaldi or Edge, with the icon of that site) or a command.
+- **A layout for each workspace** (Hyprland; Settings > Desktop > Window rules): click a workspace until it stands the way you like.
+- **Before the battery is empty** the shell says so: at your number and once more near the end, and the power saver can come on then (Settings > System > Care).
+- **A copy of your settings before every update**, the last five, in `~/DarkShadow-backups/before-updates` (Update Center turns it off).
+
 ## V9.2.2: light, and new Settings
 - **The whole desktop dark or light** (Settings > Appearance > Color theme, the sun in the corner of every page, `rice-tone`). The bar in every style, its cards, the launcher, the control center, notifications, widgets, Edit mode, Settings and our apps have a light side now, with every color scheme and every notification theme. Or by the clock: light by day, dark by night, with your own hours. The terminals, GTK and Qt apps follow a moment later. The lock screen stays dark, it stands on your wallpaper.
 - **New Settings.** The pages of a group open under it in the side, with a bead that runs to the one you are on. Every page has a card on top with its sign, its name and what it is for, and shapes that float behind them: they shy away from the pointer, and a click sends them for a spin. On Home the same card grows and says hello.

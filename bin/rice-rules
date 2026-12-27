@@ -38,6 +38,9 @@ DEF_RULE = {"on": True, "by": "class", "match": "", "name": "", "float": False, 
             "ws": "", "silent": False, "opacity": 1.0, "fullscreen": False, "maximize": False, "pin": False}
 
 
+LAYOUTS = ("dwindle", "master", "scrolling", "monocle")
+
+
 def niri():
     return bool(os.environ.get("NIRI_SOCKET"))
 
@@ -83,7 +86,10 @@ def load():
     for k in ("on", "launchers", "fullscreen", "nogaps", "follow"):
         g[k] = bool(g[k])
     rules = [clean_rule(r) for r in j.get("rules", []) if isinstance(r, dict)]
-    return {"gaming": g, "rules": [r for r in rules if r["match"]]}
+    # V9.2.3: a layout of its own for a workspace (Hyprland)
+    sp = j.get("spaces") if isinstance(j.get("spaces"), dict) else {}
+    spaces = {str(k): v for k, v in sp.items() if clean_ws(k) and v in LAYOUTS}
+    return {"gaming": g, "rules": [r for r in rules if r["match"]], "spaces": spaces}
 
 
 def save(c):
@@ -129,6 +135,8 @@ def lua_text(c):
         if g["nogaps"]:
             L.append("pcall(hl.workspace_rule, { workspace = %s, gaps_in = 0, gaps_out = 0 })" % lstr(ws))
         L.append("")
+    for ws, lay in sorted((c.get("spaces") or {}).items()):
+        L.append("pcall(hl.workspace_rule, { workspace = %s, layout = %s })" % (lstr(hypr_ws(ws)), lstr(lay)))
     n = 0
     for r in c["rules"]:
         if not r["on"] or not valid_rx(r["match"]):
@@ -407,6 +415,8 @@ def main(a):
             cur["gaming"].update({k: j["gaming"][k] for k in DEF_GAMING if k in j["gaming"]})
         if isinstance(j.get("rules"), list):
             cur["rules"] = j["rules"]
+        if isinstance(j.get("spaces"), dict):
+            cur["spaces"] = j["spaces"]
         save(cur)
         apply(load())
     elif cmd == "windows":

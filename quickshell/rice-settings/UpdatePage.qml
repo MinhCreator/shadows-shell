@@ -77,6 +77,8 @@ Item {
         return out
     }
 
+    property bool snap: true
+    Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-update", "snapshot"]; stdout: StdioCollector { onStreamFinished: page.snap = text.trim() !== "off" } }
     Process {
         id: stateP
         command: ["bash", "-c", "cat \"$HOME/.cache/rice/update.json\" 2>/dev/null"]
@@ -395,6 +397,10 @@ Item {
             }
             Btn { id: pkgBtn; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
                 enabled: !page.running; text: I18n.t("Open"); sym: "open_in_new"; icon: ""; onClicked: page.update(true) }
+        }
+        ToggleRow {
+            label: I18n.t("A copy of your settings before every update"); desc: I18n.t("The last five are kept in ~/DarkShadow-backups/before-updates"); dflt: true; checked: page.snap
+            onToggled: function(v) { page.snap = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "snapshot", v ? "on" : "off"]) }
         }
         // V9.2.1: something is wrong with the new version: the one before it again
         Rectangle {

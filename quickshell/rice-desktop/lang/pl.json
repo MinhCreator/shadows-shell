@@ -842,5 +842,9 @@
  "The colors are being read ...": "Odczytuję kolory ...",
  "Smaller than your screen": "Mniejsza niż ekran",
  "Enter sets it  ·  Ctrl+S: favourite  ·  Ctrl+1 to 4: the view": "Enter ustawia  ·  Ctrl+S: ulubiona  ·  Ctrl+1 do 4: widok",
- "Light mode": "Tryb jasny"
+ "Light mode": "Tryb jasny",
+ "about %1 min left": "jeszcze około %1 min",
+ "Battery nearly empty: %1%": "Bateria prawie pusta: %1%",
+ "Battery low: %1%": "Mało baterii: %1%",
+ "Plug in the charger": "Podłącz ładowarkę"
 }

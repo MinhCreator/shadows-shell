@@ -10,6 +10,9 @@ Item {
 
     property var gaming: ({ on: false, ws: "9", launchers: true, fullscreen: false, nogaps: true, follow: true })
     property var rules: []
+    property var spaces: ({})                  // V9.2.3: a layout of its own for a workspace: { "3": "master" }
+    function setSpace(ws, l) { const n = Object.assign({}, spaces); if (l === "") delete n[ws]; else n[ws] = l; spaces = n; save(I18n.t("Applied")) }
+    readonly property var lays: [["", "Like the others"], ["dwindle", "Dwindle"], ["master", "Master"], ["scrolling", "Scrolling"], ["monocle", "One at a time"]]
     property bool niri: !!Quickshell.env("NIRI_SOCKET")
     property bool loaded: false
 
@@ -19,13 +22,13 @@ Item {
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
-                try { const j = JSON.parse(text); page.gaming = j.gaming; page.rules = j.rules; page.niri = j.niri; page.loaded = true } catch (e) { }
+                try { const j = JSON.parse(text); page.gaming = j.gaming; page.rules = j.rules; page.spaces = j.spaces || {}; page.niri = j.niri; page.loaded = true } catch (e) { }
             }
         }
     }
     function save(msg) {
         Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-rules\" save \"$1\"", "_",
-                                 JSON.stringify({ gaming: page.gaming, rules: page.rules })])
+                                 JSON.stringify({ gaming: page.gaming, rules: page.rules, spaces: page.spaces })])
         page.ctl.status = msg
     }
     function setG(k, v) { const n = Object.assign({}, gaming); n[k] = v; gaming = n; save(I18n.t("Gaming workspace saved")) }
@@ -168,6 +171,44 @@ Item {
                 Opt { text: I18n.t("Launchers there too"); on: page.gaming.launchers; onToggled: function(v) { page.setG("launchers", v) } }
                 Opt { text: I18n.t("Games open fullscreen"); on: page.gaming.fullscreen; onToggled: function(v) { page.setG("fullscreen", v) } }
                 Opt { visible: !page.niri; text: I18n.t("No gaps there"); on: page.gaming.nogaps; onToggled: function(v) { page.setG("nogaps", v) } }
+            }
+        }
+
+        // ---------- a layout for each workspace (Hyprland) ----------
+        Head { visible: !page.niri; icon: "grid_view"; glyph: "\uf009"; title: I18n.t("Layout of each workspace")
+               sub: I18n.t("Click a workspace until it stands the way you like: windows that split, one big one with a stack, a ribbon, or one at a time.") }
+        Flow {
+            id: spF
+            visible: !page.niri
+            width: parent.width; spacing: 8
+            Repeater {
+                model: 10
+                delegate: Rectangle {
+                    id: sp
+                    required property int index
+                    readonly property string ws: String(index + 1)
+                    readonly property string lay: page.spaces[ws] || ""
+                    width: Math.floor((spF.width - 32) / 5); height: 128
+                    radius: M3.sq ? 0 : (spm.pressed ? 18 : M3.rL); color: lay !== "" ? M3.secondaryContainer : spm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    Behavior on color { ColorAnimation { duration: 160 } } Behavior on radius { NumberAnimation { duration: 160 } }
+                    // three little windows that glide into the layout; the numbers are x, y, width, height in parts
+                    Item {
+                        id: mini
+                        x: 14; y: 14; width: parent.width - 28; height: 62; clip: true
+                        readonly property var pos: ({ dwindle: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]], master: [[0, 0, 0.6, 1], [0.6, 0, 0.4, 0.5], [0.6, 0.5, 0.4, 0.5]],
+                            scrolling: [[-0.3, 0, 0.55, 1], [0.25, 0, 0.55, 1], [0.8, 0, 0.55, 1]], monocle: [[0, 0, 1, 1], [0, 0, 1, 1], [0, 0, 1, 1]] })[sp.lay || "dwindle"]
+                        Repeater { model: 3
+                            delegate: Rectangle { required property int index; readonly property var p: mini.pos[index]
+                                x: p[0] * mini.width + 2; y: p[1] * mini.height + 2; width: p[2] * mini.width - 4; height: p[3] * mini.height - 4; radius: M3.sq ? 0 : 7
+                                color: index === 0 ? M3.primary : M3.mix(M3.primary, M3.surfaceHighest, 0.45 + 0.2 * index); opacity: sp.lay === "" ? 0.35 : 1
+                                Behavior on x { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.8 } } Behavior on y { NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
+                                Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } } Behavior on height { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } } } }
+                    }
+                    T { x: 14; y: 84; text: I18n.t("Workspace %1", sp.ws); font.pixelSize: 13; font.weight: Font.DemiBold; color: sp.lay !== "" ? M3.inkSecondaryC : M3.ink }
+                    T { x: 14; y: 102; width: parent.width - 28; elide: Text.ElideRight; font.pixelSize: 11; color: M3.inkDim; text: { for (const l of page.lays) if (l[0] === sp.lay) return I18n.t(l[1]); return "" } }
+                    MouseArea { id: spm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: function(m) { let i = 0; for (let k = 0; k < page.lays.length; k++) if (page.lays[k][0] === sp.lay) i = k; const n = page.lays.length; page.setSpace(sp.ws, page.lays[(i + (m.button === Qt.RightButton ? n - 1 : 1)) % n][0]) } }
+                }
             }
         }
 

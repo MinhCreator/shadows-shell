@@ -74,9 +74,37 @@ FILES = [
 ]
 FILESFILE = RICE + "/files"
 DEFAULTS = {"files": "", "files_colors": True, "files_glass": True, "shell": "", "terminal": "", "on_open": False, "logo": "distro", "info": "full", "labels": "text",
-            "colors": "wallpaper"}
+            "colors": "wallpaper", "term": {}}
 
 # ---------------------------------------------------------------- small helpers
+
+
+# V9.2.3 Settings > Terminal: what you changed there, for every terminal we write a file for. Nothing set: nothing written
+TERM_KEYS = {"size": (7, 28, 11), "pad": (0, 60, 10), "lines": (200, 100000, 2000), "cursor": ("block", "beam", "underline"),
+             "blink": (True, False), "trail": (False, True)}
+
+
+def term_look(c):
+    """what you set, checked"""
+    out = {}
+    for k, v in (c.get("term") or {}).items():
+        d = TERM_KEYS.get(k)
+        if d is None:
+            continue
+        if isinstance(d[0], str) or isinstance(d[0], bool):
+            if v in d and type(v) is type(d[0]):
+                out[k] = v
+        else:
+            try:
+                out[k] = int(max(d[0], min(d[1], round(float(v)))))
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+def term_default(k):
+    d = TERM_KEYS[k]
+    return d[2] if len(d) == 3 and isinstance(d[0], int) and not isinstance(d[0], bool) else d[0]
 
 
 def load():
@@ -575,6 +603,8 @@ def apply_terms(c):
     sh = current_shell(c)
     shp = shutil.which(sh) or sh
     res = {}
+    tl = term_look(c)
+    size, pad = tl.get("size", 11), tl.get("pad", 10)
     # kitty: the shell (kitty.conf has "shell fish"; ours comes last and wins)
     kc = CFG + "/kitty/kitty.conf"
     # V6.83: kitty left out at install (~/.config/rice/skip): your kitty.conf is not touched
@@ -584,6 +614,18 @@ def apply_terms(c):
         if "rice-shell.conf" not in s:
             write(kc, s.rstrip("\n") + "\ninclude rice-shell.conf\n")
         res["kitty"] = "linked"
+        # V9.2.3: only what you changed in Settings > Terminal; your own lines in kitty.conf count for the rest
+        if tl or os.path.exists(CFG + "/kitty/rice-term.conf"):
+            k = {"size": "font_size %s", "pad": "window_padding_width %s", "lines": "scrollback_lines %s", "cursor": "cursor_shape %s",
+                 "blink": "cursor_blink_interval %s", "trail": "cursor_trail %s"}
+            say = {"blink": {True: "0.5", False: "0"}, "trail": {True: "3", False: "0"}}
+            write(CFG + "/kitty/rice-term.conf", "# %s: Settings > Terminal\n" % MARK +
+                  # (kitty's shell integration makes every cursor a beam at the prompt)
+                  ("shell_integration no-cursor\n" if "cursor" in tl else "") +
+                  "".join(k[x] % say.get(x, {}).get(tl[x], tl[x]) + "\n" for x in k if x in tl))
+            s = read(kc)
+            if "rice-term.conf" not in s:
+                write(kc, s.rstrip("\n") + "\ninclude rice-term.conf\n")
     term = current_term(c)
 
     def wanted(t, main):
@@ -605,12 +647,14 @@ def apply_terms(c):
                 new_foot = (int(m.group(1)), int(m.group(2))) >= (1, 26)
         except Exception:
             pass
+        foot_cur = ([("style=" + tl["cursor"])] if "cursor" in tl else []) + ([("blink=" + ("yes" if tl["blink"] else "no"))] if "blink" in tl else [])
+        foot_more = ("[scrollback]\nlines=%s\n\n" % tl["lines"] if "lines" in tl else "") + ("[cursor]\n%s\n\n" % "\n".join(foot_cur) if foot_cur else "")
         if new_foot:
             colors = "[colors-dark]\n%s\ncursor=%s %s\n" % ("\n".join(cols), p["background"][1:], p["cursor"][1:])
         else:
             colors = "[colors]\n%s\n\n[cursor]\ncolor=%s %s\n" % ("\n".join(cols), p["background"][1:], p["cursor"][1:])
         write(CFG + "/foot/darkshadow.ini",
-              "# %s: written again when the wallpaper changes\nfont=%s:size=11\npad=10x10\nshell=%s\n\n%s" % (MARK, font, shp, colors))
+              "# %s: written again when the wallpaper changes\nfont=%s:size=%s\npad=%sx%s\nshell=%s\n\n%s%s" % (MARK, font, size, pad, pad, shp, foot_more, colors))
         main = CFG + "/foot/foot.ini"
         st = own_file(main, "include=~/.config/foot/darkshadow.ini", "darkshadow.ini")
         if st == "own":
@@ -622,8 +666,11 @@ def apply_terms(c):
     if wanted("alacritty", CFG + "/alacritty/alacritty.toml"):
         cn = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
         t = ["# %s: written again when the wallpaper changes" % MARK,
-             "[window]", "opacity = %s" % round(op, 2), "padding = { x = 10, y = 10 }", "",
-             "[font]", 'normal = { family = "%s" }' % font, "size = 11", "",
+             "[window]", "opacity = %s" % round(op, 2), "padding = { x = %s, y = %s }" % (pad, pad), "",
+             "[font]", 'normal = { family = "%s" }' % font, "size = %s" % size, ""] + \
+            (["[scrolling]", "history = %s" % tl["lines"], ""] if "lines" in tl else []) + \
+            (["[cursor]", 'style = { shape = "%s", blinking = "%s" }' % (tl.get("cursor", "block").capitalize(), "On" if tl.get("blink", True) else "Off"), ""] if "cursor" in tl or "blink" in tl else []) + [
+
              "[terminal]", 'shell = { program = "%s" }' % shp, "",
              "[colors.primary]", 'background = "%s"' % p["background"], 'foreground = "%s"' % p["foreground"], "",
              "[colors.cursor]", 'cursor = "%s"' % p["cursor"], 'text = "%s"' % p["background"], "",
@@ -639,11 +686,13 @@ def apply_terms(c):
     # ghostty
     if wanted("ghostty", CFG + "/ghostty/config"):
         t = ["# %s: written again when the wallpaper changes" % MARK,
-             "font-family = %s" % font, "font-size = 11", "window-padding-x = 10", "window-padding-y = 10",
+             "font-family = %s" % font, "font-size = %s" % size, "window-padding-x = %s" % pad, "window-padding-y = %s" % pad,
              "background-opacity = %s" % round(op, 2), "command = %s" % shp,
              "background = %s" % p["background"], "foreground = %s" % p["foreground"],
              "cursor-color = %s" % p["cursor"], "selection-background = %s" % p["selection_background"],
              "selection-foreground = %s" % p["selection_foreground"]] + \
+            (["cursor-style = " + tl["cursor"].replace("beam", "bar")] if "cursor" in tl else []) + \
+            (["cursor-style-blink = " + ("true" if tl["blink"] else "false")] if "blink" in tl else []) + \
             ["palette = %d=%s" % (i, p["color%d" % i]) for i in range(16)]
         write(CFG + "/ghostty/darkshadow", "\n".join(t) + "\n")
         main = CFG + "/ghostty/config"
@@ -1008,6 +1057,8 @@ def state():
                   "list": [dict(x, installed=files_installed(x)) for x in FILES]},
         "distro": distro(),
         "wallpaper": wallpaper(),
+        "term": dict({k: term_default(k) for k in TERM_KEYS}, **term_look(c)), "term_set": sorted(term_look(c)),
+        "palette": palette(), "opacity": opacity(), "font": mono_font(),
     }
 
 
@@ -1041,6 +1092,23 @@ def main(a):
         apply_shell_files(a[2])
         apply_terms(c)
         print("New terminals start %s" % a[2])
+    elif cmd == "term" and len(a) in (3, 4):
+        t = dict(term_look(c))
+        if a[2] == "reset" and len(a) == 3:
+            t = {}
+        elif a[2] in TERM_KEYS and len(a) == 4:
+            if a[3] == "default":
+                t.pop(a[2], None)
+            else:
+                t[a[2]] = {"on": True, "off": False}.get(a[3], a[3])
+                if a[2] not in term_look({"term": t}):
+                    sys.exit("rice-look term %s: not a value for it: %s" % (a[2], a[3]))
+        else:
+            sys.exit("usage: rice-look term size|pad|lines|cursor|blink|trail VALUE|default, or term reset")
+        c["term"] = term_look({"term": t})
+        save(c)
+        apply_terms(c)
+        print("Terminal: %s" % " ".join(a[2:]))
     elif cmd == "login-shell":
         sh = current_shell(c)
         path = shutil.which(sh)

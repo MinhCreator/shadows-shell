@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """rice-update: updates for DarkShadow's Shell.
 
+  rice-update snapshot on|off   keep a copy of your settings before every update (on; ~/DarkShadow-backups/before-updates)
   rice-update               install the newest version (runs ./install.sh --update in the repo)
   rice-update check [--json] [--offline]
                             compare your version with the newest one on GitHub
@@ -39,7 +40,7 @@ LIVE = CACHE + "/update-live.json"
 RAW = "https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/VERSION"
 FIRST_WAIT = 45            # seconds after login
 UPDATE_CFG = DIR + "/update.json"
-DEFAULTS = {"watch": True, "every_minutes": 1440}   # one ask a day: enough for updates, a smaller trail at GitHub
+DEFAULTS = {"watch": True, "every_minutes": 1440, "snapshot": True}   # one ask a day: enough for updates, a smaller trail at GitHub
 TICK = 30                  # a check from the About tab of the dashboard is noticed within this many seconds
 APP = "DarkShadowShell Reimagined"
 ICON = HOME + "/.local/share/rice/icon.png"
@@ -63,6 +64,21 @@ def save_cfg(c):
     tmp = UPDATE_CFG + ".tmp"
     json.dump(c, open(tmp, "w"))
     os.replace(tmp, UPDATE_CFG)
+
+
+def snapshot(log=None):
+    """V9.2.3: a copy of your settings before an update (rice-backup auto), unless you turned it off. Never stops an update"""
+    b = HOME + "/.local/bin/rice-backup"
+    if not cfg().get("snapshot", True) or not os.access(b, os.X_OK):
+        return
+    try:
+        r = subprocess.run([b, "auto"], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL)
+        line = "Your settings are saved: " + r.stdout.strip().replace(HOME, "~") if r.returncode == 0 else "Your settings could not be saved first; the update goes on"
+    except Exception:
+        line = "Your settings could not be saved first; the update goes on"
+    (log.write if log else sys.stdout.write)("    \u2714 " + line + "\n")
+    if log:
+        log.flush()
 
 
 def repo():
@@ -465,6 +481,7 @@ def back(want, yes=False, log=None):
         os.mkdir(d + "/v")
         subprocess.check_call(["tar", "xf", tar, "-C", d + "/v"])
         env = dict(os.environ, RICE_OVERWRITE="1", RICE_TRUST_UPDATE="1")
+        snapshot(log)
         code = subprocess.call(["./install.sh", "--pulled", "--yes", "--no-packages"], cwd=d + "/v", env=env, stdin=subprocess.DEVNULL,
                                stdout=log or None, stderr=subprocess.STDOUT if log else None)
         # its installer took its own folder for the project: that one is gone in a moment
@@ -598,6 +615,7 @@ def gui(args):
                 os._exit(0)
             log.write("    \u2714 Getting the project from GitHub\n")
             want.insert(1, "--pulled")      # it is the newest already
+        snapshot(log)
         code = subprocess.call(["./install.sh"] + want, cwd=r, env=env, stdin=subprocess.DEVNULL,
                                stdout=log, stderr=subprocess.STDOUT)
     except Exception as e:
@@ -762,6 +780,7 @@ def run(args):
     env = dict(os.environ)
     for k in ("RICE_GUI", "NO_COLOR", "GIT_TERMINAL_PROMPT", "GCM_INTERACTIVE"):
         env.pop(k, None)   # a terminal the Update Center opened must ask, not act like the background update
+    snapshot()
     code = subprocess.call(["./install.sh", "--update"] + args, env=env)
     print()
     try:
@@ -883,6 +902,12 @@ def main(a):
                 print("\n".join(("* " if v == now else "  ") + "V" + label(v) for v in vs) or "No older versions here (not a git copy).")
             return
         sys.exit(back(next((x for x in a[2:] if not x.startswith("-")), ""), "--yes" in a))
+    elif cmd == "snapshot":
+        c = cfg()
+        if a[2:3] in (["on"], ["off"]):
+            c["snapshot"] = a[2] == "on"
+            save_cfg(c)
+        print("on" if c["snapshot"] else "off")
     elif cmd == "repair":
         sys.exit(repair())
     elif cmd == "center":

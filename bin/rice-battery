@@ -6,6 +6,8 @@
 
 main    = this computer's battery (laptops); several batteries are added up
 devices = wireless mice, keyboards, headsets, controllers (needs upower)
+  rice-battery warn state | on | off | at PERCENT | saver on|off    say when it runs low (at PERCENT, and once more near empty), and
+                              turn the power saver on then (Settings > Care)
   rice-battery menu [X [Y]]   open the battery menu under the bar (X: where the icon is, from the left; Y: from the top,
                               for a bar on the side, or dock:SPACE)
 """
@@ -132,7 +134,34 @@ def devices():
     return out[:4]
 
 
-if len(sys.argv) > 1 and sys.argv[1] == "menu":
+def warn(a):
+    f = os.path.expanduser("~/.config/rice/battery.json")
+    c = {"on": True, "at": 20, "saver": False}
+    try:
+        j = json.load(open(f))
+        c.update({k: j[k] for k in c if type(j.get(k)) is type(c[k])})
+    except Exception:
+        pass
+    if a[:1] == ["state"] or not a:
+        print(json.dumps(c))
+        return
+    if a[0] in ("on", "off"):
+        c["on"] = a[0] == "on"
+    elif a[0] == "at" and len(a) > 1 and a[1].isdigit():
+        c["at"] = max(10, min(50, int(a[1])))
+    elif a[0] == "saver" and a[1:2] in (["on"], ["off"]):
+        c["saver"] = a[1] == "on"
+    else:
+        sys.exit("rice-battery warn state | on | off | at PERCENT | saver on|off")
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    with open(f + ".tmp", "w") as o:
+        json.dump(c, o)
+    os.replace(f + ".tmp", f)
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "warn":
+    warn(sys.argv[2:])
+elif len(sys.argv) > 1 and sys.argv[1] == "menu":
     cache = os.path.expanduser("~/.cache/rice")
     os.makedirs(cache, exist_ok=True)
     with open(cache + "/battery-open", "w") as f:

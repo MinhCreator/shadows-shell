@@ -1,6 +1,28 @@
 {
-  "version": "9.2.2",
+  "version": "9.2.3",
   "slides": [
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "A page for your terminal",
+      "body": "See-through, letters, room and cursor, and a window on top that types by itself and shows every change at once.",
+      "points": [
+        "Settings > Appearance > Terminal"
+      ],
+      "page": 47
+    },
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "Your apps, your way",
+      "body": "Another icon for any app, and websites or commands as apps of their own.",
+      "points": [
+        "They are in the launcher, the dock and every other menu",
+        "A layout for each workspace, in Window rules",
+        "A word when the battery runs low, and a copy of your settings before every update"
+      ],
+      "page": 48
+    },
     {
       "kind": "New look",
       "art": "scroll",
@@ -33,30 +55,6 @@
         "SHIFT + the volume keys: the microphone"
       ],
       "page": 1
-    },
-    {
-      "kind": "Fixed",
-      "art": "scroll",
-      "title": "An update that always starts",
-      "body": "If you had changed a file of the shell, an update could leave you without a bar and a launcher. Now it repairs itself.",
-      "points": [
-        "Go back to the version from before, here or with rice-update back",
-        "Your changed files are kept next to the new ones",
-        "Less memory for every window"
-      ],
-      "page": 35
-    },
-    {
-      "kind": "New look",
-      "art": "scroll",
-      "title": "Wallpapers on a stage",
-      "body": "SUPER + W shows the wallpaper over the whole screen, as it would be on your desktop, with a rail of the others below.",
-      "points": [
-        "Ctrl + 1 to 4: Stage, Grid, Carousel, Coverflow",
-        "The palette button finds them by color",
-        "It opens at once, also with hundreds of new ones"
-      ],
-      "page": 18
     }
   ]
 }

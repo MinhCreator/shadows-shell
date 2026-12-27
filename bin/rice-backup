@@ -3,6 +3,8 @@
 
   rice-backup save [FOLDER]   a .dsbackup file (default folder: ~/DarkShadow-backups); prints its path
   rice-backup list            JSON: the backups in that folder, the newest first
+  rice-backup auto            the same before an update (~/DarkShadow-backups/before-updates; the last five are kept,
+                              without the wallpaper)
   rice-backup restore FILE    put that setup back (your setup right now is saved first, as "before-restore"),
                               then the shell, the bar and the wallpaper start again with it
 
@@ -57,7 +59,7 @@ def wallpaper():
     return p if os.path.isfile(p) and os.path.getsize(p) < 80 * 1024 * 1024 else ""
 
 
-def save(folder, quiet=False):
+def save(folder, quiet=False, with_wall=True):
     folder = os.path.abspath(os.path.expanduser(folder or DEFAULT_DIR))
     os.makedirs(folder, exist_ok=True)
     stem = "darkshadow-setup-" + time.strftime("%Y-%m-%d-%H%M%S")
@@ -65,7 +67,7 @@ def save(folder, quiet=False):
     while os.path.exists(path):           # never over another backup
         path, n = os.path.join(folder, "%s-%d.dsbackup" % (stem, n)), n + 1
     files = what()
-    wall = wallpaper()
+    wall = wallpaper() if with_wall else ""
     try:
         ver = open(HOME + "/.config/rice/version").read().strip()
     except OSError:
@@ -185,6 +187,12 @@ def main(a):
     cmd = a[1] if len(a) > 1 else ""
     if cmd == "save":
         save(a[2] if len(a) > 2 else "")
+    elif cmd == "auto":
+        d = DEFAULT_DIR + "/before-updates"
+        save(d, with_wall=False)
+        old = sorted((f for f in os.listdir(d) if f.endswith(".dsbackup")), key=lambda f: os.path.getmtime(d + "/" + f))
+        for f in old[:-5]:
+            os.remove(d + "/" + f)
     elif cmd == "list":
         cmd_list(a[2] if len(a) > 2 else "")
     elif cmd == "restore" and len(a) > 2:

@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""rice-entries: your apps, your way (Settings > Apps): another icon for any app, and websites or commands as apps of their own.
+
+  rice-entries list                    JSON: every app of the menu {id, name, icon, own, changed}
+  rice-entries icons [WORDS]           JSON: pictures of your icon themes that fit the words {name, path}
+  rice-entries icon ID ICON|FILE       give an app that icon (a name of the theme, or a picture of yours)
+  rice-entries icon-reset ID           its own icon again
+  rice-entries web URL [NAME] [--tab]  a website as an app, in a window of its own when a browser here can do that (--tab: in the
+                                       browser). Its icon comes from that website
+  rice-entries cmd COMMAND NAME [--term]   a command as an app (--term: in a terminal)
+  rice-entries remove ID               one you made
+  rice-entries sync                    apps that were updated: your icon stays, the rest is new (the shell calls it at the start)
+
+Nothing of the system is changed: an app you change gets a copy of its .desktop file in ~/.local/share/applications, which every
+launcher prefers, and the copy goes away with "its own icon".
+"""
+import glob
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+
+HOME = os.path.expanduser("~")
+DATA = os.environ.get("XDG_DATA_HOME") or HOME + "/.local/share"
+APPS = DATA + "/applications"
+PICS = DATA + "/icons/rice-apps"
+COPY, WAS, OWN = "X-Rice-Copy", "X-Rice-Icon-Was", "X-Rice-Own"
+
+
+def dirs(what):
+    l = [DATA] + (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    l += [HOME + "/.local/share/flatpak/exports/share", "/var/lib/flatpak/exports/share", HOME + "/.nix-profile/share", "/run/current-system/sw/share"]
+    out = []
+    for d in l:
+        d = d.rstrip("/") + "/" + what
+        if d not in out and os.path.isdir(d):
+            out.append(d)
+    return out
+
+
+def read(p):
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def write(p, t):
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p + ".rice-tmp", "w", encoding="utf-8") as f:
+        f.write(t)
+    os.replace(p + ".rice-tmp", p)
+
+
+def get(t, key):
+    """a key of the [Desktop Entry] group (never one of its actions)"""
+    m = re.search(r"(?ms)^\[Desktop Entry\][^\n]*\n(.*?)(?=^\[|\Z)", t)
+    k = re.search(r"(?m)^%s\s*=[ \t]*(.*)$" % re.escape(key), m.group(1)) if m else None
+    return k.group(1).strip() if k else ""
+
+
+def put(t, key, val):
+    """set (or with None remove) a key of the [Desktop Entry] group"""
+    m = re.search(r"(?ms)^(\[Desktop Entry\][^\n]*\n)(.*?)(?=^\[|\Z)", t)
+    if not m:
+        return t
+    body = re.sub(r"(?m)^%s\s*=.*\n?" % re.escape(key), "", m.group(2))
+    if val is not None:
+        body = "%s=%s\n" % (key, val) + body
+    return t[:m.start(2)] + body + t[m.end(2):]
+
+
+def files():
+    """{id: path}, the one that counts first"""
+    out = {}
+    for d in dirs("applications"):
+        for root, _, fs in os.walk(d):
+            for f in fs:
+                if f.endswith(".desktop"):
+                    i = os.path.relpath(os.path.join(root, f), d).replace("/", "-")[:-8]
+                    out.setdefault(i, os.path.join(root, f))
+    return out
+
+
+def check_id(i):
+    if not re.match(r"^[A-Za-z0-9][\w.+@ -]{0,200}$", i or ""):
+        sys.exit("rice-entries: not an app: %s" % i)
+    return i
+
+
+def lang_name(t):
+    l = (os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").split(".")[0]
+    for k in ("Name[%s]" % l, "Name[%s]" % l.split("_")[0], "Name"):
+        n = get(t, k)
+        if n:
+            return n
+    return ""
+
+
+def cmd_list():
+    out = []
+    for i, p in files().items():
+        t = read(p)
+        if get(t, "NoDisplay").lower() == "true" or get(t, "Hidden").lower() == "true" or get(t, "Type") not in ("", "Application"):
+            continue
+        out.append({"id": i, "name": lang_name(t) or i, "icon": get(t, "Icon"), "own": get(t, OWN) != "", "what": get(t, OWN),
+                    "changed": get(t, COPY) != "" or get(t, WAS) != ""})
+    out.sort(key=lambda a: (not a["own"], a["name"].lower()))
+    print(json.dumps(out))
+
+
+# ---------------------------------------------------------------- icons
+def themes():
+    """your icon theme first, then what it stands on, then the rest"""
+    cur = ""
+    try:
+        cur = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "icon-theme"], capture_output=True, text=True, timeout=3).stdout.strip().strip("'")
+    except Exception:
+        pass
+    have = {}
+    for d in dirs("icons"):
+        for n in os.listdir(d):
+            if os.path.isfile("%s/%s/index.theme" % (d, n)):
+                have.setdefault(n, "%s/%s" % (d, n))
+    order, todo = [], [cur, "Papirus", "hicolor"]
+    while todo:
+        n = todo.pop(0)
+        if n in have and n not in order:
+            order.append(n)
+            m = re.search(r"(?m)^Inherits=(.*)$", read(have[n] + "/index.theme"))
+            todo = [x.strip() for x in (m.group(1).split(",") if m else [])] + todo
+    return [have[n] for n in order] + [p for n, p in sorted(have.items()) if n not in order]
+
+
+def app_pics(theme):
+    """{name: path} of the app icons of a theme: drawn ones, or the size nearest to 64"""
+    found = {}
+    for d in glob.glob(theme + "/*/apps") + glob.glob(theme + "/apps/*"):
+        part = d[len(theme) + 1:]
+        m = re.search(r"(\d+)(?:x\d+)?(@\dx?)?", part)
+        px = 64 if "scalable" in part else int(m.group(1)) * (2 if m.group(2) else 1) if m else 0
+        if px < 32:
+            continue
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        for f in names:
+            n, e = os.path.splitext(f)
+            if e in (".svg", ".png") and not n.endswith("-symbolic"):
+                k = abs(px - 64)
+                if n not in found or found[n][0] > k:
+                    found[n] = (k, d + "/" + f)
+    return {n: p for n, (_, p) in found.items()}
+
+
+def cmd_icons(words):
+    ws = [w for w in re.split(r"[^a-z0-9]+", words.lower()) if len(w) > 1]
+    seen, hits = set(), []
+    for rank, th in enumerate(themes()[:8]):
+        for n, p in app_pics(th).items():
+            if n in seen:
+                continue
+            l = n.lower()
+            k = sum((3 if l == w else 2 if l.startswith(w) else 1) for w in ws if w in l) if ws else 1
+            if k:
+                seen.add(n)
+                hits.append((-k, rank, len(n), n, p))
+    hits.sort()
+    print(json.dumps([{"name": h[3], "path": h[4]} for h in hits[:160]]))
+
+
+def keep_pic(src, name):
+    """a picture of yours is kept here, so it stays when the file moves"""
+    e = os.path.splitext(src)[1].lower()
+    if e not in (".png", ".svg", ".jpg", ".jpeg", ".webp", ".ico", ".gif", ".bmp") or not os.path.isfile(src) or os.path.getsize(src) > 20 * 1024 * 1024:
+        sys.exit("rice-entries: not a picture: " + src)
+    os.makedirs(PICS, exist_ok=True)
+    data = open(src, "rb").read()
+    base = PICS + "/%s-%s" % (re.sub(r"[^\w.-]", "_", name)[:60], hashlib.sha1(data).hexdigest()[:8])
+    if e in (".png", ".svg"):
+        shutil.copyfile(src, base + e)
+        return base + e
+    im = shutil.which("magick") or shutil.which("convert")
+    if im and subprocess.run([im, src + ("[0]" if e != ".ico" else ""), "-thumbnail", "256x256", base + ".png"], capture_output=True).returncode == 0:
+        # an .ico holds several sizes: the biggest one
+        parts = glob.glob(base + "-*.png")
+        if parts and not os.path.exists(base + ".png"):
+            parts.sort(key=os.path.getsize)
+            os.replace(parts[-1], base + ".png")
+        for x in parts:
+            if os.path.exists(x):
+                os.remove(x)
+        if os.path.exists(base + ".png"):
+            return base + ".png"
+    shutil.copyfile(src, base + e)
+    return base + e
+
+
+def drop_pic(icon):
+    if icon.startswith(PICS + "/") and os.path.isfile(icon):
+        os.remove(icon)
+
+
+def refresh():
+    if shutil.which("update-desktop-database"):
+        subprocess.run(["update-desktop-database", "-q", APPS], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_icon(i, icon):
+    fs = files()
+    src = fs.get(check_id(i))
+    if not src:
+        sys.exit("rice-entries: no such app: " + i)
+    if "/" in icon:
+        icon = keep_pic(os.path.abspath(os.path.expanduser(icon)), i)
+    elif not re.match(r"^[\w.+@-]{1,200}$", icon):
+        sys.exit("rice-entries: not an icon: " + icon)
+    t = read(src)
+    old = get(t, "Icon")
+    mine = os.path.join(APPS, i + ".desktop")
+    if os.path.realpath(src).startswith(os.path.realpath(APPS) + "/"):
+        mine = src
+        if not get(t, COPY) and not get(t, WAS) and not get(t, OWN):
+            t = put(t, WAS, old or "-")
+    else:
+        t = put(t, COPY, "%s|%s" % (src, int(os.path.getmtime(src))))
+    t = put(t, "Icon", icon)
+    write(mine, t)
+    if old != icon:
+        drop_pic(old)
+    refresh()
+
+
+def cmd_reset(i):
+    p = files().get(check_id(i), "")
+    t = read(p)
+    drop_pic(get(t, "Icon"))
+    if get(t, COPY):
+        os.remove(p)
+    elif get(t, WAS):
+        was = get(t, WAS)
+        write(p, put(put(t, WAS, None), "Icon", None if was == "-" else was))
+    refresh()
+
+
+def cmd_sync():
+    n = 0
+    for p in glob.glob(APPS + "/*.desktop"):
+        t = read(p)
+        c = get(t, COPY)
+        if not c:
+            continue
+        src, _, at = c.rpartition("|")
+        if not os.path.isfile(src):
+            drop_pic(get(t, "Icon"))
+            os.remove(p)              # the app is gone
+            n += 1
+        elif str(int(os.path.getmtime(src))) != at:
+            write(p, put(put(read(src), COPY, "%s|%s" % (src, int(os.path.getmtime(src)))), "Icon", get(t, "Icon")))
+            n += 1
+    if n:
+        refresh()
+
+
+# ---------------------------------------------------------------- your own
+def line(s, n=80):
+    return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f]", " ", s or "")).strip()[:n]
+
+
+def quote(s):
+    """one argument of Exec= (the desktop entry specification: quoted, and % is written %%)"""
+    q = '"' + re.sub(r'(["`$\\])', r"\\\1", s) + '"'
+    return q.replace("\\", "\\\\").replace("%", "%%")
+
+
+def slug(name):
+    s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or hashlib.sha1(name.encode()).hexdigest()[:8]
+    base, k = "rice-own-" + s, 2
+    while os.path.exists("%s/%s.desktop" % (APPS, base)):
+        base, k = "rice-own-%s-%d" % (s, k), k + 1
+    return base
+
+
+# browsers that open a page as a window of its own
+APPMODE = ["chromium", "google-chrome-stable", "google-chrome", "brave", "brave-browser", "vivaldi-stable", "vivaldi", "microsoft-edge-stable", "thorium-browser", "helium-browser"]
+
+
+def letter_icon(name, i):
+    """no picture on that site: its first letter on a soft tile"""
+    h = int(hashlib.sha1(name.encode()).hexdigest()[:4], 16) % 360
+    p = PICS + "/" + i + ".svg"
+    write(p, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect x="8" y="8" width="112" height="112" rx="34" fill="hsl(%d,45%%,46%%)"/>'
+             '<text x="64" y="86" font-family="sans-serif" font-weight="700" font-size="64" text-anchor="middle" fill="#fff">%s</text></svg>\n' % (h, html.escape(name[:1].upper())))
+    return p
+
+
+def fetch(url, most):
+    r = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) DarkShadowShell"})
+    with urllib.request.urlopen(r, timeout=6) as f:
+        return f.read(most), f.headers.get("Content-Type", ""), f.geturl()
+
+
+def site_icon(url, i):
+    """the biggest icon the site names, only from the site you typed (and where it sends you)"""
+    tries = []
+    try:
+        page, _, at = fetch(url, 400000)
+        for tag in re.findall(rb"<link\b[^>]*>", page, re.I):
+            t = tag.decode("utf-8", "replace")
+            rel = re.search(r"rel\s*=\s*[\"']?([^\"'>]+)", t, re.I)
+            href = re.search(r"href\s*=\s*[\"']?([^\"'\s>]+)", t, re.I)
+            if rel and href and "icon" in rel.group(1).lower() and "mask" not in rel.group(1).lower():
+                sz = re.search(r"sizes\s*=\s*[\"']?(\d+)", t, re.I)
+                k = int(sz.group(1)) if sz else 180 if "apple" in rel.group(1).lower() else 300 if ".svg" in href.group(1).lower() else 32
+                tries.append((abs(k - 192), urllib.parse.urljoin(at, html.unescape(href.group(1)))))
+        tries.sort()
+    except Exception:
+        at = url
+    for _, u in tries[:4] + [(0, urllib.parse.urljoin(at, "/favicon.ico"))]:
+        if not u.startswith(("http://", "https://")):
+            continue
+        try:
+            data, _, _ = fetch(u, 2000000)
+        except Exception:
+            continue
+        e = ".png" if data[:4] == b"\x89PNG" else ".ico" if data[:4] == b"\0\0\1\0" else ".jpg" if data[:2] == b"\xff\xd8" else ".webp" if data[8:12] == b"WEBP" else \
+            ".svg" if b"<svg" in data[:2000].lower() else ""
+        if not e or len(data) < 60:
+            continue
+        os.makedirs(PICS, exist_ok=True)
+        tmp = PICS + "/.new" + e
+        with open(tmp, "wb") as f:
+            f.write(data)
+        try:
+            return keep_pic(tmp, i)
+        except SystemExit:
+            pass
+        finally:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+    return ""
+
+
+def cmd_web(url, name, tab):
+    url = line(url, 2000)
+    if re.match(r"^[a-z][a-z0-9+.-]*:(?!//|\d)", url, re.I):
+        sys.exit("rice-entries: not a web address: " + url)
+    if not re.match(r"^[a-z][a-z0-9+.-]*://", url, re.I):
+        url = "https://" + url
+    u = urllib.parse.urlsplit(url)
+    if u.scheme not in ("http", "https") or not u.hostname or " " in url:
+        sys.exit("rice-entries: not a web address: " + url)
+    host = re.sub(r"^www\.", "", u.hostname)
+    name = line(name) or host.split(".")[0].capitalize()
+    i = slug(name)
+    b = "" if tab else next((x for x in APPMODE if shutil.which(x)), "")
+    ex = "%s %s" % (b, quote("--app=" + url)) if b else "xdg-open %s" % quote(url)
+    icon = site_icon(url, i) or letter_icon(name, i)
+    write("%s/%s.desktop" % (APPS, i), "[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Network;\nStartupNotify=true\n%s=web|%s\n"
+          % (name, line(host), ex, icon, OWN, url))
+    refresh()
+    print(i)
+
+
+def cmd_cmd(cmd, name, term):
+    cmd, name = line(cmd, 2000), line(name)
+    if not cmd or not name:
+        sys.exit("rice-entries: a command and a name, please")
+    i = slug(name)
+    ex = "%s -e sh -c %s" % (quote(HOME + "/.local/bin/rice-term"), quote(cmd)) if term else "sh -c %s" % quote(cmd)
+    # the icon of the program, when there is one
+    prog = os.path.basename(cmd.split()[0])
+    icon = next((n for th in themes()[:4] for n in app_pics(th) if n == prog), "") or letter_icon(name, i)
+    write("%s/%s.desktop" % (APPS, i), "[Desktop Entry]\nType=Application\nName=%s\nComment=%s\nExec=%s\nIcon=%s\nTerminal=false\nCategories=Utility;\n%s=cmd|%s\n"
+          % (name, line(cmd), ex, icon, OWN, cmd))
+    refresh()
+    print(i)
+
+
+def cmd_remove(i):
+    p = "%s/%s.desktop" % (APPS, check_id(i))
+    t = read(p)
+    if not get(t, OWN):
+        sys.exit("rice-entries: only one you made can be removed: " + i)
+    drop_pic(get(t, "Icon"))
+    os.remove(p)
+    refresh()
+
+
+def main(a):
+    c = a[1] if len(a) > 1 else ""
+    pos, flags = [x for x in a[2:] if x not in ("--tab", "--term")], [x for x in a[2:] if x in ("--tab", "--term")]
+    if c == "list":
+        cmd_list()
+    elif c == "icons":
+        cmd_icons(" ".join(pos))
+    elif c == "icon" and len(pos) == 2:
+        cmd_icon(*pos)
+    elif c == "icon-reset" and len(pos) == 1:
+        cmd_reset(pos[0])
+    elif c == "web" and pos:
+        cmd_web(pos[0], pos[1] if len(pos) > 1 else "", "--tab" in flags)
+    elif c == "cmd" and len(pos) == 2:
+        cmd_cmd(pos[0], pos[1], "--term" in flags)
+    elif c == "remove" and len(pos) == 1:
+        cmd_remove(pos[0])
+    elif c == "sync":
+        cmd_sync()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

@@ -22,6 +22,11 @@ Item {
     property string waiting: ""          // V6.01: "clean" or "update" while its terminal works (then it looks again)
 
     function mb(b) { return b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GB" : Math.max(0, Math.round(b / 1048576)) + " MB" }
+    property bool laptop: false
+    property var bw: ({ on: true, at: 20, saver: false })
+    function setBw(k, v, a) { const n = Object.assign({}, bw); n[k] = v; bw = n; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-battery", "warn"].concat(a)) }
+    Process { running: true; command: ["bash", "-c", "\"$HOME/.local/bin/rice-battery\" warn state; ls /sys/class/power_supply 2>/dev/null | grep -c '^BAT'"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); try { page.bw = JSON.parse(l[0]) } catch (e) { } page.laptop = Number(l[1]) > 0 } } }
     function status(s) { if (page.ctl) page.ctl.status = s }
 
     // ---------- what the shell uses: every few seconds while this page is on screen ----------
@@ -141,6 +146,12 @@ Item {
             checked: page.eco
             onToggled: function(v) { page.eco = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-performance", "eco", v ? "on" : "off"]) }
         }
+
+        // ==================== the battery (V9.2.3) ====================
+        SectionTitle { visible: page.laptop; text: I18n.t("Battery"); sym: "battery_alert"; sub: I18n.t("Before it is empty") }
+        ToggleRow { visible: page.laptop; label: I18n.t("Say when it runs low"); desc: I18n.t("Once at your number, and once more when it is nearly empty"); dflt: true; checked: page.bw.on; onToggled: function(v) { page.setBw("on", v, [v ? "on" : "off"]) } }
+        SliderRow { visible: page.laptop && page.bw.on; label: I18n.t("Low is"); from: 10; to: 50; step: 5; unit: " %"; dflt: 20; value: page.bw.at; onCommitted: function(v) { page.setBw("at", Math.round(v), ["at", String(Math.round(v))]) } }
+        ToggleRow { visible: page.laptop && page.bw.on; label: I18n.t("Save power then"); desc: I18n.t("The power mode changes to Power saver when it is low"); dflt: false; checked: page.bw.saver; onToggled: function(v) { page.setBw("saver", v, ["saver", v ? "on" : "off"]) } }
 
         // ==================== what the shell uses ====================
         SectionTitle { text: I18n.t("What the shell uses"); sym: "memory"
