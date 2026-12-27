@@ -10,6 +10,8 @@ Item {
     property int turn: 0
     width: r; height: r
     visible: r > 0.5 && !Look.sq
+    // the circle that is cut out of it (NiriBlur.qml: the blur has the same shape)
+    readonly property Item ball: Item { parent: e; width: 2 * e.r; height: width; x: e.turn === 0 || e.turn === 3 ? 0 : -e.r; y: e.turn < 2 ? 0 : -e.r }
     Shape {
         width: e.r; height: e.r
         rotation: e.turn * 90

@@ -122,7 +122,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-emoji"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    NiriBlur { win: ep; items: [card]; radius: Look.sq ? 0 : (card.radius); on: ep.open && ep.t > 0.95 }
+    NiriBlur { win: ep; items: [card] }
     MouseArea { anchors.fill: parent; onClicked: ep.open = false }
 
     Shadow { anchors.fill: card; radius: Look.sq ? 0 : (card.radius); opacity: card.opacity; on: Look.shadows }

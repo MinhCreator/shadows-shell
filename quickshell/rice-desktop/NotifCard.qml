@@ -10,6 +10,7 @@ Item {
     property var n: null
     property var nf: null                // Notifs.qml: theme, sizes
     property bool popup: false
+    readonly property var skin: [bg]     // niri blurs behind this (NiriBlur.qml)
     property bool out: false             // on its way out
     signal closed()
     signal timedOut()

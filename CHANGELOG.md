@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.2.9: niri, the way it should look
+- **Notifications come up again, every time** (on Hyprland too). With the Dynamic Island showing them, only the first one after the start was seen: the window of the bar's cards waited for a card that could only be visible once that window was there. While a card or the launcher hangs on the bar, a notification is a pop-up at the side instead of lying over it.
+- **niri: glass from the first moment.** The launcher, the control center, the cards of the bar, menus, notifications and the rest opened grey and turned to glass half a second later. Now the blur moves with them, frame by frame, and goes with them too.
+- **niri: smooth corners.** The blur was cut to the round corners in six steps, which looked jagged. It is cut to the pixel now, the soft corners between the bar and its cards included, and the Pills bar has its blur.
+- **niri: the newer panels blur the windows behind them** (the day, key list, dock menu, cards after a recording or a screenshot), not only the wallpaper.
+- **niri: the wallpaper stays still** when you go to another workspace, as on Hyprland. It slid along, with a dark strip between the two. In the overview every workspace is a pane of glass on the blurred wallpaper, without dark edges.
+- **niri: widgets lie on an empty workspace from its first moment**, instead of flying in after it had stopped.
+- **The Dynamic Island keeps its place.** The workspaces, the volume and the recording fit into the room of the clock, so nothing beside it is pushed to and fro, and one face goes before the next one comes.
+- **niri's own hot corner is off** (top left): the bar has a button there, and the overview flew open over its card. `SUPER + O` or four fingers up open it; `user.kdl` can turn it on again.
+- **Cards of the bar** show what is in them earlier on their way out, and longer on their way back: no empty dark box.
+
 ## V9.2.8: SUPER + A as it was
 - **The controls in the middle are gone again.** They showed what the control center at the side and Home in Settings have anyway. `SUPER + A` opens the control center, as before 9.2.6. The day and the Shadow Monitor stay (`SUPER + ALT + D`, Tab turns it).
 

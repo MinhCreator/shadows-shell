@@ -49,7 +49,7 @@ Item {
     readonly property string cardWant: note ? "notif"
         : ((pinned || hoverOpen) && Player.has && !ghost ? "media" : "")
     readonly property bool big: cardWant !== ""
-    function show(what, ms) { if (flash !== what) bump.restart(); flash = what; flashT.interval = ms; flashT.restart() }
+    function show(what, ms) { if (flash !== what && what !== "ws") bump.restart(); flash = what; flashT.interval = ms; flashT.restart() }
     // something new in the island: it gives a small squeeze, like a drop landing
     property real squeeze: 0
     SequentialAnimation {
@@ -98,8 +98,8 @@ Item {
         target: isl.nf
         ignoreUnknownSignals: true
         function onShowed(n) {
-            if (isl.ghost || !isl.on("island_notifs")) return
-            isl.note = n; bump.restart()
+            if (isl.ghost || !isl.on("island_notifs") || (isl.bar && isl.bar.cardHangs)) return
+            isl.note = n
             noteRun.stop(); isl.noteLeft = 1; noteRun.duration = isl.noteLife; noteRun.start()
         }
     }
@@ -143,14 +143,19 @@ Item {
     }
     // ---------- its size ----------
     readonly property bool showDate: cfg.island_date !== false
+    // V9.2.9: whatever it shows fits into the room the time takes, as far as it can. It used to get narrower and wider with
+    // every workspace, and everything beside it was pushed to and fro
+    readonly property real rest: Math.ceil((idleRow.implicitWidth + 30) / 4) * 4
+    readonly property bool alone: !bar || bar.islAlone
+    readonly property real levelW: alone ? 300 : Math.max(rest, 240)
     readonly property real tw: {
         switch (mode) {
-        case "volume": case "mic": case "bright": return 300
-        case "ws": return Math.max(190, wsRow.implicitWidth + 40)
-        case "rec": return recRow.implicitWidth + 30
+        case "volume": case "mic": case "bright": return levelW
+        case "ws": return Math.max(rest, wsStrip.width + 28)
+        case "rec": return Math.max(rest, recRow.implicitWidth + 30)
         case "charge": return 340
         }
-        return idleRow.implicitWidth + 30
+        return rest
     }
     readonly property string pillMode: mode
     // the face that is shown in the pill. When the mode changes the old face goes first and the new one comes
@@ -158,12 +163,13 @@ Item {
     // the modes change (scrolling through workspaces while recording)
     property string faceNow: pillMode
     onPillModeChanged: { faceNow = ""; swapT.restart() }
-    Timer { id: swapT; interval: 70; onTriggered: isl.faceNow = isl.pillMode }
+    Timer { id: swapT; interval: 90; onTriggered: isl.faceNow = isl.pillMode }
     property color fill: pal ? pal.surface : "#141414"
     property bool flatRest: false
     property real areaW: 1920                    // how wide the bar is (the card stays inside it)
     property var cardHost: null                  // the part of the bar the card comes out of (Bar.qml: hostAt)
     readonly property alias joint: jt
+    readonly property alias shell: bg            // (NiriBlur.qml)
     // V6.01: the middle of the bar part the island sits in (in the bar's coordinates; -1 = the island's own
     // middle). With more modules beside the island the card is centred on that part, so it lines up with it
     property real partMid: -1
@@ -178,9 +184,11 @@ Item {
     onCardWantChanged: { Look.hush(520); if (cardWant !== "") cardMode = cardWant }
     readonly property real cw: cardMode === "notif" ? 440 : 470
     readonly property real ch: cardMode === "notif" ? 96 : 184
-    readonly property bool cardShown: card.visible
+    // (V9.2.9: not card.visible: in a window that is hidden nothing is visible, and that window only came up for a visible
+    // card. So one notification showed after the start, and none after it)
+    readonly property bool cardShown: big || card.t > 0.01
     readonly property real cardT: card.t
-    readonly property Item cardItem: card          // niri: the bar blurs behind it (NiriBlur)
+    readonly property Item cardItem: card
     // the part of the screen it takes (the bar lets the pointer through everywhere else)
     readonly property real ux: cardShown ? Math.min(0, card.x) : 0
     readonly property real uy: cardShown ? Math.min(0, card.y) : 0
@@ -202,12 +210,14 @@ Item {
     readonly property bool playing: Player.playing
 
     // ---------- the shape ----------
-    Shadow { anchors.fill: bg; radius: Look.sq ? 0 : (bg.radius); on: Look.shadows && Look.shadowBar && !isl.flatRest && !isl.ghost; size: Look.shadowSize * 0.5; strength: Look.shadowStrength }
+    // a card hangs on it: they are one piece, so no squeeze and no shadow between the two (a bright line showed there)
+    readonly property real held: bar && !ghost ? bar.heldBy(isl) : 0
+    Shadow { opacity: 1 - isl.held; anchors.fill: bg; radius: Look.sq ? 0 : (bg.radius); on: Look.shadows && Look.shadowBar && !isl.flatRest && !isl.ghost; size: Look.shadowSize * 0.5; strength: Look.shadowStrength }
     Rectangle {
         id: bg
         anchors.fill: parent
         visible: !isl.ghost
-        transform: Scale { origin.x: bg.width / 2; origin.y: bg.height / 2; xScale: 1 + 0.035 * isl.squeeze; yScale: 1 - 0.09 * isl.squeeze }
+        transform: Scale { origin.x: bg.width / 2; origin.y: bg.height / 2; xScale: 1 + 0.035 * isl.squeeze * (1 - isl.held); yScale: 1 - 0.09 * isl.squeeze * (1 - isl.held) }
         radius: Look.sq ? 0 : (height / 2)
         readonly property real oL: isl.bar && !isl.flatRest ? isl.bar.outOf(isl, false) : radius
         readonly property real oR: isl.bar && !isl.flatRest ? isl.bar.outOf(isl, true) : radius
@@ -227,7 +237,7 @@ Item {
 
         // ---------- idle: the time ----------
         Face {
-            id: fIdle; name: "idle"; width: idleRow.implicitWidth + 30; height: isl.bh
+            id: fIdle; name: "idle"; width: isl.rest; height: isl.bh
             Row {
                 id: idleRow
                 // on whole pixels, so the time is sharp and sits straight in the middle
@@ -261,7 +271,7 @@ Item {
 
         // ---------- rec: the screen is being recorded ----------
         Face {
-            name: "rec"; width: recRow.implicitWidth + 30; height: isl.bh
+            name: "rec"; width: Math.max(isl.rest, recRow.implicitWidth + 30); height: isl.bh
             Row {
                 id: recRow
                 anchors.centerIn: parent
@@ -287,7 +297,7 @@ Item {
 
         // ---------- volume / microphone ----------
         Face {
-            name: isl.mode === "mic" ? "mic" : "volume"; width: 300; height: isl.bh
+            name: isl.mode === "mic" ? "mic" : "volume"; width: isl.levelW; height: isl.bh
             Row {
                 anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 16
                 spacing: 10
@@ -314,7 +324,7 @@ Item {
         // ---------- V8.20: the brightness: a sun whose rays grow with it, and the same wavy level ----------
         Face {
             id: brFace
-            name: "bright"; width: 300; height: isl.bh
+            name: "bright"; width: isl.levelW; height: isl.bh
             readonly property real v: Math.max(0, Bright.pct) / 100
             property real shown: v
             Behavior on shown { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -462,10 +472,11 @@ Item {
                 id: wsRow
                 anchors.centerIn: parent
                 spacing: 7
-                Text { anchors.verticalCenter: parent.verticalCenter; text: Tr.t("Workspace"); color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium; rightPadding: 4 }
+                Text { visible: implicitWidth + wsStrip.width + 34 <= isl.rest; anchors.verticalCenter: parent.verticalCenter; text: Tr.t("Workspace"); color: isl.pal ? isl.pal.dim : "#aaa"; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium; rightPadding: 4 }
                 // V6.80: the bar's own workspaces (WsStrip.qml): every style and the Animation of Settings > Bar
                 // (it showed only dots or numbers for the newer styles, and its own fixed movement)
                 Loader {
+                    id: wsStrip
                     anchors.verticalCenter: parent.verticalCenter
                     active: isl.bar !== null && isl.bar !== undefined
                     sourceComponent: WsStrip { host: isl.bar; h: isl.bh; interactive: false }
@@ -616,15 +627,18 @@ Item {
         x: Math.round((parent.width - width) / 2)
         y: isl.down ? 0 : Math.round(parent.height - height)
         // it comes in once the shape has (nearly) grown to it, so it is never seen cut
-        opacity: act && (inCard || (parent.width >= width * 0.82 && parent.height >= height * 0.82)) ? 1 : 0
+        readonly property bool seen: act && (inCard || (parent.width >= width * 0.82 && parent.height >= height * 0.82))
+        opacity: 0
         scale: act ? 1 : 0.94
         visible: opacity > 0.01
         enabled: act
-        // the old face leaves first, then the new one comes in (they never show on top of each other)
-        Behavior on opacity { SequentialAnimation {
-            PauseAnimation { duration: fc.act ? 20 : 0 }
-            NumberAnimation { target: fc; property: "opacity"; duration: fc.act ? 170 : 60; easing.type: Easing.Linear } } }
-        Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } }
+        // the old face leaves first, then the new one comes in. (Two animations: with one that read its length from `act`, the
+        // old face could take the long one, and both were on top of each other)
+        onSeenChanged: { inA.stop(); outA.stop(); if (seen) inA.start(); else outA.start() }
+        Component.onCompleted: opacity = seen ? 1 : 0
+        SequentialAnimation { id: inA; PauseAnimation { duration: 20 } NumberAnimation { target: fc; property: "opacity"; to: 1; duration: 190; easing.type: Easing.OutCubic } }
+        NumberAnimation { id: outA; target: fc; property: "opacity"; to: 0; duration: 80 }
+        Behavior on scale { enabled: fc.inCard; NumberAnimation { duration: 300; easing.type: Easing.BezierSpline; easing.bezierCurve: Look.decel } }
     }
     // a small equalizer: round bars in your key color that bounce while music plays
     component Eq: Row {

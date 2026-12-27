@@ -19,7 +19,7 @@ Pour {
     property var gb: ({})
     readonly property bool blurOn: !Look.flat && gb.blur !== false
     NPal { id: np; theme: "shell"; alpha: Math.max(0.2, Math.min(1, gp.gb.opacity !== undefined ? Number(gp.gb.opacity) : 0.9)); cardAlpha: Look.tiles }
-    NiriBlur { win: gp; items: [gp.card]; radius: Look.sq ? 0 : 30; on: gp.open && gp.t > 0.98 && gp.blurOn }
+    NiriBlur { win: gp; items: [gp.card]; on: gp.blurOn }
     readonly property color primary: np.primary
     readonly property color inkPrimary: np.inkPrimary
     readonly property color container: np.container

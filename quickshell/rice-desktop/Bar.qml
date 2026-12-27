@@ -87,7 +87,9 @@ PanelWindow {
     readonly property real pourEdge: barH + gap
     property var pourer: null                                     // the one that stands on the bar now (Pourer.qml)
     property var nf: null                                         // Notifs.qml, for the island
-    readonly property bool islandNotifs: hasIsland && bc.island_dynamic !== false && bc.island_notifs !== false
+    // (while a card or the launcher hangs on the bar a notification is a pop-up: the island's lay over that card)
+    readonly property bool cardHangs: barPop.open || trayMenu.open || pourer !== null || isl.pinned
+    readonly property bool islandNotifs: hasIsland && bc.island_dynamic !== false && bc.island_notifs !== false && !cardHangs
     readonly property bool islandVolume: hasIsland && bc.island_dynamic !== false && bc.island_volume !== false
     // the Google style's colors: tonal, made from your theme color (the same as the control center)
     // (the bar's Transparency is its own now: before V4.83 it was made 0.14 more solid here, so with the default the
@@ -205,7 +207,7 @@ PanelWindow {
     PanelWindow {
         id: cw
         screen: bar.screen
-        visible: bar.visible && (bar.sticky || barPop.visible || trayMenu.visible || isl.cardShown)
+        visible: bar.visible && (bar.sticky || barPop.t > 0.01 || trayMenu.t > 0.01 || isl.cardShown)
         color: "transparent"
         anchors { top: !bar.atBottom; bottom: bar.atBottom; left: true; right: true }
         implicitHeight: bar.fullH
@@ -227,19 +229,8 @@ PanelWindow {
         Item { id: keyCatch; focus: true; Keys.onEscapePressed: bar.closeCards() }
         // (a bar that hides stays while you are on its card)
         HoverHandler { enabled: bar.hideOn; onHoveredChanged: bar.near(hovered) }
-        // niri: the blur, only once a card is all there, so the shape does not change on every frame
-        NiriBlur {
-            win: cw
-            on: cw.visible && bar.shownBar && bar.swap < 0.05
-            readonly property var parts: {
-                const l = [], r = []
-                if (isl.cardT > 0.98) { l.push(cwIsl); r.push(28) }
-                if (trayMenu.visible) { l.push(cwMenu); r.push(24) }
-                if (barPop.t > 0.98) { l.push(cwPop); r.push(24) }
-                return { items: l, radii: r }
-            }
-            items: parts.items; radii: parts.radii
-        }
+        // niri: the blur behind the cards, in their own shape
+        NiriBlur { win: cw; radius: 24; items: [barPop.look, trayMenu, isl.joint] }
     }
     function near(yes) { if (yes) { leaveT.stop(); peek = true } else leaveT.restart() }
     // V6.80: with the frame the bar takes the whole edge, ignoring the room the frame keeps at the sides (its
@@ -272,28 +263,19 @@ PanelWindow {
     Item { id: hitAll; anchors.fill: parent }
     Item { id: hitNone; width: 0; height: 0 }
     Item { id: hitStrip; width: parent.width; height: 3; y: bar.atBottom ? parent.height - 3 : 0 }
-    // niri: blur behind the bar's backgrounds and the island (Hyprland: a layer rule). It follows the island in window
-    // coordinates, so the blur moves with it.
-    Item { id: blurIsl; x: bar.gap + isl.x; y: body.y + isl.y; width: isl.ghost || !isl.visible ? 0 : isl.width; height: isl.height }
+    // niri: blur behind whatever the bar is made of in this style (Hyprland: a layer rule)
     NiriBlur {
         win: bar
-        on: (bar.on || bar.ghostOnly) && bar.shownBar && bar.swap < 0.05
-        readonly property var parts: {
-            const l = [], r = []
-            const pill = bar.barH / 2
-            if (!bar.on) { }
-            else if (bar.flow || bar.card) { l.push(bodyBg); r.push((bar.card ? 18 : 0)) }
-            else if (bar.notch) { for (const z of [nl, nc, nr]) if (z.visible) { l.push(z.block); r.push(20) } }
-            else if (body.soft) {
-                for (const z of [zl, zc, zr]) if (z.any && !z.onlyIsland) { l.push(z); r.push(pill) }
-            }
-            // fixed radii: the list stays the same while things move,
-            // so niri is not sent a new blur shape on every frame of an animation
-            if (!isl.ghost && isl.visible) { l.push(blurIsl); r.push(pill) }
-            return { items: l, radii: r }
+        radius: 23
+        items: {
+            const l = [recIsland]
+            if (bar.flow || bar.card) l.push(bodyBg, footL, footR)
+            else if (bar.notch) l.push(footL, footR, nl, nc, nr)
+            else if (bar.sty === "pills") { for (const s of bar.slots) if (s && s.pill) l.push(s.pillBg) }
+            else l.push(zl, zc, zr)
+            if (!bar.roots) l.push(isl.shell)
+            return l
         }
-        items: parts.items
-        radii: parts.radii
     }
     HoverHandler {
         enabled: bar.hideOn
@@ -917,6 +899,7 @@ PanelWindow {
                     readonly property string mod: modelData
                     readonly property bool isle: modelData === "island"
                     readonly property bool pill: bar.sty === "pills" && !isle     // (the island is a pill already)
+                    readonly property Item pillBg: pbg
                     // where it is in the bar, for a card that comes out of it
                     readonly property real hw: full
                     readonly property real hx: zone.x + row.x + x + (width - full) / 2
@@ -943,7 +926,7 @@ PanelWindow {
                     Rectangle { visible: slot.lay; anchors.centerIn: parent; width: slot.full; height: bar.barH - 8; radius: Look.sq ? 0 : (height / 2)
                         color: bar.fg; opacity: sh.hovered ? 0.1 : 0
                         Behavior on opacity { NumberAnimation { duration: 160 } } }
-                    Rectangle { visible: slot.pill; anchors.centerIn: parent; width: slot.full; height: bar.barH
+                    Rectangle { id: pbg; visible: slot.pill; anchors.centerIn: parent; width: slot.full; height: bar.barH
                         radius: Look.sq ? 0 : (height / 2); color: bar.bg
                         readonly property real oL: slot.pill ? bar.outOf(slot, false) : radius
                         readonly property real oR: slot.pill ? bar.outOf(slot, true) : radius
@@ -970,6 +953,7 @@ PanelWindow {
         readonly property real oL: side < 0 ? 0 : bar.outOf(nt, false)
         readonly property real oR: side > 0 ? 0 : bar.outOf(nt, true)
         readonly property alias block: nb
+        readonly property var skin: [nb, ne1, ne2]
         x: 0; y: 0; width: parent.width; height: bar.barH; opacity: bar.barK
         Rectangle {
             id: nb
@@ -978,8 +962,8 @@ PanelWindow {
             bottomLeftRadius: bar.atBottom ? 0 : nt.oL; bottomRightRadius: bar.atBottom ? 0 : nt.oR
             Frame { visible: Look.sq && Look.frameIn > 0 }
         }
-        Ear { visible: nt.side >= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; x: nb.x - r; y: bar.atBottom ? nt.height - r : 0 }
-        Ear { visible: nt.side <= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; x: nb.x + nb.width; y: bar.atBottom ? nt.height - r : 0 }
+        Ear { id: ne1; visible: nt.side >= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; x: nb.x - r; y: bar.atBottom ? nt.height - r : 0 }
+        Ear { id: ne2; visible: nt.side <= 0 && !Look.sq && nb.width > 0; r: 14; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; x: nb.x + nb.width; y: bar.atBottom ? nt.height - r : 0 }
     }
 
     // ---------- the bar ----------
@@ -1029,8 +1013,8 @@ PanelWindow {
         }
 
         // flow: the screen looks rounded under the bar
-        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; visible: (bar.flow || (nl.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearL < 0.6; x: 0; y: bar.atBottom ? -r : bar.barH }
-        Ear { opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; visible: (bar.flow || (nr.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearR < 0.6; x: body.width - r; y: bar.atBottom ? -r : bar.barH }
+        Ear { id: footL; opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 3 : 0; visible: (bar.flow || (nl.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearL < 0.6; x: 0; y: bar.atBottom ? -r : bar.barH }
+        Ear { id: footR; opacity: bar.barK; r: bar.flowR; fill: bar.flowFill; turn: bar.atBottom ? 2 : 1; visible: (bar.flow || (nr.visible && bar.notchSides)) && !Look.sq && bar.barK > 0.01 && barPop.nearR < 0.6; x: body.width - r; y: bar.atBottom ? -r : bar.barH }
 
         readonly property bool soft: bar.sty === "islands" || bar.sty === "dynamic"
         readonly property real edge: bar.roots ? 10 : 0
@@ -1114,7 +1098,7 @@ PanelWindow {
             y: down ? bar.barH + away : -height - away
             z: 41
             // one card at a time: the island's card folds away when one of these opens, and the other way round
-            onOpenChanged: if (open) { trayMenu.close(); isl.closeCards() }
+            onOpenChanged: if (open) { trayMenu.close(); isl.closeCards(); isl.note = null }
         }
         TrayMenu {
             id: trayMenu

@@ -150,12 +150,9 @@ PanelWindow {
     // niri: the blurred wallpaper behind the card (Settings > Widgets > Blur; Hyprland blurs this layer with a rule)
     // only behind the widget's cards (Card.qml): widgets drawn as a shape (the clock, the gauges ...) get no square
     // of blur around them, and a widget made of a few cards gets it behind each card
-    readonly property var blurCards: holder.cards.filter(c => c && c.visible && c.color.a > 0.02)
-    NiriBlur { win: w; items: w.blurCards; radius: Look.sq ? 0 : (w.pal.radius)
-        radii: w.blurCards.map(c => c.blurRadius !== undefined ? c.blurRadius : w.pal.radius)
-        // it moves with them (V8.60: before, the glass came all at once when they had stopped)
-        dx: w.tx; dy: w.ty; grow: w.ts; cx: holder.x + holder.width / 2; cy: holder.y + holder.height / 2
-        on: Look.blur && !w.passive && w.bgv * Look.widgetAlpha > 0.05 && w.fk > 0.4 && !w.editing }
+    readonly property var blurCards: holder.cards
+    NiriBlur { win: w; items: w.blurCards; radius: w.pal.radius
+        on: Look.blur && !w.passive && w.bgv * Look.widgetAlpha > 0.05 && !w.editing }
     Item { id: nothing; width: 0; height: 0 }
 
     Item {

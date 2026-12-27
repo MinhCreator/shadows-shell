@@ -363,9 +363,12 @@ ShellRoot {
 
     // ---- widgets always fade out while windows are open on this screen (no switch since REIMAGINED)
     // (asked: not known yet, right after the start: they wait for the answer instead of showing up over your windows)
-    property bool busy: false
-    property bool asked: false
-    Timer { interval: 1500; running: !root.asked; onTriggered: root.asked = true }
+    // (niri tells it to Wm.qml directly, so the widgets are there in the moment the workspace starts to slide in)
+    property bool busyH: false
+    property bool askedH: false
+    readonly property bool busy: Wm.niri ? Wm.busyOn(root.scr ? root.scr.name : "") : busyH
+    readonly property bool asked: askedH || (Wm.niri && Wm.known)
+    Timer { interval: 1500; running: !root.asked; onTriggered: root.askedH = true }
     Binding { target: Desk; property: "shown"; value: root.asked && (!root.busy || root.editing || root.locked) }
     Binding { target: Desk; property: "edge"; value: mainBar.bc.position || "top" }
     Binding { target: Look; property: "covered"; value: (!Desk.awake || root.editing) && !root.locked }
@@ -375,8 +378,8 @@ ShellRoot {
         // always on: everything the shell listens for in the background, in one process (rice-watch)
         // (it only listens to the window manager's events): hiding and the widgets' motion use it
         running: true
-        stdout: SplitParser { onRead: function(line) { root.busy = line.trim() === "1"; root.asked = true } }
-        onRunningChanged: if (!running) { root.busy = false; watchT.restart() }
+        stdout: SplitParser { onRead: function(line) { root.busyH = line.trim() === "1"; if (!Wm.niri) root.askedH = true } }
+        onRunningChanged: if (!running) { root.busyH = false; watchT.restart() }
     }
     Timer { id: watchT; interval: 3000; onTriggered: busyProc.running = true }
 

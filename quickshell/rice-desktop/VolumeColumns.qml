@@ -56,7 +56,7 @@ PanelWindow {
     WlrLayershell.namespace: "rice-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: vc.want ? card : null }
-    NiriBlur { win: vc; items: [card]; radius: Look.sq ? 0 : 34; on: vc.t > 0.98 }
+    NiriBlur { win: vc; items: [card]; radius: 34 }
 
     // a slow sway of the liquid while it is there; it calms down by itself
     property real sway: 0

@@ -25,7 +25,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-barmenu"
     WlrLayershell.keyboardFocus: card.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    NiriBlur { win: ms; items: [card]; radius: Look.sq ? 0 : 28; on: card.open && card.t > 0.98 }
+    NiriBlur { win: ms; items: [card.look] }
     MouseArea { anchors.fill: parent; onClicked: card.close() }
     Item { id: keys; focus: true; Keys.onEscapePressed: card.close() }
     // what the bar would do for them

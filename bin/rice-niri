@@ -745,9 +745,12 @@ def user_rules():
 def layer_rules(f, flat):
     L = []
     # the overview (SUPER + Tab): the shell's blurred wallpaper (rice-backdrop) behind the zoomed-out workspaces;
-    # the workspaces keep the sharp wallpaper (awww)
+    # each workspace is a pane of light glass on it (DeskMenu.qml)
     if f.backdrop:
-        L += block("layer-rule", ['match namespace="^rice-backdrop$"', "place-within-backdrop true"])
+        # V9.2.9: the wallpaper lies there too, so it stays still while the workspaces slide over it, as on Hyprland. It slid
+        # with each of them, with a dark strip between the two
+        L += block("layer-rule", ['match namespace="^(rice-backdrop|rice-wallfx|[as]www-daemon.*|mpvpaper|hyprpaper|wallpaper)$"',
+                                  "place-within-backdrop true"])
     # full-screen layers that animate themselves get no shadow
     L += block("layer-rule", ['match namespace="^rice-(welcome|tour-dim)$"', "shadow { off; }"])
     # blur that shows what is behind the shell (windows too), not only the wallpaper: xray off for the shell's layers
@@ -759,7 +762,9 @@ def layer_rules(f, flat):
     # (wallpaper only) the windows showed through the bar unblurred, like a hole. Only the small area behind each
     # surface is blurred, so it costs little. The desktop widgets are different: they sit on the wallpaper under every window, so their blur is the shared one.
     if f.blur and not flat:
-        L += block("layer-rule", ['match namespace="^rice-(bar|bluetooth|cc|clipboard|deskmenu|dock|dock-apps|emoji|gamebar|hotcorner|launcher|notify-popup|power|volume|osd|taskview|wallum|walls|wifi)$"']
+        # V9.2.9: all of the shell but what lies on the wallpaper (a list of names missed the newer cards: those showed the
+        # bare wallpaper through them, windows left out)
+        L += block("layer-rule", ['match namespace="^rice-"', 'exclude namespace="^rice-(widget|widget-editor|backdrop|desktop-click|wallfx|welcome|tour-dim)$"']
                    + block("background-effect", ["xray false"]))
     # blur: the shell asks niri for blur exactly where it draws (Quickshell, ext-background-effect), so no layer
     # gets a rule here: a rule would blur a whole surface, see-through margins included
@@ -823,15 +828,12 @@ def misc(f, gaming, fx, flat):
     L += block("environment", env)
     if f.overview:
         L += block("overview", ["zoom 0.5", 'backdrop-color "#101114"'] +
-                   block("workspace-shadow", ["softness 40", "spread 10", "offset x=0 y=10", 'color "#00000050"']))
+                   block("workspace-shadow", ["off"]))
     if f.hot_corners:
-        # niri's own hot corner (top left: the overview), unless the shell's hot corner sits there
-        hc = jload(RICE + "/hotcorner.json", {})
-        ours = hc.get("corner", "bottom-right") if hc.get("enabled", True) is not False else ""
-        if ours == "top-left":
-            L += block("gestures", block("hot-corners", ["off"]))
-        elif f.corner_pick:
-            L += block("gestures", block("hot-corners", ["top-left"]))
+        # V9.2.9: niri's own hot corner (top left: the overview) is off. The bar has a button right there, and the overview flew
+        # open over its card. SUPER + O and four fingers up open it. To have the corner back, in user.kdl:
+        #   gestures { hot-corners { top-left; }; }
+        L += block("gestures", block("hot-corners", ["off"]))
     if f.blur:
         s = jload(RICE + "/hypr.json", {})
         if flat or not opt(s, "decoration.blur.enabled", True):

@@ -34,7 +34,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-hub"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    NiriBlur { win: hub; items: [card]; radius: Look.sq ? 0 : 38; on: hub.open && hub.t > 0.97 }
+    NiriBlur { win: hub; items: [card]; radius: 38 }
     StatsHold { on: hub.open && hub.side === 1 }
 
     // ---------- the day ----------

@@ -51,6 +51,7 @@ jobs:
           python3 tests/clips.py
           python3 tests/clipboard.py
           python3 tests/check.py
+          python3 tests/niri.py
           python3 tests/update.py
       - name: Widgets and workspaces
         run: |

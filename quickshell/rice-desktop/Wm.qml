@@ -45,11 +45,14 @@ Singleton {
 
     function handle(ev) {
         if (ev.WorkspacesChanged) {
+            turned(ev.WorkspacesChanged.workspaces)
             nWs = ev.WorkspacesChanged.workspaces
+            gotWs = true
         } else if (ev.WorkspaceActivated) {
             const id = ev.WorkspaceActivated.id, foc = ev.WorkspaceActivated.focused
             const t = nWs.find(w => w.id === id)
             if (!t) return
+            if (!t.is_active) turnAt = Date.now()
             nWs = nWs.map(w => {
                 const c = Object.assign({}, w)
                 if (w.output === t.output) c.is_active = w.id === id
@@ -65,6 +68,7 @@ Singleton {
             for (const w of ev.WindowsChanged.windows) { m[w.id] = w; if (w.is_focused) f = w.id }
             nWin = m
             nFocusWin = f
+            gotWin = true
         } else if (ev.WindowOpenedOrChanged) {
             const w = ev.WindowOpenedOrChanged.window
             const old = nWin[w.id]
@@ -92,6 +96,22 @@ Singleton {
         // niri sends a few events for one switch (the workspace, its window, the focus): the bar and the island
         // look at them once, after the last one, instead of three times in a row
         if (!pending) { pending = true; Qt.callLater(wm.bump) }
+    }
+    // V9.2.9: tiled windows on the workspace that monitor shows (floating ones do not count, as on Hyprland), known as soon as
+    // niri says it. known: both lists are here. turnAt: when a monitor last went to another workspace
+    readonly property bool known: gotWs && gotWin
+    property bool gotWs: false
+    property bool gotWin: false
+    property real turnAt: 0
+    function busyOn(out) {
+        const o = out || focusedOutput
+        const a = nWs.find(w => w.is_active && (w.output === o || o === ""))
+        if (!a) return false
+        for (const k in nWin) if (nWin[k].workspace_id === a.id && !nWin[k].is_floating) return true
+        return false
+    }
+    function turned(next) {
+        for (const w of next) if (w.is_active) { const old = nWs.find(x => x.id === w.id); if (!old || !old.is_active) { turnAt = Date.now(); return } }
     }
     property bool pending: false
     function bump() { pending = false; tick++ }

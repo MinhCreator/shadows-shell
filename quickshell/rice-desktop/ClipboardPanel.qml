@@ -152,7 +152,7 @@ PanelWindow {
     Timer { id: closeT; property bool done: false; interval: 900; running: !cb.open; onRunningChanged: if (running) done = false; onTriggered: done = true }
     // V9.1.3: (the timer is still "done" from the last time: the window went away and came back at the start of every close)
     Connections { target: cb; function onOpenChanged() { if (cb.open) closeT.done = false } }
-    NiriBlur { win: cb; items: [card]; radius: Look.sq ? 0 : (card.radius); on: cb.open && cb.t > 0.98 }
+    NiriBlur { win: cb; items: [card] }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

@@ -2514,5 +2514,10 @@
  "Calm grey glass with more blur instead of dark blue, and a page to set it the way you like: Look of Settings.": "Spokojne szare szkło i więcej bluru zamiast ciemnego niebieskiego, a do tego strona, na której ustawisz to po swojemu: Wygląd Ustawień.",
  "The card on top scrolls away with the page": "Karta na górze przewija się razem ze stroną",
  "The arrow beside a title folds that section": "Strzałka obok tytułu zwija tę część",
- "Wallpaper and Motion are sorted into pages of their own": "Tapeta i Ruch są podzielone na osobne strony"
+ "Wallpaper and Motion are sorted into pages of their own": "Tapeta i Ruch są podzielone na osobne strony",
+ "niri, polished": "niri dopieszczone",
+ "Glass is there from the first moment, corners are smooth, and the wallpaper stays still while workspaces slide over it.": "Szkło jest od pierwszej chwili, rogi są gładkie, a tapeta stoi w miejscu, gdy pulpity po niej jadą.",
+ "Notifications show every time again, on Hyprland too": "Powiadomienia znów pokazują się za każdym razem, na Hyprlandzie też",
+ "Widgets lie on an empty workspace right away": "Widżety są na pustym pulpicie od razu",
+ "The Dynamic Island no longer pushes what is beside it": "Dynamiczna wyspa nie przesuwa już tego, co stoi obok"
 }

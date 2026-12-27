@@ -67,7 +67,9 @@ PanelWindow {
         y: pw.up ? pw.height - height - pw.off : pw.off - (1 - pw.soft) * 26
         scale: 0.94 + 0.06 * pw.soft; transformOrigin: pw.up ? Item.Bottom : Item.Top
         opacity: pw.hug ? 1 : Math.min(1, pw.t * 3)
+        readonly property var skin: [bg, earL, earR]        // (NiriBlur.qml)
         Rectangle {
+            id: bg
             anchors.fill: parent
             readonly property real r: Look.sq ? 0 : Math.min(height / 2, width / 2, 32)
             topLeftRadius: pw.hug && !pw.up ? 0 : r; topRightRadius: topLeftRadius
@@ -77,8 +79,8 @@ PanelWindow {
             Frame { }
         }
         readonly property real er: pw.hug && !bar.notch && !Look.sq ? Math.min(22, height * 0.5) : 0
-        Ear { r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 2 : 1; x: -r; y: pw.up ? shape.height - r : 0 }
-        Ear { r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 3 : 0; x: shape.width; y: pw.up ? shape.height - r : 0 }
+        Ear { id: earL; r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 2 : 1; x: -r; y: pw.up ? shape.height - r : 0 }
+        Ear { id: earR; r: shape.er; fill: pw.hug ? pw.bar.flowFill : "transparent"; turn: pw.up ? 3 : 0; x: shape.width; y: pw.up ? shape.height - r : 0 }
         Pourer { bar: pw.bar; on: pw.hug && pw.visible; sx: pw.spot.x - 26 + shape.x; w: shape.width; h: shape.height }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
         Item {

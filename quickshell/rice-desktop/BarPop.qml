@@ -31,6 +31,7 @@ Item {
     property bool grows: false
     property bool wall: true
     readonly property alias joint: jt
+    readonly property Item look: hug ? jt : bg          // what is drawn behind it (NiriBlur.qml)
     property var wx: null                       // the weather (the bar fetches it)
     property var st: ({})                       // the numbers (the bar reads them)
     property var sink: null                     // the speakers

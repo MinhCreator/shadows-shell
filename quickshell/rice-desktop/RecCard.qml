@@ -53,6 +53,7 @@ PanelWindow {
     WlrLayershell.namespace: "rice-rec-card"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     mask: Region { item: card }
+    NiriBlur { win: rc; items: [card] }
 
     component Act: Rectangle {
         id: ac

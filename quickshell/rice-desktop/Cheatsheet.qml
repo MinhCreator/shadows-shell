@@ -69,7 +69,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "rice-keys"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    NiriBlur { win: cs; items: [card]; radius: Look.sq ? 0 : (card.radius); on: cs.open && cs.t > 0.95 }
+    NiriBlur { win: cs; items: [card] }
 
     Rectangle { anchors.fill: parent; color: Qt.rgba(0, 0, 0, 0.38 * cs.t) }
     MouseArea { anchors.fill: parent; onClicked: cs.open = false }

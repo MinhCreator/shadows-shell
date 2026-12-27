@@ -94,6 +94,13 @@ Scope {
         // V8.20: with a hole for every widget. Which window of one layer is on top is up to the compositor: where this one
         // came out over the widgets, their buttons did nothing
         Item { id: deskAll; anchors.fill: parent }
+        // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper
+        Rectangle {
+            anchors.fill: parent; anchors.margins: 1
+            visible: opacity > 0.01; opacity: Wm.overview ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            radius: Look.sq ? 0 : 30; color: Qt.rgba(1, 1, 1, 0.13); border.width: 3; border.color: Qt.rgba(1, 1, 1, 0.24)
+        }
         // how bright the wallpaper is in each part of the screen, so every widget can pick dark or light text. V9.2.1: it had a
         // window of 2 x 2 pixels for itself, and every window costs a drawing thread and a graphics context of its own
         LumGrid { path: Look.adapt ? dm.wallpaper : ""; sw: Mon.widgetScreen ? Mon.widgetScreen.width : 1920; sh: Mon.widgetScreen ? Mon.widgetScreen.height : 1080 }
@@ -139,8 +146,8 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "rice-deskmenu"
         WlrLayershell.keyboardFocus: dm.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        // niri: frosted glass behind the card once it has settled (gaming mode and Light mode: none, Look.flat)
-        NiriBlur { win: win; items: [card]; radius: Look.sq ? 0 : (card.radius); on: dm.open && dm.t > 0.98 }
+        // niri: frosted glass behind the card (gaming mode and Light mode: none, Look.flat)
+        NiriBlur { win: win; items: [card] }
 
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: dm.close() }
         // the arrows and Enter work too

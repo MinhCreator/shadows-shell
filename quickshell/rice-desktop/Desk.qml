@@ -31,16 +31,25 @@ Singleton {
     function away() { held = true; lead.stop(); fa.running = false; t = 0 }
     function comeBack() { if (!held) return; held = false; if (shown) { warm = true; awake = true; backT.restart() } }
     Timer { id: backT; interval: 260; onTriggered: if (dk.shown && !dk.held) fa.running = true }
+    // V9.2.9, niri: a workspace slides in with its wallpaper, so the widgets lie on it from its first moment (they came in
+    // a wave after it had stopped, late and by themselves). Going to one with windows they leave once it covers them.
+    // A window that opens or closes in front of you still gives the wave
+    function turning() { return Wm.niri && Date.now() - Wm.turnAt < 300 }
+    Timer { id: later; interval: 420; onTriggered: if (!dk.shown && !dk.held) fa.running = dk.t > 0 }
     onShownChanged: {
         if (held) return
+        later.stop()
         if (shown) {
             cool.stop(); rest.stop()
             warm = true; awake = true
+            if (turning()) { lead.stop(); fa.running = false; t = total; return }
             // from the start: a moment first. Workspaces you only pass through show nothing, and the surfaces are there
             if (t <= 0) lead.restart(); else fa.running = true
         } else {
             lead.stop()
-            cool.restart(); rest.restart()
+            if (!Wm.niri) cool.restart()
+            rest.restart()
+            if (turning() && t >= total) { later.restart(); return }
             fa.running = t > 0
         }
     }

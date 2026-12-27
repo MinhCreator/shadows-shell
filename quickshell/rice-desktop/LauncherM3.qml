@@ -61,6 +61,7 @@ Item {
         y: m3.side ? ln.padY : (m3.up ? m3.height - height - ln.padEdge : ln.padEdge)
         scale: 0.92 + 0.08 * m3.soft; transformOrigin: ln.atTop ? Item.Top : ln.atEnd ? Item.Bottom : Item.Center
         opacity: m3.hug ? 1 : Math.min(1, m3.t * 3)
+        readonly property var skin: [bg, earL, earR]        // (NiriBlur.qml)
         Rectangle {
             id: bg
             anchors.fill: parent
@@ -72,8 +73,8 @@ Item {
             Frame { }
         }
         readonly property real er: m3.hug && !(ln.bar && ln.bar.notch) ? Math.min(22, height * 0.5) : 0
-        Ear { visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 2 : 1; x: -r; y: m3.up ? shape.height - r : 0 }
-        Ear { visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 3 : 0; x: shape.width; y: m3.up ? shape.height - r : 0 }
+        Ear { id: earL; visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 2 : 1; x: -r; y: m3.up ? shape.height - r : 0 }
+        Ear { id: earR; visible: m3.hug && !Look.sq; r: shape.er; fill: ln.hugFill; turn: m3.up ? 3 : 0; x: shape.width; y: m3.up ? shape.height - r : 0 }
         Pourer { bar: ln.bar; on: m3.hug && ln.visible; sx: ln.spot.x - ln.padX + shape.x; w: shape.width; h: shape.height }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton | Qt.RightButton; onClicked: { ln.ctx = null; ln.qs = false } }
 

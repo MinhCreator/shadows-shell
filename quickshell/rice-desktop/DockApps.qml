@@ -64,7 +64,7 @@ PanelWindow {
     // V9.1.3: (the timer is still "done" from the last time: the window went away and came back at the start of every close)
     Connections { target: am; function onOpenChanged() { if (am.open) closeT.done = false } }
     // niri: blur behind the card (Hyprland blurs this layer with its own rule)
-    NiriBlur { win: am; items: [panel]; radius: Look.sq ? 0 : (panel.radius); on: am.open && am.et > 0.94 }
+    NiriBlur { win: am; items: [panel] }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

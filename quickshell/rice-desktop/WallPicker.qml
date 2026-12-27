@@ -36,7 +36,7 @@ PanelWindow {
     Timer { id: closeT; property bool done: false; interval: 900; running: !open; onRunningChanged: if (running) done = false; onTriggered: done = true }
     // V9.1.3: (the timer is still "done" from the last time: the window went away and came back at the start of every close)
     Connections { target: wp; function onOpenChanged() { if (wp.open) closeT.done = false } }
-    NiriBlur { win: wp; items: wp.stage ? [] : wp.grid ? [bar, gridL] : [bar]; radius: Look.sq ? 0 : (bar.radius); on: wp.open && wp.et > 0.97 }
+    NiriBlur { win: wp; items: wp.stage ? [] : wp.grid ? [bar, gridL.item] : [bar] }
     color: "transparent"
     anchors { top: true; left: true; right: true; bottom: true }
     exclusionMode: ExclusionMode.Ignore

@@ -42,20 +42,23 @@ Item {
     readonly property real bl: bend * (1 - wallL)
     readonly property real br: bend * (1 - wallR)
 
+    // what it is made of (NiriBlur.qml: the blur has the same shape)
+    readonly property var skin: [jbg, jneck, ear1, ear2, ear3, ear4]
     Rectangle {
+        id: jbg
         anchors.fill: parent; color: j.fill
         topLeftRadius: j.down ? j.tl : j.bl; topRightRadius: j.down ? j.tr : j.br
         bottomLeftRadius: j.down ? j.bl : j.tl; bottomRightRadius: j.down ? j.br : j.tr
         Frame { visible: Look.sq && Look.frameIn > 0 }
     }
     // the neck
-    Rectangle { visible: j.neck > 0.01 && width > 0; color: j.fill; x: j.nl; width: Math.max(0, j.nr - j.nl); height: j.neck; y: j.down ? -height : j.height }
+    Rectangle { id: jneck; visible: j.neck > 0.01 && width > 0; color: j.fill; x: j.nl; width: Math.max(0, j.nr - j.nl); height: j.neck; y: j.down ? -height : j.height }
     // where the card is wider: beside the neck, on the card. Where the host is wider: under the host, beside the card
-    Ear { visible: j.el > 0.5; r: j.el; fill: j.fill; turn: j.sl > 0 ? (j.down ? 2 : 1) : (j.down ? 1 : 2); x: (j.sl > 0 ? j.nl : 0) - r
+    Ear { id: ear1; visible: j.el > 0.5; r: j.el; fill: j.fill; turn: j.sl > 0 ? (j.down ? 2 : 1) : (j.down ? 1 : 2); x: (j.sl > 0 ? j.nl : 0) - r
         y: j.down ? -j.neck + (j.sl > 0 ? j.neck - r : 0) : j.height + (j.sl > 0 ? 0 : j.neck - r) }
-    Ear { visible: j.er > 0.5; r: j.er; fill: j.fill; turn: j.sr > 0 ? (j.down ? 3 : 0) : (j.down ? 0 : 3); x: j.sr > 0 ? j.nr : j.width
+    Ear { id: ear2; visible: j.er > 0.5; r: j.er; fill: j.fill; turn: j.sr > 0 ? (j.down ? 3 : 0) : (j.down ? 0 : 3); x: j.sr > 0 ? j.nr : j.width
         y: j.down ? -j.neck + (j.sr > 0 ? j.neck - r : 0) : j.height + (j.sr > 0 ? 0 : j.neck - r) }
     // on the edge of the screen: the rounding goes on under the card
-    Ear { r: j.wallL * 20; fill: j.fill; turn: j.down ? 0 : 3; x: 0; y: j.down ? j.height : -r }
-    Ear { r: j.wallR * 20; fill: j.fill; turn: j.down ? 1 : 2; x: j.width - r; y: j.down ? j.height : -r }
+    Ear { id: ear3; r: j.wallL * 20; fill: j.fill; turn: j.down ? 0 : 3; x: 0; y: j.down ? j.height : -r }
+    Ear { id: ear4; r: j.wallR * 20; fill: j.fill; turn: j.down ? 1 : 2; x: j.width - r; y: j.down ? j.height : -r }
 }

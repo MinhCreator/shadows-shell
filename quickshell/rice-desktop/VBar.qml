@@ -133,10 +133,9 @@ PanelWindow {
     exclusiveZone: on ? barW + gap * 2 : 0
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "rice-bar"
-    // niri: blur behind every background of the bar (Hyprland: a layer rule). Only once it has slid into place
+    // niri: blur behind every background of the bar (Hyprland: a layer rule).
     property var pillBgs: []
-    readonly property var blurItems: one ? [panel] : (pills ? pillBgs.slice(0, 8) : [zTop.bgItem, zMid.bgItem, zBot.bgItem])
-    NiriBlur { win: vb; items: vb.blurItems; radius: Look.sq || vb.flow ? 0 : vb.barW / 2; on: vb.on && vb.t > 0.98 && !moveAnim.running }
+    NiriBlur { win: vb; items: vb.one ? [panel, footT, footB] : (vb.pills ? vb.pillBgs : [zTop, zMid, zBot]) }
 
     // the tray, without the network and Bluetooth applets when the bar shows Wi-Fi and Bluetooth itself (niri and
     // some distros start nm-applet and blueman on their own: a second, odd Wi-Fi icon)
@@ -178,7 +177,7 @@ PanelWindow {
         id: z
         property var mods: []
         property int side: 0                     // -1 the first, 1 the last
-        readonly property alias bgItem: zbg
+        readonly property var skin: [zbg, ze1, ze2, ze3]
         width: vb.barW
         height: mods.length === 0 ? 0 : zc.implicitHeight + (vb.zoned ? 16 : 0)
         Rectangle {
@@ -191,10 +190,10 @@ PanelWindow {
             topLeftRadius: vb.notch && (!vb.atRight || z.side < 0) ? 0 : radius; bottomLeftRadius: vb.notch && (!vb.atRight || z.side > 0) ? 0 : radius
             topRightRadius: vb.notch && (vb.atRight || z.side < 0) ? 0 : radius; bottomRightRadius: vb.notch && (vb.atRight || z.side > 0) ? 0 : radius
         }
-        Ear { visible: vb.notch && z.side >= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? parent.width - r : 0; y: -r }
-        Ear { visible: vb.notch && z.side <= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? parent.width - r : 0; y: parent.height }
+        Ear { id: ze1; visible: vb.notch && z.side >= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? parent.width - r : 0; y: -r }
+        Ear { id: ze2; visible: vb.notch && z.side <= 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? parent.width - r : 0; y: parent.height }
         // the first and the last lie in the corners of the screen
-        Ear { visible: vb.notch && z.side !== 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg
+        Ear { id: ze3; visible: vb.notch && z.side !== 0 && z.mods.length > 0 && !Look.sq; r: 14; fill: vb.bg
             turn: z.side < 0 ? (vb.atRight ? 1 : 0) : (vb.atRight ? 2 : 3); x: vb.atRight ? -r : parent.width; y: z.side < 0 ? 0 : parent.height - r }
         Column {
             id: zc
@@ -242,8 +241,8 @@ PanelWindow {
             color: vb.bg
         }
         // the screen looks rounded beside it
-        Ear { visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? -r : parent.width; y: 0 }
-        Ear { visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? -r : parent.width; y: parent.height - r }
+        Ear { id: footT; visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 1 : 0; x: vb.atRight ? -r : parent.width; y: 0 }
+        Ear { id: footB; visible: vb.flow && !Look.sq; r: 20; fill: vb.bg; turn: vb.atRight ? 2 : 3; x: vb.atRight ? -r : parent.width; y: parent.height - r }
         Zone { id: zTop; side: -1; mods: vb.lay.top || []; y: vb.zoned || vb.pills ? 0 : 10 }
         Zone { id: zMid; mods: vb.lay.mid || []; y: (parent.height - height) / 2 }
         Zone { id: zBot; side: 1; mods: vb.lay.bottom || []; y: parent.height - height - (vb.zoned || vb.pills ? 0 : 10) }

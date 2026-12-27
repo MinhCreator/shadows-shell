@@ -1,6 +1,18 @@
 {
- "version": "9.2.8",
+ "version": "9.2.9",
  "slides": [
+  {
+   "kind": "Fixed",
+   "art": "scroll",
+   "title": "niri, polished",
+   "body": "Glass is there from the first moment, corners are smooth, and the wallpaper stays still while workspaces slide over it.",
+   "points": [
+    "Notifications show every time again, on Hyprland too",
+    "Widgets lie on an empty workspace right away",
+    "The Dynamic Island no longer pushes what is beside it"
+   ],
+   "page": 0
+  },
   {
    "kind": "New look",
    "art": "scroll",
@@ -45,17 +57,6 @@
     "It opens at once and brings its pictures in afterwards"
    ],
    "page": 0
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "A hotspot with a code",
-   "body": "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.",
-   "points": [
-    "New widget: the month",
-    "The Photo widget shows the whole picture, sharp at every size"
-   ],
-   "page": 12
   }
  ]
 }

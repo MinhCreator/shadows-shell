@@ -11,7 +11,7 @@ function wide(t, out, give, part) { return part + (1 - part) * (out ? back((t - 
 // (a style whose cards start wide, `broad`, does not shrink the inside with the height: it would lie small in a wide card. There it
 // is seen a little later instead)
 function fit(w, h, broad) { return Math.max(0.01, Math.min(1, w, h + (1 - h) * broad * 0.95)) }
-function seen(w, h, out, broad) { const k = Math.min(1, w, h) - 0.2 * broad; return clamp(out ? (k - 0.42) / (0.36 - 0.1 * broad) : (k - 0.5) / (0.42 - 0.16 * broad)) }
+function seen(w, h, out, broad) { const k = Math.min(1, w, h) - 0.2 * broad; return clamp(out ? (k - 0.32) / (0.36 - 0.1 * broad) : (k - 0.24) / (0.46 - 0.12 * broad)) }
 // it turns round on its way: the t of the other direction with the same height, so nothing jumps
 function turn(t, out, give) {
     const h = clamp(high(t, !out, give))
