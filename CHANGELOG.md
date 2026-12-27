@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.3.1: snow you can sweep
+- **Snow gathers on your windows** (Settings > Appearance > Christmas > Snow, off until you turn it on): it falls on the top edge of the windows and piles up there. Sweep it off with the mouse and it flies away; drag a floating window and its snow falls down. Then it gathers again. It never takes a click from a window.
+- **The same on your widgets**, with a switch of its own: the music player, the calendar, the world clock and the other cards. The clock itself stays free.
+- **Color theme with pictures** (Settings > Appearance > Color theme): each of the 48 color schemes has a small 3D scene in its own colors. The one you have is on top, big, with a button, a switch and a slider as they will look; point at another one to see it there first. Auto shows your wallpaper.
+- **The control center has real snow on it.** There was only a thin white line.
+- **The lights hang closer to the bar**, on every side of the screen, at the launcher too.
+- On niri a tiled window gets snow where its place is certain: one column, columns that fill the screen, or one as wide as the screen. Floating windows always do.
+
 ## V9.3.0: Christmas
 - **Christmas for the whole shell** (Settings > Appearance > Christmas; `rice-season on`): lights along the bar in every style and on every side, falling snow on the empty desktop, fresh snow on the bar, the dock, widgets, notifications and the control center, red hats, and all of it in the launcher, in Settings and on the lock screen too. One switch, and every part has its own: four kinds of lights that twinkle or just shine, a little snow or a lot. It is off until you turn it on.
 - **Four new Christmas wallpapers** (Village, Shapes, Baubles, Snow) and four color sets: red, pine, gold, ice. They take the place of the four old ones.

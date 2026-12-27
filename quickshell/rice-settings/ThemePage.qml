@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import Quickshell.Widgets
 import QtQuick
 
 Item {
@@ -7,6 +8,11 @@ Item {
     property var ctl: Prefs.win
 
     property string peekKey: ""
+    readonly property var loved: ["catppuccin", "rosepine", "tokyonight", "gruvbox", "nord", "everforest", "kanagawa", "dracula"]
+    // the picture of a scheme (colors/KEY.jpg); Auto shows what it is made from: your wallpaper
+    property string wall: ""
+    FileView { path: Quickshell.env("HOME") + "/.cache/hyprquickpaper-current"; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: page.wall = text().trim() }
+    function pic(k) { return k === "auto" && wall !== "" ? "file://" + wall.split("/").map(encodeURIComponent).join("/") : Qt.resolvedUrl("colors/" + k + ".jpg").toString() }
     // V9.2.2: dark, light or by the clock (rice-tone)
     property var tone: ({ mode: "dark", light: false, from: "07:00", to: "19:00" })
     readonly property string toneBin: Quickshell.env("HOME") + "/.local/bin/rice-tone"
@@ -25,11 +31,6 @@ Item {
         return l.length > 0 ? l[0] : ({ name: "", preview: [M3.surfaceLow, "#888888", "#eeeeee"] })
     }
     function group(kind) { return (page.ctl.schemes || []).filter(s => s.kind === kind) }
-    function currentName() {
-        const l = page.ctl.schemes || []
-        for (let i = 0; i < l.length; i++) if (l[i].key === page.ctl.colorMode) return l[i].name
-        return page.ctl.colorMode
-    }
 
     PageScroll {
         anchors.fill: parent
@@ -53,120 +54,72 @@ Item {
         SliderRow { visible: page.tone.mode === "auto"; label: I18n.t("The night starts"); desc: I18n.t("From then on everything is dark"); from: 0; to: 1425; step: 15; sayer: page.hm
             value: page.mins(page.tone.to || "19:00"); dflt: 1140; onCommitted: function(v) { page.setTimes(page.mins(page.tone.from || "07:00"), v) } }
 
-        // ---------- live preview: a tiny desktop in the hovered (or current) scheme ----------
-        Rectangle {
-            id: tprev
+        // ---------- the scheme you have, or the one under the pointer, big: its picture, and what the parts of the shell look like in it ----------
+        Item {
+            id: big
+            width: parent.width; height: Math.max(230, Math.min(320, width * 0.33))
             readonly property var side: page.side(page.shown.preview)
             readonly property color surf: side[0]
             readonly property color acc: side[1]
             readonly property color txt: side[2]
-            width: parent.width
-            height: 210
-            radius: M3.sq ? 0 : (16)
-            clip: true
-            border.width: 1
-            border.color: M3.outlineVariant
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.darker(tprev.surf, M3.light ? 1.12 : 1.5) }
-                GradientStop { position: 1; color: Qt.rgba(tprev.surf.r * 0.7 + tprev.acc.r * 0.3, tprev.surf.g * 0.7 + tprev.acc.g * 0.3, tprev.surf.b * 0.7 + tprev.acc.b * 0.3, 1) }
+            readonly property color onAcc: (0.299 * acc.r + 0.587 * acc.g + 0.114 * acc.b) > 0.55 ? "#141416" : "#F6F5F4"
+            ClippingRectangle {
+                anchors.fill: parent; radius: M3.sq ? 0 : 32 * M3.shapeK; color: big.surf
+                // two pictures that take turns, so one melts into the next
+                property bool first: true
+                property string want: page.pic(page.shown.key || "auto")
+                id: frame
+                onWantChanged: { first = !first; (first ? p1 : p2).source = want }
+                Component.onCompleted: p1.source = want
+                component Pic: Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 1100; smooth: true; Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
+                Pic { id: p1; opacity: frame.first && status === Image.Ready ? 1 : 0 }
+                Pic { id: p2; opacity: !frame.first && status === Image.Ready ? 1 : 0 }
+                Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Qt.rgba(big.surf.r * 0.7, big.surf.g * 0.7, big.surf.b * 0.7, 0.94) } GradientStop { position: 0.42; color: Qt.rgba(big.surf.r * 0.7, big.surf.g * 0.7, big.surf.b * 0.7, 0.62) } GradientStop { position: 0.78; color: "transparent" } } }
             }
-            // bar
-            Rectangle {
-                x: 10; y: 10
-                width: parent.width - 20; height: 26; radius: M3.sq ? 0 : (9)
-                color: Qt.rgba(tprev.surf.r, tprev.surf.g, tprev.surf.b, 0.92)
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Row {
-                    x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                    Repeater {
-                        model: 4
-                        delegate: Rectangle {
-                            width: index === 0 ? 22 : 14; height: 14; radius: M3.sq ? 0 : (7)
-                            color: index === 0 ? tprev.acc : Qt.rgba(tprev.txt.r, tprev.txt.g, tprev.txt.b, 0.25)
-                            Behavior on color { ColorAnimation { duration: 220 } }
-                        }
-                    }
+            Column {
+                x: 32; anchors.verticalCenter: parent.verticalCenter; width: Math.min(parent.width * 0.5, 460); spacing: 10
+                T { text: page.peekKey.length > 0 && page.peekKey !== page.ctl.colorMode ? I18n.t("Click to use it") : I18n.t("Your colors"); font.pixelSize: 13; font.weight: Font.DemiBold; color: M3.light ? Qt.darker(big.acc, 1.1) : big.acc }
+                T { kind: "title"; width: parent.width; elide: Text.ElideRight; text: page.shown.name; font.pixelSize: 38; font.weight: Font.Bold; color: M3.light ? "#16171a" : "white" }
+                // how a button, a switch, a slider and a card look in it
+                Row { spacing: 10; topPadding: 4
+                    Rectangle { width: bt.implicitWidth + 34; height: 38; radius: M3.sq ? 0 : 19; color: big.acc; Behavior on color { ColorAnimation { duration: 260 } }
+                        T { id: bt; anchors.centerIn: parent; text: I18n.t("Button"); font.pixelSize: 13; font.weight: Font.DemiBold; color: big.onAcc } }
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 52; height: 32; radius: M3.sq ? 0 : 16; color: big.acc; Behavior on color { ColorAnimation { duration: 260 } }
+                        Rectangle { x: 24; y: 4; width: 24; height: 24; radius: M3.sq ? 0 : 12; color: big.onAcc } }
+                    Blob { width: 38; height: 38; kind: Prefs.accentShape; color: big.acc; Icon { anchors.centerIn: parent; name: "music_note"; glyph: "\uf001"; size: 19; color: big.onAcc } }
                 }
-                T { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: "12:34"; font.pixelSize: 11; color: tprev.txt }
+                Item { width: Math.min(parent.width, 300); height: 18
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width * 0.62 - 5; height: 14; radius: M3.sq ? 0 : 7; color: big.acc; Behavior on color { ColorAnimation { duration: 260 } } }
+                    Rectangle { x: parent.width * 0.62; width: 4; height: 18; radius: 2; color: big.acc }
+                    Rectangle { x: parent.width * 0.62 + 9; anchors.verticalCenter: parent.verticalCenter; width: parent.width - x; height: 14; radius: M3.sq ? 0 : 7; color: Qt.rgba(big.acc.r, big.acc.g, big.acc.b, 0.3) } }
             }
-            // window with accent border
-            Rectangle {
-                x: 24; y: 50
-                width: parent.width * 0.52; height: 140; radius: M3.sq ? 0 : (12)
-                color: Qt.rgba(tprev.surf.r, tprev.surf.g, tprev.surf.b, 0.95)
-                border.width: 2
-                border.color: tprev.acc
-                Behavior on border.color { ColorAnimation { duration: 220 } }
-                Behavior on color { ColorAnimation { duration: 220 } }
-                Column {
-                    x: 14; y: 14; spacing: 8
-                    T { text: page.shown.name; font.pixelSize: 18; font.bold: true; color: tprev.txt }
-                    Rectangle { width: 160; height: 6; radius: M3.sq ? 0 : (3); color: Qt.rgba(tprev.txt.r, tprev.txt.g, tprev.txt.b, 0.4) }
-                    Rectangle { width: 120; height: 6; radius: M3.sq ? 0 : (3); color: Qt.rgba(tprev.txt.r, tprev.txt.g, tprev.txt.b, 0.25) }
-                    Rectangle {
-                        width: 92; height: 26; radius: M3.sq ? 0 : (13)
-                        color: tprev.acc
-                        T { anchors.centerIn: parent; text: I18n.t("Button"); font.pixelSize: 11; font.bold: true
-                            color: (0.299 * tprev.acc.r + 0.587 * tprev.acc.g + 0.114 * tprev.acc.b) > 0.55 ? "#141416" : "#F6F5F4" }
-                    }
-                }
-            }
-            // notification
-            Rectangle {
-                anchors.right: parent.right; anchors.rightMargin: 18
-                y: 50
-                width: parent.width * 0.36; height: 58; radius: M3.sq ? 0 : (12)
-                color: Qt.rgba(tprev.surf.r, tprev.surf.g, tprev.surf.b, 0.95)
-                border.width: 1
-                border.color: Qt.rgba(tprev.txt.r, tprev.txt.g, tprev.txt.b, 0.12)
-                Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; radius: M3.sq ? 0 : (10); color: tprev.acc }
-                Column {
-                    x: 52; anchors.verticalCenter: parent.verticalCenter; spacing: 3
-                    T { text: I18n.t("Theme"); font.pixelSize: 12; font.bold: true; color: tprev.txt }
-                    T { text: page.peekKey.length > 0 ? I18n.t("Click to use it") : I18n.t("In use"); font.pixelSize: 10; color: tprev.txt; opacity: 0.6 }
-                }
-            }
-            T {
-                anchors.right: parent.right; anchors.rightMargin: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 8
-                text: page.peekKey.length > 0 ? I18n.t("Preview") : I18n.t("Current theme")
-                font.pixelSize: 10
-                color: tprev.txt
-                opacity: 0.5
+        }
+
+        component Tiles: Grid {
+            id: tl
+            property var list: []
+            width: parent ? parent.width : 0
+            spacing: 12
+            columns: Math.max(2, Math.floor((width + spacing) / 176))
+            Repeater {
+                model: tl.list
+                delegate: SchemeTile { required property var modelData; width: (tl.width - (tl.columns - 1) * tl.spacing) / tl.columns; scheme: modelData; picture: page.pic(modelData.key); selected: page.ctl.colorMode === modelData.key
+                    onPicked: function(k) { page.ctl.setColorMode(k) }
+                    onPeek: function(k, on) { if (on) page.peekKey = k; else if (page.peekKey === k) page.peekKey = "" } }
             }
         }
 
         SectionTitle { text: I18n.t("Dynamic"); sub: I18n.t("Taken from your wallpaper, they change with it.") }
-        Flow {
-            width: parent.width
-            spacing: 10
-            Repeater {
-                model: page.group("dynamic")
-                delegate: SchemeTile { scheme: modelData; selected: page.ctl.colorMode === modelData.key; onPicked: function(k) { page.ctl.setColorMode(k) }
-                    onPeek: function(k, on) { if (on) page.peekKey = k; else if (page.peekKey === k) page.peekKey = "" } }
-            }
-        }
-
-        SectionTitle { text: I18n.t("Monochrome"); sub: I18n.t("Black, white and quiet greys.") }
-        Flow {
-            width: parent.width
-            spacing: 10
-            Repeater {
-                model: page.group("mono")
-                delegate: SchemeTile { scheme: modelData; selected: page.ctl.colorMode === modelData.key; onPicked: function(k) { page.ctl.setColorMode(k) }
-                    onPeek: function(k, on) { if (on) page.peekKey = k; else if (page.peekKey === k) page.peekKey = "" } }
-            }
-        }
+        Tiles { list: page.group("dynamic") }
 
         SectionTitle { text: I18n.t("Colors"); sub: I18n.t("Fixed palettes, the same on every wallpaper.") }
-        Flow {
-            width: parent.width
-            spacing: 10
-            Repeater {
-                model: page.group("color")
-                delegate: SchemeTile { scheme: modelData; selected: page.ctl.colorMode === modelData.key; onPicked: function(k) { page.ctl.setColorMode(k) }
-                    onPeek: function(k, on) { if (on) page.peekKey = k; else if (page.peekKey === k) page.peekKey = "" } }
-            }
-        }
+        Tiles { list: page.group("color").filter(s => page.loved.indexOf(s.key) < 0) }
+
+        SectionTitle { text: I18n.t("Palettes people love"); sub: I18n.t("Known from editors and terminals, made into colors for everything.") }
+        Tiles { list: page.group("color").filter(s => page.loved.indexOf(s.key) >= 0) }
+
+        SectionTitle { text: I18n.t("Monochrome"); sub: I18n.t("Black, white and quiet greys.") }
+        Tiles { list: page.group("mono") }
     }
 }

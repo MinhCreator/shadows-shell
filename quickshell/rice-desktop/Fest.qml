@@ -14,6 +14,9 @@ Singleton {
     readonly property string bulbs: ["gold", "ice", "candy"].indexOf(c.bulbs) >= 0 ? c.bulbs : "classic"
     readonly property string snow: on && c.snow !== "off" ? (c.snow || "light") : ""              // "" | light | full
     readonly property bool caps: on && c.caps !== false
+    // V9.3.1: snow that gathers and that you sweep off (SnowPile.qml): on windows, on widgets. Off until you turn it on
+    readonly property bool onWins: on && c.pile_win === true
+    readonly property bool onWids: on && c.pile_wid === true
     readonly property bool hats: on && c.hats !== false
     readonly property bool launcher: on && c.launcher !== false
     readonly property bool settings: on && c.settings !== false

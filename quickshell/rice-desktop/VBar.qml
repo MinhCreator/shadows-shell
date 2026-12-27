@@ -257,7 +257,7 @@ PanelWindow {
                         visible: modelData.height > 80
                         width: Math.max(1, modelData.height - 32); transformOrigin: Item.TopLeft
                         rotation: vb.atRight ? 90 : -90
-                        x: vb.atRight ? 2 : vb.barW - 2; y: vb.atRight ? from + 16 : from + modelData.height - 16
+                        x: vb.atRight ? 5 : vb.barW - 5; y: vb.atRight ? from + 16 : from + modelData.height - 16
                     }
                 }
             }

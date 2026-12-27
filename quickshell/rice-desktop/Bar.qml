@@ -241,7 +241,7 @@ PanelWindow {
     // sat a whole bar higher, with the wallpaper under it
     readonly property bool ignoreZone: !cfgReady || hideOn || !on
     exclusionMode: ignoreZone ? ExclusionMode.Ignore : ExclusionMode.Normal
-    exclusiveZone: ignoreZone ? -1 : barH + gap * 2 + (Fest.lights !== "" ? 8 : 0)          // (Christmas: a little room for the lights)
+    exclusiveZone: ignoreZone ? -1 : barH + gap * 2 + (Fest.lights !== "" ? 6 : 0)          // (Christmas: a little room for the lights)
     // only the bar (and the recording island) take the pointer; auto-hide: only a thin strip at the edge
     mask: Region { item: !bar.on ? hitNone : (bar.shownBar ? hitBar : hitStrip); Region { item: hitRec } }
     Item { id: hitMenu; x: bar.gap + trayMenu.x; y: body.y + trayMenu.y; width: trayMenu.visible ? trayMenu.width : 0; height: trayMenu.height }
@@ -1090,10 +1090,10 @@ PanelWindow {
                     delegate: FairyLights {
                         required property var modelData
                         readonly property bool whole: modelData === body
-                        readonly property real pad: bar.roots ? 16 : 11
+                        readonly property real pad: bar.roots ? 14 : bar.barH / 2 - 4
                         visible: modelData.visible && modelData.width > 70 && opacity > 0.01
                         up: bar.atBottom
-                        x: (whole ? 0 : modelData.x) + pad; width: Math.max(1, modelData.width - 2 * pad); y: bar.atBottom ? 2 - height : bar.barH - 2
+                        x: (whole ? 0 : modelData.x) + pad; width: Math.max(1, modelData.width - 2 * pad); y: bar.atBottom ? 5 - height : bar.barH - 5
                         // a card hangs there
                         opacity: bar.roots ? 1 : 1 - bar.heldBy(modelData)
                     }

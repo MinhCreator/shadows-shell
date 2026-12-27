@@ -53,6 +53,7 @@ jobs:
           python3 tests/check.py
           python3 tests/niri.py
           python3 tests/season.py
+          python3 tests/snow.py
           python3 tests/update.py
       - name: Widgets and workspaces
         run: |

@@ -4,7 +4,7 @@ cards, a red hat here and there, and the colors and a wallpaper that go with it.
 
   rice-season state            how it is set (JSON)
   rice-season on | off | toggle
-  rice-season set KEY VALUE    lights off|still|twinkle, bulbs classic|gold|ice|candy, snow off|light|full, caps, hats,
+  rice-season set KEY VALUE    lights off|still|twinkle, bulbs classic|gold|ice|candy, snow off|light|full, pile_win, pile_wid, caps, hats,
                                launcher, settings, lock, dress, auto_off on|off, colors KEY, wall NAME
   rice-season check            takes it down when the season is over (the shell calls it once a day)
 
@@ -32,8 +32,8 @@ COLORS = ("christmas", "forest", "gold", "arctic")
 SHAPE = "cookie6"
 CHOICES = {"lights": ("off", "still", "twinkle"), "bulbs": ("classic", "gold", "ice", "candy"), "snow": ("off", "light", "full"),
            "colors": COLORS, "wall": WALLS}
-BOOLS = ("caps", "hats", "launcher", "settings", "lock", "dress", "auto_off")
-DEFAULTS = {"on": False, "lights": "twinkle", "bulbs": "classic", "snow": "light", "caps": True, "hats": True, "launcher": True,
+BOOLS = ("pile_win", "pile_wid", "caps", "hats", "launcher", "settings", "lock", "dress", "auto_off")
+DEFAULTS = {"on": False, "lights": "twinkle", "bulbs": "classic", "snow": "light", "pile_win": False, "pile_wid": False, "caps": True, "hats": True, "launcher": True,
             "settings": True, "lock": True, "dress": True, "auto_off": True, "colors": "christmas", "wall": "christmas-village",
             "until": "", "was": {}}
 

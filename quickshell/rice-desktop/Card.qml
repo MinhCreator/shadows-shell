@@ -35,5 +35,5 @@ Rectangle {
         }
     }
     // Christmas: fresh snow on it (Fest.qml)
-    Loader { active: Fest.caps && !Look.sq && parent.k > 0.02 && parent.color.a > 0.05 && parent.width > 110; width: parent.width; sourceComponent: SnowCap { r: cd.radius; size: 0.86 } }
+    Loader { active: Fest.caps && !(Fest.onWids && !Look.locked) && !Look.sq && parent.k > 0.02 && parent.color.a > 0.05 && parent.width > 110; width: parent.width; sourceComponent: SnowCap { r: cd.radius; size: 0.86 } }
 }

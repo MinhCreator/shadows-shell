@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""rice-snow: where the windows are, for the snow that gathers on them (Settings > Appearance > Christmas > Snow on windows).
+
+  rice-snow [MONITOR] [BELOW] [LEFT] [RIGHT]
+
+Prints one line of JSON whenever something changed:
+  {"ws": the workspace, "full": a window covers the whole screen, "wins": [[id, x, y, width, height, layer], ...]}
+  ("blind": true on niri when there are windows whose place it does not know)
+in pixels of that monitor (the frame included); the layer says what lies on top: a window with a higher one covers the others.
+The shell (SnowPile.qml) runs it only while that switch is on, and it ends with the shell.
+
+Hyprland says exactly where every window is (asked eight times a second through its socket). niri tells the place of floating windows;
+of tiled ones only their size, so they get snow where there is just one place they can be: a window alone, a column as wide as the
+screen, or columns that fill the screen together. BELOW, LEFT, RIGHT: what a bar or a dock keeps free on that side.
+"""
+import ctypes
+import json
+import os
+import re
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+
+
+# ---------------------------------------------------------------- Hyprland
+def hypr_ask(path, what):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(2)
+    try:
+        s.connect(path)
+        s.sendall(what.encode())
+        out = b""
+        while True:
+            b = s.recv(65536)
+            if not b:
+                break
+            out += b
+    finally:
+        s.close()
+    return json.loads(out.decode("utf-8", "replace"))
+
+
+def hypr_view(clients, monitors, mon, border):
+    m = next((x for x in monitors if x.get("name") == mon), None) or next((x for x in monitors if x.get("focused")), None) or (monitors or [None])[0]
+    if not m:
+        return None
+    ws = (m.get("activeWorkspace") or {}).get("id")
+    special = (m.get("specialWorkspace") or {}).get("id") or 0
+    wins, full = [], False
+    for c in clients:
+        w = (c.get("workspace") or {}).get("id")
+        if not c.get("mapped", True) or c.get("hidden") or c.get("monitor") != m.get("id"):
+            continue
+        if w != ws and not c.get("pinned") and not (special and w == special):
+            continue
+        # 2: really full screen (1 is maximized: it leaves the bar its room)
+        if c.get("fullscreen") in (2, 3):
+            full = True
+        x, y = c["at"][0] - m.get("x", 0), c["at"][1] - m.get("y", 0)
+        k = 0
+        if c.get("floating"):
+            k = 1000 - min(900, max(0, c.get("focusHistoryID", 0)))
+        if special and w == special:
+            k += 2000
+        b = 0 if c.get("fullscreen") else border
+        wins.append([str(c.get("address")), x - b, y - b, c["size"][0] + 2 * b, c["size"][1] + 2 * b, k])
+    wins.sort(key=lambda q: q[0])
+    return {"ws": str(special or ws), "full": full, "wins": wins}
+
+
+def hypr_main(path, mon):
+    last, border, n = None, 2, 0
+    while True:
+        try:
+            if n % 40 == 0:
+                border = max(0, min(12, int(hypr_ask(path, "j/getoption general:border_size").get("int", 2))))
+            n += 1
+            v = hypr_view(hypr_ask(path, "j/clients"), hypr_ask(path, "j/monitors"), mon, border)
+            if v and v != last:
+                last = v
+                print(json.dumps(v), flush=True)
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            time.sleep(1)
+        time.sleep(0.125)
+
+
+# ---------------------------------------------------------------- niri
+def niri_layout(text):
+    """gaps, struts and whether a lone column stands in the middle, from niri's config"""
+    text = re.sub(r"//[^\n]*", "", text)
+    r = {"gaps": 16.0, "left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0, "center": False}
+    for m in re.finditer(r"^\s*gaps\s+([\d.]+)", text, re.M):
+        r["gaps"] = float(m.group(1))
+    for m in re.finditer(r"struts\s*\{([^}]*)\}", text):
+        for k, v in re.findall(r"(left|right|top|bottom)\s+(-?[\d.]+)", m.group(1)):
+            r[k] = float(v)
+    r["center"] = re.search(r"^\s*always-center-single-column\s*(true)?\s*(;|$)", text, re.M) is not None
+    return r
+
+
+def niri_place(tiles, focused, area, lay):
+    """[(id, x, y, w, h)] of the tiled windows whose place is certain. tiles: {id: [column, row, width, height]}, area: (x, y, width,
+    height) that niri tiles into"""
+    ax, ay, aw, ah = area
+    g = lay["gaps"]
+    cols = {}
+    for i, (c, r, w, h) in tiles.items():
+        cols.setdefault(c, []).append((r, i, w, h))
+    order = sorted(cols)
+    wide = {c: max(t[2] for t in cols[c]) for c in order}
+    at = {}
+    if len(order) == 1:
+        w = wide[order[0]]
+        if lay["center"] or w + 2 * g >= aw - 3:
+            at[order[0]] = ax + (aw - w) / 2
+    elif order:
+        total = sum(wide.values()) + g * (len(order) - 1)
+        if abs(total + 2 * g - aw) <= 3:
+            x = ax + g
+            for c in order:
+                at[c] = x
+                x += wide[c] + g
+        else:
+            c = next((k for k in order if any(t[1] == focused for t in cols[k])), None)
+            if c is not None and wide[c] + 2 * g >= aw - 3:
+                at[c] = ax + (aw - wide[c]) / 2
+    out = []
+    for c, x in at.items():
+        rows = sorted(cols[c])
+        # from the bottom up: what a bar takes at the top does not matter then
+        y = ay + ah - g - sum(t[3] for t in rows) - g * (len(rows) - 1)
+        for _, i, w, h in rows:
+            out.append((i, x, y, w, h))
+            y += h + g
+    return out
+
+
+class Niri:
+    def __init__(self, mon, room):
+        self.mon, self.room = mon, room
+        self.ws, self.win, self.focus, self.over = {}, {}, None, False
+        self.size = (1920, 1080)
+        self.lay = niri_layout("")
+        self.read()
+
+    def read(self):
+        t = ""
+        for f in ("config.kdl", "user.kdl"):
+            try:
+                t += open(HOME + "/.config/niri/" + f).read() + "\n"
+            except OSError:
+                pass
+        self.lay = niri_layout(t)
+        try:
+            o = json.loads(subprocess.run(["niri", "msg", "-j", "outputs"], capture_output=True, text=True, timeout=4).stdout)
+            k = self.mon if self.mon in o else next(iter(o))
+            self.size = (o[k]["logical"]["width"], o[k]["logical"]["height"])
+        except (OSError, ValueError, KeyError, TypeError, StopIteration, subprocess.SubprocessError):
+            pass
+
+    def take(self, ev):
+        if "WorkspacesChanged" in ev:
+            self.ws = {w["id"]: w for w in ev["WorkspacesChanged"].get("workspaces", [])}
+        elif "WorkspaceActivated" in ev:
+            e = ev["WorkspaceActivated"]
+            t = self.ws.get(e.get("id"))
+            if t:
+                for w in self.ws.values():
+                    if w.get("output") == t.get("output"):
+                        w["is_active"] = w["id"] == t["id"]
+        elif "WindowsChanged" in ev:
+            self.win = {w["id"]: w for w in ev["WindowsChanged"].get("windows", [])}
+            self.focus = next((i for i, w in self.win.items() if w.get("is_focused")), None)
+        elif "WindowOpenedOrChanged" in ev:
+            w = ev["WindowOpenedOrChanged"].get("window") or {}
+            self.win[w.get("id")] = w
+            if w.get("is_focused"):
+                self.focus = w.get("id")
+        elif "WindowClosed" in ev:
+            self.win.pop(ev["WindowClosed"].get("id"), None)
+        elif "WindowFocusChanged" in ev:
+            self.focus = ev["WindowFocusChanged"].get("id")
+        elif "WindowLayoutsChanged" in ev:
+            for i, l in ev["WindowLayoutsChanged"].get("changes", []):
+                if i in self.win:
+                    self.win[i]["layout"] = l
+        elif "OverviewOpenedOrClosed" in ev:
+            self.over = ev["OverviewOpenedOrClosed"].get("is_open") is True
+        elif "ConfigLoaded" in ev:
+            self.read()
+        else:
+            return False
+        return True
+
+    def view(self):
+        a = next((w for w in self.ws.values() if w.get("is_active") and (w.get("output") == self.mon or not self.mon)), None)
+        if not a:
+            return None
+        W, H = self.size
+        l = self.lay
+        b, lf, rt = self.room
+        area = (l["left"] + lf, l["top"], W - l["left"] - l["right"] - lf - rt, H - l["top"] - l["bottom"] - b)
+        tiles, wins, full = {}, [], False
+        for i, w in self.win.items():
+            q = w.get("layout") or {}
+            if w.get("workspace_id") != a["id"] or not q.get("tile_size"):
+                continue
+            tw, th = q["tile_size"]
+            if tw >= W - 1 and th >= H - 1:
+                full = full or i == self.focus
+                continue
+            p = q.get("tile_pos_in_workspace_view")
+            if w.get("is_floating") and p:
+                wins.append([str(i), round(p[0]), round(p[1]), round(tw), round(th), 1000 + (1 if i == self.focus else 0)])
+            elif q.get("pos_in_scrolling_layout"):
+                c, r = q["pos_in_scrolling_layout"]
+                tiles[i] = [c, r, tw, th]
+        for i, x, y, tw, th in niri_place(tiles, self.focus, area, l):
+            wins.append([str(i), round(x), round(y), round(tw), round(th), 0])
+        wins.sort(key=lambda q: q[0])
+        return {"ws": str(a["id"]), "full": full or self.over, "blind": any(str(i) not in [w[0] for w in wins] for i in tiles), "wins": wins}
+
+
+def niri_main(mon, room):
+    last = None
+    while True:
+        try:
+            p = subprocess.Popen(["niri", "msg", "-j", "event-stream"], stdout=subprocess.PIPE, text=True)
+            st, got = Niri(mon, room), set()
+            for line in p.stdout:
+                try:
+                    ev = json.loads(line)
+                except ValueError:
+                    continue
+                got.update(ev)
+                if st.take(ev) and {"WorkspacesChanged", "WindowsChanged"} <= got:
+                    v = st.view()
+                    if v and v != last:
+                        last = v
+                        print(json.dumps(v), flush=True)
+            p.wait()
+        except OSError:
+            pass
+        time.sleep(2)
+
+
+def main(a):
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    parent = os.getppid()
+    try:
+        ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM, 0, 0, 0)       # it ends with the shell
+    except (OSError, AttributeError):
+        pass
+    if os.getppid() != parent:
+        return
+    if len(a) > 1 and a[1] in ("-h", "--help"):
+        sys.exit(__doc__)
+    mon = a[1] if len(a) > 1 else ""
+    room = [0.0, 0.0, 0.0]
+    for i, v in enumerate(a[2:5]):
+        try:
+            room[i] = max(0.0, float(v))
+        except ValueError:
+            pass
+    if os.environ.get("NIRI_SOCKET"):
+        niri_main(mon, room)
+    sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
+    run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+    if sig:
+        hypr_main("%s/hypr/%s/.socket.sock" % (run, sig), mon)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

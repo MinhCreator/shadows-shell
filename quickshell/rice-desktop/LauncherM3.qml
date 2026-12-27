@@ -78,7 +78,7 @@ Item {
         // Christmas (Fest.qml): lights along the edge that hangs free, snow on the one on top
         Loader {
             active: Fest.launcher && Fest.lights !== "" && ln.visible && !m3.side
-            x: 22; width: parent.width - 44; y: m3.up ? -32 : parent.height - 2
+            x: 22; width: parent.width - 44; y: m3.up ? -29 : parent.height - 5
             opacity: Math.max(0, Math.min(1, (m3.kh - 0.7) / 0.3))
             sourceComponent: FairyLights { up: m3.up }
         }

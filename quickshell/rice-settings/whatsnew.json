@@ -1,6 +1,28 @@
 {
- "version": "9.3.0",
+ "version": "9.3.1",
  "slides": [
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Snow you can sweep",
+   "body": "Snow can gather on your windows and widgets. Sweep it off with the mouse, or drag a floating window and it falls down.",
+   "points": [
+    "Off until you turn it on: Christmas, Snow",
+    "It never takes a click from a window"
+   ],
+   "page": 63
+  },
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "Colors with pictures",
+   "body": "Every color scheme has a small 3D scene in its own colors. Point at one to see it big before you pick it.",
+   "points": [
+    "The lights hang closer to the bar",
+    "Real snow on the control center"
+   ],
+   "page": 8
+  },
   {
    "kind": "New look",
    "art": "scroll",
@@ -34,29 +56,6 @@
     "The Dynamic Island no longer pushes what is beside it"
    ],
    "page": 0
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "Clearer Settings",
-   "body": "Calm grey glass with more blur instead of dark blue, and a page to set it the way you like: Look of Settings.",
-   "points": [
-    "The card on top scrolls away with the page",
-    "The arrow beside a title folds that section",
-    "Wallpaper and Motion are sorted into pages of their own"
-   ],
-   "page": 60
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "Is everything all right?",
-   "body": "System check looks at the shell, the sound, the network, the disk and more, and puts right what it can.",
-   "points": [
-    "It only looks until you press a button",
-    "Other desktops: choose what comes at the next login, or set the shell up on niri too"
-   ],
-   "page": 49
   }
  ]
 }
