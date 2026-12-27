@@ -73,7 +73,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: M3.sq ? 0 : (parent.parent.rr)
-                        color: M3.surfaceC
+                        color: M3.card
                         border.width: Math.min(6, parent.parent.bs); border.color: index === 0 ? M3.primary : M3.outlineVariant
                         Row { x: 12; y: 10; spacing: 6
                             Repeater { model: 3; delegate: Rectangle { width: 9; height: 9; radius: M3.sq ? 0 : (5); color: M3.alpha(M3.ink, 0.25) } } }

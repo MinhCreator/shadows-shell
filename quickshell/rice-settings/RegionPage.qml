@@ -59,7 +59,7 @@ Item {
 
         // ---------- the clock as you will see it ----------
         Rectangle {
-            width: parent.width; height: 150; radius: M3.sq ? 0 : (M3.rXL); color: M3.surfaceC
+            width: parent.width; height: 150; radius: M3.sq ? 0 : (M3.rXL); color: M3.card
             clip: true
             Item {
                 x: 24; anchors.verticalCenter: parent.verticalCenter
@@ -128,7 +128,7 @@ Item {
 
         SectionTitle { text: I18n.t("Language"); sub: I18n.t("The shell and your terminals. It changes right away; a program that is already open follows at its next start.") }
         Rectangle {
-            width: parent.width; height: lflow.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.surfaceC
+            width: parent.width; height: lflow.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.card
             Grid {
                 id: lflow
                 x: 14; y: 14; width: parent.width - 28

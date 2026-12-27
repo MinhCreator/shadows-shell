@@ -9,6 +9,13 @@ Item {
     property int cur: 0
     property var nav: null            // the window: navX / navY tell the direction
     readonly property bool on: idx === cur
+    readonly property bool isPageSlot: true
+    property bool made: false        // (all its properties are there: file and part belong together)
+    property string part: ""         // V9.2.7: a page file that is several pages (Wallpaper, Motion): which one
+    // the card on top scrolls away with the page: how much room it needs, and what scrolls (PageScroll.qml)
+    readonly property real head: nav ? nav.headOf(idx) : 0
+    property var scroller: null
+    onScrollerChanged: if (on && nav) nav.scroller = scroller
     default property alias content: inner.data
     // the page itself, made when you first go there or a moment after the window opened (one after another), so
     // Settings opens fast: making every page at once (and starting all their helpers) took seconds on a laptop
@@ -61,6 +68,7 @@ Item {
     onOnChanged: {
         outAnim.stop(); inAnim.stop()
         if (on) {
+            if (nav) nav.scroller = scroller
             goT.stop(); seen = true
             inner.x = slot.dx; inner.y = slot.dy; inner.opacity = 0; inner.scale = 0.985
             inAnim.start()
@@ -70,7 +78,7 @@ Item {
             goT.interval = slot.keepFor; goT.restart()
         }
     }
-    Component.onCompleted: { inner.opacity = on ? 1 : 0; if (on) seen = true }
+    Component.onCompleted: { made = true; inner.opacity = on ? 1 : 0; if (on) { seen = true; if (nav) nav.scroller = scroller } }
 
     ParallelAnimation {
         id: inAnim
@@ -97,10 +105,10 @@ Item {
         Loader {
             id: ld
             anchors.fill: parent
-            active: slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen || slot.warm)
+            active: slot.made && slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen || slot.warm)
             asynchronous: !slot.on
-            onActiveChanged: if (active) setSource(slot.file, { ctl: slot.nav }); else source = ""
-            Component.onCompleted: if (active) setSource(slot.file, { ctl: slot.nav })
+            onActiveChanged: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav }); else source = ""
+            Component.onCompleted: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav })
             onLoaded: if (slot.nav && slot.nav.pageLoaded) slot.nav.pageLoaded()
         }
     }

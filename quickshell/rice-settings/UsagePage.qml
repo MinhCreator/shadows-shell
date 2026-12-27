@@ -57,7 +57,7 @@ Item {
         // ---------- the week: a column a day, and the hours of the one you pick ----------
         Rectangle {
             visible: page.st.on || page.used > 0
-            width: parent.width; height: 332; radius: M3.sq ? 0 : M3.rL; color: M3.surfaceC
+            width: parent.width; height: 332; radius: M3.sq ? 0 : M3.rL; color: M3.card
             Column {
                 x: 24; y: 20; spacing: 2
                 T { kind: "title"; text: page.dur(page.day.total); font.pixelSize: 34; font.weight: Font.Bold; color: M3.primary }
@@ -121,7 +121,7 @@ Item {
                 readonly property string app: modelData[0]
                 readonly property int lim: Number(page.st.limits[app] || 0)
                 readonly property bool over: lim > 0 && modelData[1] >= lim * 60
-                width: parent.width; height: 66; radius: M3.sq ? 0 : M3.rM; color: M3.surfaceC
+                width: parent.width; height: 66; radius: M3.sq ? 0 : M3.rM; color: M3.card
                 Image { id: ic; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; sourceSize.width: 64; sourceSize.height: 64; asynchronous: true
                     source: { const p = Icons.get(page.iconOf(ar.app), true); return p !== "" ? p : Icons.get("application-x-executable", true) } }
                 T { x: 66; y: 13; width: parent.width - x - 330; elide: Text.ElideRight; text: page.nameOf(ar.app); font.pixelSize: 14; font.weight: Font.Medium }

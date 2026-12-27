@@ -133,7 +133,7 @@ Item {
                     required property var modelData
                     readonly property bool on: (page.snd.osd || "pill") === modelData.k
                     width: (osdRow.width - 20) / 3; height: 196
-                    radius: M3.sq ? 0 : M3.rL; color: on ? M3.secondaryContainer : otm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    radius: M3.sq ? 0 : M3.rL; color: on ? M3.secondaryContainer : otm.containsMouse ? M3.cardHi : M3.card
                     border.width: on ? 2 : 0; border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }
                     // it plays while you point at it, and once in a while on the one you use

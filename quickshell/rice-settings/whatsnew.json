@@ -1,6 +1,18 @@
 {
- "version": "9.2.6",
+ "version": "9.2.7",
  "slides": [
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "Clearer Settings",
+   "body": "Calm grey glass with more blur instead of dark blue, and a page to set it the way you like: Look of Settings.",
+   "points": [
+    "The card on top scrolls away with the page",
+    "The arrow beside a title folds that section",
+    "Wallpaper and Motion are sorted into pages of their own"
+   ],
+   "page": 60
+  },
   {
    "kind": "New look",
    "art": "scroll",
@@ -54,30 +66,6 @@
     "The Photo widget shows the whole picture, sharp at every size"
    ],
    "page": 12
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "Your apps, your way",
-   "body": "Another icon for any app, and websites or commands as apps of their own.",
-   "points": [
-    "They are in the launcher, the dock and every other menu",
-    "A layout for each workspace, in Window rules",
-    "A word when the battery runs low, and a copy of your settings before every update"
-   ],
-   "page": 48
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "Dark or light",
-   "body": "The whole desktop has a light side now: the bar, menus, widgets, Settings and your apps.",
-   "points": [
-    "The sun or moon in the corner of every page",
-    "By the clock: light by day, dark by night",
-    "Every color scheme works in both"
-   ],
-   "page": 8
   }
  ]
 }

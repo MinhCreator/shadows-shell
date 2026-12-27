@@ -53,7 +53,7 @@ Item {
         bottomRightRadius: M3.sq ? 0 : (bottomLeftRadius)
         Behavior on topLeftRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
         Behavior on bottomLeftRadius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        color: hov.hovered ? M3.surfaceHigh : M3.surfaceC
+        color: hov.hovered ? M3.cardHi : M3.card
         Behavior on color { ColorAnimation { duration: 160 } }
         HoverHandler { id: hov }
 

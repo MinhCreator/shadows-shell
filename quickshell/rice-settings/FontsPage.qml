@@ -129,7 +129,7 @@ Item {
             width: parent.width
             height: 150
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             T {
                 id: aa
@@ -166,7 +166,7 @@ Item {
                 width: parent.width
                 height: col.implicitHeight + 32
                 radius: M3.sq ? 0 : (M3.rL)
-                color: M3.surfaceC
+                color: M3.card
                 Behavior on height { NumberAnimation { duration: M3.d(260); easing.type: Easing.OutCubic } }
                 clip: true
                 Column {
@@ -248,7 +248,7 @@ Item {
                 delegate: Rectangle {
                     readonly property bool on: page.moreKind === modelData.k
                     width: kl.implicitWidth + 30; height: 34; radius: M3.sq ? 0 : (on ? 17 : 10)
-                    color: on ? M3.secondaryContainer : (km.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (km.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 0 : 1; border.color: M3.outlineVariant
                     Behavior on radius { NumberAnimation { duration: M3.d(200) } }
                     T { id: kl; anchors.centerIn: parent; text: modelData.n; font.pixelSize: 13; font.weight: Font.Medium; color: parent.on ? M3.inkSecondaryC : M3.ink }
@@ -272,7 +272,7 @@ Item {
                     width: moreFlow.width < 640 ? moreFlow.width : (moreFlow.width - 10) / 2
                     height: 150
                     radius: M3.sq ? 0 : (M3.rL)
-                    color: fcm.hovered ? M3.surfaceHigh : M3.surfaceC
+                    color: fcm.hovered ? M3.cardHi : M3.card
                     border.width: fc.used ? 2 : 0
                     border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 140 } }
@@ -343,7 +343,7 @@ Item {
             width: parent.width
             height: tsCol.implicitHeight + 28
             radius: M3.sq ? 0 : (M3.rL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             Column {
                 id: tsCol

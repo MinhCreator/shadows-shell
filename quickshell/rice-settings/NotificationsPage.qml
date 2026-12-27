@@ -222,7 +222,7 @@ Item {
                     width: (tgrid.width - (tgrid.columns - 1) * 10) / tgrid.columns
                     height: 132
                     radius: M3.sq ? 0 : (tm.pressed ? M3.rM : M3.rL)
-                    color: on ? M3.secondaryContainer : (tm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (tm.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 2 : 0; border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Behavior on radius { NumberAnimation { duration: M3.d(220) } }
@@ -297,7 +297,7 @@ Item {
                 delegate: Rectangle {
                     readonly property bool on: page.v("sound", "glass") === modelData
                     width: sl.implicitWidth + 30; height: 36; radius: M3.sq ? 0 : (on ? 18 : 10)
-                    color: on ? M3.secondaryContainer : (sdm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (sdm.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 0 : 1; border.color: M3.outlineVariant
                     Behavior on radius { NumberAnimation { duration: M3.d(200) } }
                     T { id: sl; anchors.centerIn: parent; font.pixelSize: 13; font.weight: Font.Medium; color: parent.on ? M3.inkSecondaryC : M3.ink

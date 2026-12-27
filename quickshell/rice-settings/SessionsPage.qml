@@ -35,7 +35,7 @@ Item {
                     required property var modelData
                     readonly property bool now: modelData.now
                     width: (grid.width - (grid.columns - 1) * 12) / grid.columns; height: 196
-                    radius: M3.sq ? 0 : M3.rXL; color: now ? M3.primaryContainer : M3.surfaceC; clip: true
+                    radius: M3.sq ? 0 : M3.rXL; color: now ? M3.primaryContainer : M3.card; clip: true
                     readonly property color ink: now ? M3.inkPrimaryC : M3.ink
                     // a little picture of how its windows lie: side by side, a strip that goes on, or loose ones
                     Item {

@@ -207,291 +207,272 @@ Item {
     }
     Timer { interval: 60000; running: Prefs.shown; repeat: true; onTriggered: upProc.running = true }
 
-    Flickable {
-        id: flick
+    PageScroll {
         anchors.fill: parent
-        contentWidth: width
-        contentHeight: col.implicitHeight + 60
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        side: 12; spacing: 12; tail: 60
 
-        Behavior on contentY {
-            enabled: !flick.dragging && !flick.flicking && !flickWheel.active
-            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+        // ---------- the computer ----------
+        Row {
+            id: gRow
+            width: parent.width
+            spacing: 12
+            Repeater {
+                model: 4
+                delegate: Rectangle {
+                    id: gc0
+                    required property int index
+                    readonly property var g: page.gauges[index]
+                    readonly property bool ring: g.v >= 0
+                    // a full disk, a hot processor, an empty battery: the warm color
+                    readonly property bool warn: g.good ? g.v <= 15 : g.v >= 90
+                    width: (gRow.width - 36) / 4; height: 116
+                    radius: M3.sq ? 0 : (M3.rL)
+                    color: gM.containsMouse ? M3.cardHi : M3.card
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Ring {
+                        id: rgi
+                        visible: gc0.ring
+                        x: 16; anchors.verticalCenter: parent.verticalCenter
+                        width: 80; height: 80
+                        value: Math.max(0, gc0.g.v)
+                        col: gc0.warn ? M3.error : M3.primary
+                        Row { anchors.centerIn: parent
+                            T { text: Math.round(Math.max(0, gc0.g.v)); font.pixelSize: 21; font.weight: Font.DemiBold }
+                            T { text: "%"; font.pixelSize: 11; color: M3.inkDim; anchors.baseline: parent.children[0].baseline } }
+                    }
+                    Rectangle {
+                        visible: !gc0.ring
+                        x: 20; anchors.verticalCenter: parent.verticalCenter
+                        width: 64; height: 64; radius: M3.sq ? 0 : 32; color: M3.tones[7].box
+                        Icon { anchors.centerIn: parent; name: "swap_vert"; glyph: "\uf07d"; size: 28; color: M3.tones[7].inkBox }
+                    }
+                    Column {
+                        anchors.left: parent.left; anchors.leftMargin: 110; anchors.right: parent.right; anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        T { text: gc0.g.n; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                        T { kind: "reading"; visible: text !== ""; text: gc0.g.d; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+                        T { kind: "reading"; visible: text !== ""; text: gc0.g.d2 || ""; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+                    }
+                    // the details: Care
+                    MouseArea { id: gM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.ctl.page = 41 }
+                }
+            }
         }
 
-        WheelScroll { id: flickWheel; flick: flick }
-
-        Column {
-            id: col
-            x: 12
-            y: 4
-            width: flick.width - 24
+        // ---------- the music and the weather ----------
+        Row {
+            id: mwRow
+            width: parent.width
             spacing: 12
-
-            // ---------- the computer ----------
-            Row {
-                id: gRow
-                width: parent.width
-                spacing: 12
-                Repeater {
-                    model: 4
-                    delegate: Rectangle {
-                        id: gc0
-                        required property int index
-                        readonly property var g: page.gauges[index]
-                        readonly property bool ring: g.v >= 0
-                        // a full disk, a hot processor, an empty battery: the warm color
-                        readonly property bool warn: g.good ? g.v <= 15 : g.v >= 90
-                        width: (gRow.width - 36) / 4; height: 116
-                        radius: M3.sq ? 0 : (M3.rL)
-                        color: gM.containsMouse ? M3.surfaceHigh : M3.surfaceC
-                        Behavior on color { ColorAnimation { duration: 140 } }
-                        Ring {
-                            id: rgi
-                            visible: gc0.ring
-                            x: 16; anchors.verticalCenter: parent.verticalCenter
-                            width: 80; height: 80
-                            value: Math.max(0, gc0.g.v)
-                            col: gc0.warn ? M3.error : M3.primary
-                            Row { anchors.centerIn: parent
-                                T { text: Math.round(Math.max(0, gc0.g.v)); font.pixelSize: 21; font.weight: Font.DemiBold }
-                                T { text: "%"; font.pixelSize: 11; color: M3.inkDim; anchors.baseline: parent.children[0].baseline } }
-                        }
-                        Rectangle {
-                            visible: !gc0.ring
-                            x: 20; anchors.verticalCenter: parent.verticalCenter
-                            width: 64; height: 64; radius: M3.sq ? 0 : 32; color: M3.tones[7].box
-                            Icon { anchors.centerIn: parent; name: "swap_vert"; glyph: "\uf07d"; size: 28; color: M3.tones[7].inkBox }
-                        }
-                        Column {
-                            anchors.left: parent.left; anchors.leftMargin: 110; anchors.right: parent.right; anchors.rightMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-                            T { text: gc0.g.n; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
-                            T { kind: "reading"; visible: text !== ""; text: gc0.g.d; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
-                            T { kind: "reading"; visible: text !== ""; text: gc0.g.d2 || ""; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
-                        }
-                        // the details: Care
-                        MouseArea { id: gM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.ctl.page = 41 }
-                    }
-                }
-            }
-
-            // ---------- the music and the weather ----------
-            Row {
-                id: mwRow
-                width: parent.width
-                spacing: 12
-                Rectangle {
-                    id: mus
-                    width: Math.round((mwRow.width - 12) * 0.56); height: 172
-                    radius: M3.sq ? 0 : (M3.rL)
-                    color: M3.surfaceC
-                    clip: true
-                    RoundImage {
-                        id: cov
-                        visible: page.pl !== null && source !== ""
-                        x: 18; y: 18; width: 136; height: 136
-                        cornerRadius: 20
-                        source: page.pl && page.pl.trackArtUrl ? page.pl.trackArtUrl : ""
-                    }
-                    Rectangle {
-                        visible: !cov.visible
-                        x: 18; y: 18; width: 136; height: 136; radius: M3.sq ? 0 : 20; color: M3.secondaryContainer
-                        Icon { anchors.centerIn: parent; name: "music_note"; glyph: "\uf001"; size: 44; color: M3.inkSecondaryC }
-                    }
-                    Column {
-                        anchors.left: parent.left; anchors.leftMargin: 176; anchors.right: parent.right; anchors.rightMargin: 20
-                        y: 22; spacing: 3
-                        T { text: page.pl ? (page.pl.trackTitle || I18n.t("Unknown")) : I18n.t("Nothing is playing"); font.pixelSize: 18; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
-                        T { kind: "reading"; text: page.pl ? (page.pl.trackArtist || page.pl.identity || "") : I18n.t("Start music or a video in any app, it shows up here"); font.pixelSize: 13; color: M3.inkDim; width: parent.width
-                            wrapMode: page.pl ? Text.NoWrap : Text.WordWrap; elide: Text.ElideRight; maximumLineCount: page.pl ? 1 : 3 }
-                    }
-                    // how far it is (click to go there)
-                    Item {
-                        visible: page.pl !== null && page.len > 0
-                        anchors.left: parent.left; anchors.leftMargin: 176; anchors.right: parent.right; anchors.rightMargin: 20
-                        y: 76; height: 22
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: M3.sq ? 0 : 3; color: M3.surfaceHighest
-                            Rectangle { width: parent.width * Math.max(0, Math.min(1, page.pos / Math.max(1, page.len))); height: 6; radius: M3.sq ? 0 : 3; color: M3.primary } }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                            onClicked: function(m) { if (page.pl && page.pl.canSeek) { page.pl.position = page.len * m.x / width; page.pos = page.pl.position } } }
-                    }
-                    Row {
-                        visible: page.pl !== null
-                        anchors.left: parent.left; anchors.leftMargin: 176; y: 108; spacing: 8
-                        component Bt: Rectangle {
-                            id: bt
-                            property string s: ""
-                            property string g: ""
-                            property bool big: false
-                            signal hit()
-                            width: big ? 62 : 44; height: 44; radius: M3.sq ? 0 : (btM.pressed ? 12 : 22)
-                            color: big ? M3.primary : (btM.containsMouse ? M3.surfaceHighest : M3.secondaryContainer)
-                            opacity: enabled ? 1 : 0.4
-                            Behavior on radius { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-                            Icon { anchors.centerIn: parent; name: bt.s; glyph: bt.g; size: 21; color: bt.big ? M3.inkPrimary : M3.inkSecondaryC }
-                            MouseArea { id: btM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.hit() }
-                        }
-                        Bt { s: "skip_previous"; g: "\uf048"; enabled: page.pl !== null && page.pl.canGoPrevious; onHit: page.pl.previous() }
-                        Bt { big: true; s: page.pl && page.pl.isPlaying ? "pause" : "play_arrow"; g: page.pl && page.pl.isPlaying ? "\uf04c" : "\uf04b"; onHit: if (page.pl.canTogglePlaying) page.pl.togglePlaying() }
-                        Bt { s: "skip_next"; g: "\uf051"; enabled: page.pl !== null && page.pl.canGoNext; onHit: page.pl.next() }
-                    }
-                    T { visible: page.pl !== null && page.len > 0; anchors.right: parent.right; anchors.rightMargin: 20; y: 122; text: page.clock(page.pos) + " / " + page.clock(page.len); font.pixelSize: 12; color: M3.inkDim }
+            Rectangle {
+                id: mus
+                width: Math.round((mwRow.width - 12) * 0.56); height: 172
+                radius: M3.sq ? 0 : (M3.rL)
+                color: M3.card
+                clip: true
+                RoundImage {
+                    id: cov
+                    visible: page.pl !== null && source !== ""
+                    x: 18; y: 18; width: 136; height: 136
+                    cornerRadius: 20
+                    source: page.pl && page.pl.trackArtUrl ? page.pl.trackArtUrl : ""
                 }
                 Rectangle {
-                    id: wxc
-                    width: mwRow.width - mus.width - 12; height: 172
-                    radius: M3.sq ? 0 : (M3.rL)
-                    color: M3.surfaceC
-                    clip: true
-                    // no weather: why, and where to turn it on
-                    Column {
-                        visible: page.wx === null
-                        anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                        T { text: I18n.t("Weather"); font.pixelSize: 18; font.weight: Font.DemiBold }
-                        T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkDim
-                            text: page.wxAsked ? I18n.t("Say where you are, and the weather shows here, on the bar and in the widget") : I18n.t("Measuring...") }
-                        Btn { visible: page.wxAsked; text: I18n.t("Set the place"); sym: "location_on"; icon: "\uf041"; onClicked: page.ctl.page = 26 }
+                    visible: !cov.visible
+                    x: 18; y: 18; width: 136; height: 136; radius: M3.sq ? 0 : 20; color: M3.secondaryContainer
+                    Icon { anchors.centerIn: parent; name: "music_note"; glyph: "\uf001"; size: 44; color: M3.inkSecondaryC }
+                }
+                Column {
+                    anchors.left: parent.left; anchors.leftMargin: 176; anchors.right: parent.right; anchors.rightMargin: 20
+                    y: 22; spacing: 3
+                    T { text: page.pl ? (page.pl.trackTitle || I18n.t("Unknown")) : I18n.t("Nothing is playing"); font.pixelSize: 18; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                    T { kind: "reading"; text: page.pl ? (page.pl.trackArtist || page.pl.identity || "") : I18n.t("Start music or a video in any app, it shows up here"); font.pixelSize: 13; color: M3.inkDim; width: parent.width
+                        wrapMode: page.pl ? Text.NoWrap : Text.WordWrap; elide: Text.ElideRight; maximumLineCount: page.pl ? 1 : 3 }
+                }
+                // how far it is (click to go there)
+                Item {
+                    visible: page.pl !== null && page.len > 0
+                    anchors.left: parent.left; anchors.leftMargin: 176; anchors.right: parent.right; anchors.rightMargin: 20
+                    y: 76; height: 22
+                    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: M3.sq ? 0 : 3; color: M3.surfaceHighest
+                        Rectangle { width: parent.width * Math.max(0, Math.min(1, page.pos / Math.max(1, page.len))); height: 6; radius: M3.sq ? 0 : 3; color: M3.primary } }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        onClicked: function(m) { if (page.pl && page.pl.canSeek) { page.pl.position = page.len * m.x / width; page.pos = page.pl.position } } }
+                }
+                Row {
+                    visible: page.pl !== null
+                    anchors.left: parent.left; anchors.leftMargin: 176; y: 108; spacing: 8
+                    component Bt: Rectangle {
+                        id: bt
+                        property string s: ""
+                        property string g: ""
+                        property bool big: false
+                        signal hit()
+                        width: big ? 62 : 44; height: 44; radius: M3.sq ? 0 : (btM.pressed ? 12 : 22)
+                        color: big ? M3.primary : (btM.containsMouse ? M3.surfaceHighest : M3.secondaryContainer)
+                        opacity: enabled ? 1 : 0.4
+                        Behavior on radius { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Icon { anchors.centerIn: parent; name: bt.s; glyph: bt.g; size: 21; color: bt.big ? M3.inkPrimary : M3.inkSecondaryC }
+                        MouseArea { id: btM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bt.hit() }
                     }
-                    Rectangle {
-                        visible: page.wx !== null
-                        x: 18; y: 18; width: 60; height: 60; radius: M3.sq ? 0 : 30; color: M3.primaryContainer
-                        Icon { anchors.centerIn: parent; name: page.wx ? page.wxIcon(page.wx.cond, page.night) : ""; glyph: "\uf0c2"; size: 30; color: M3.inkPrimaryC }
-                    }
-                    T { visible: page.wx !== null; x: 92; y: 14; text: page.wx ? page.wx.temp + "°" : ""; font.pixelSize: 38; font.weight: Font.Medium }
-                    Column {
-                        visible: page.wx !== null
-                        anchors.left: parent.left; anchors.leftMargin: 170; anchors.right: parent.right; anchors.rightMargin: 16; y: 22; spacing: 3
-                        T { text: page.wx ? I18n.wx(page.wx.cond) : ""; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
-                        T { kind: "reading"; text: page.wx ? [page.wx.place, "↑ " + page.wx.hi + "°  ↓ " + page.wx.lo + "°"].filter(x => x).join("  ·  ") : ""; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
-                    }
-                    Row {
-                        id: hrs
-                        visible: page.wx !== null
-                        x: 14; y: 92; width: parent.width - 28; height: 68
-                        readonly property var l: page.wx && page.wx.hours ? page.wx.hours.slice(0, 5) : []
-                        Repeater {
-                            model: hrs.l
-                            delegate: Column {
-                                required property var modelData
-                                width: hrs.width / Math.max(1, hrs.l.length); spacing: 3
-                                T { anchors.horizontalCenter: parent.horizontalCenter; text: (modelData.h < 10 ? "0" : "") + modelData.h + ":00"; font.pixelSize: 11; color: M3.inkDim }
-                                Icon { anchors.horizontalCenter: parent.horizontalCenter; name: page.wxIcon(modelData.c, modelData.h >= 19 || modelData.h < 6); glyph: "\uf0c2"; size: 18; color: M3.primary }
-                                T { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t + "°"; font.pixelSize: 13; font.weight: Font.DemiBold }
-                            }
+                    Bt { s: "skip_previous"; g: "\uf048"; enabled: page.pl !== null && page.pl.canGoPrevious; onHit: page.pl.previous() }
+                    Bt { big: true; s: page.pl && page.pl.isPlaying ? "pause" : "play_arrow"; g: page.pl && page.pl.isPlaying ? "\uf04c" : "\uf04b"; onHit: if (page.pl.canTogglePlaying) page.pl.togglePlaying() }
+                    Bt { s: "skip_next"; g: "\uf051"; enabled: page.pl !== null && page.pl.canGoNext; onHit: page.pl.next() }
+                }
+                T { visible: page.pl !== null && page.len > 0; anchors.right: parent.right; anchors.rightMargin: 20; y: 122; text: page.clock(page.pos) + " / " + page.clock(page.len); font.pixelSize: 12; color: M3.inkDim }
+            }
+            Rectangle {
+                id: wxc
+                width: mwRow.width - mus.width - 12; height: 172
+                radius: M3.sq ? 0 : (M3.rL)
+                color: M3.card
+                clip: true
+                // no weather: why, and where to turn it on
+                Column {
+                    visible: page.wx === null
+                    anchors.left: parent.left; anchors.leftMargin: 20; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    T { text: I18n.t("Weather"); font.pixelSize: 18; font.weight: Font.DemiBold }
+                    T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkDim
+                        text: page.wxAsked ? I18n.t("Say where you are, and the weather shows here, on the bar and in the widget") : I18n.t("Measuring...") }
+                    Btn { visible: page.wxAsked; text: I18n.t("Set the place"); sym: "location_on"; icon: "\uf041"; onClicked: page.ctl.page = 26 }
+                }
+                Rectangle {
+                    visible: page.wx !== null
+                    x: 18; y: 18; width: 60; height: 60; radius: M3.sq ? 0 : 30; color: M3.primaryContainer
+                    Icon { anchors.centerIn: parent; name: page.wx ? page.wxIcon(page.wx.cond, page.night) : ""; glyph: "\uf0c2"; size: 30; color: M3.inkPrimaryC }
+                }
+                T { visible: page.wx !== null; x: 92; y: 14; text: page.wx ? page.wx.temp + "°" : ""; font.pixelSize: 38; font.weight: Font.Medium }
+                Column {
+                    visible: page.wx !== null
+                    anchors.left: parent.left; anchors.leftMargin: 170; anchors.right: parent.right; anchors.rightMargin: 16; y: 22; spacing: 3
+                    T { text: page.wx ? I18n.wx(page.wx.cond) : ""; font.pixelSize: 14; font.weight: Font.DemiBold; width: parent.width; elide: Text.ElideRight }
+                    T { kind: "reading"; text: page.wx ? [page.wx.place, "↑ " + page.wx.hi + "°  ↓ " + page.wx.lo + "°"].filter(x => x).join("  ·  ") : ""; font.pixelSize: 12; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+                }
+                Row {
+                    id: hrs
+                    visible: page.wx !== null
+                    x: 14; y: 92; width: parent.width - 28; height: 68
+                    readonly property var l: page.wx && page.wx.hours ? page.wx.hours.slice(0, 5) : []
+                    Repeater {
+                        model: hrs.l
+                        delegate: Column {
+                            required property var modelData
+                            width: hrs.width / Math.max(1, hrs.l.length); spacing: 3
+                            T { anchors.horizontalCenter: parent.horizontalCenter; text: (modelData.h < 10 ? "0" : "") + modelData.h + ":00"; font.pixelSize: 11; color: M3.inkDim }
+                            Icon { anchors.horizontalCenter: parent.horizontalCenter; name: page.wxIcon(modelData.c, modelData.h >= 19 || modelData.h < 6); glyph: "\uf0c2"; size: 18; color: M3.primary }
+                            T { anchors.horizontalCenter: parent.horizontalCenter; text: modelData.t + "°"; font.pixelSize: 13; font.weight: Font.DemiBold }
                         }
                     }
                 }
             }
+        }
 
-            // ---------- the switches ----------
-            Grid {
-                id: tg
-                width: parent.width
-                columns: page.tiles.length > 4 && page.tiles.length !== 5 ? 3 : page.tiles.length
-                spacing: 10
-                Repeater {
-                    model: page.tiles.length
-                    delegate: Rectangle {
-                        id: tl
-                        required property int index
-                        readonly property var m: page.tiles[index] || ({ n: "", s: "", o: "", on: false, k: "" })
-                        width: (tg.width - (tg.columns - 1) * tg.spacing) / tg.columns; height: 64
-                        radius: M3.sq ? 0 : (tl.m.on ? 20 : 32)
-                        color: tl.m.on ? M3.primary : (tlM.containsMouse ? M3.surfaceHigh : M3.surfaceC)
-                        scale: tlM.pressed ? 0.97 : 1
-                        Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                        Behavior on color { ColorAnimation { duration: 160 } }
-                        Behavior on scale { NumberAnimation { duration: 120 } }
-                        Icon { id: tli; x: 22; anchors.verticalCenter: parent.verticalCenter; name: tl.m.on ? tl.m.s : tl.m.o; glyph: "\uf111"; size: 22; color: tl.m.on ? M3.inkPrimary : M3.ink }
-                        Column {
-                            anchors.left: tli.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                            T { width: parent.width; elide: Text.ElideRight; text: tl.m.n; font.pixelSize: 14; font.weight: Font.DemiBold; color: tl.m.on ? M3.inkPrimary : M3.ink }
-                            T { text: tl.m.on ? I18n.t("On") : I18n.t("Off"); font.pixelSize: 12; color: tl.m.on ? M3.inkPrimary : M3.inkDim; opacity: tl.m.on ? 0.75 : 1 }
-                        }
-                        MouseArea { id: tlM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play(tl.m.on ? "switch-off" : "switch-on"); page.flip(tl.m.k, !tl.m.on) } }
+        // ---------- the switches ----------
+        Grid {
+            id: tg
+            width: parent.width
+            columns: page.tiles.length > 4 && page.tiles.length !== 5 ? 3 : page.tiles.length
+            spacing: 10
+            Repeater {
+                model: page.tiles.length
+                delegate: Rectangle {
+                    id: tl
+                    required property int index
+                    readonly property var m: page.tiles[index] || ({ n: "", s: "", o: "", on: false, k: "" })
+                    width: (tg.width - (tg.columns - 1) * tg.spacing) / tg.columns; height: 64
+                    radius: M3.sq ? 0 : (tl.m.on ? 20 : 32)
+                    color: tl.m.on ? M3.primary : (tlM.containsMouse ? M3.cardHi : M3.card)
+                    scale: tlM.pressed ? 0.97 : 1
+                    Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Icon { id: tli; x: 22; anchors.verticalCenter: parent.verticalCenter; name: tl.m.on ? tl.m.s : tl.m.o; glyph: "\uf111"; size: 22; color: tl.m.on ? M3.inkPrimary : M3.ink }
+                    Column {
+                        anchors.left: tli.right; anchors.leftMargin: 14; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 1
+                        T { width: parent.width; elide: Text.ElideRight; text: tl.m.n; font.pixelSize: 14; font.weight: Font.DemiBold; color: tl.m.on ? M3.inkPrimary : M3.ink }
+                        T { text: tl.m.on ? I18n.t("On") : I18n.t("Off"); font.pixelSize: 12; color: tl.m.on ? M3.inkPrimary : M3.inkDim; opacity: tl.m.on ? 0.75 : 1 }
                     }
+                    MouseArea { id: tlM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play(tl.m.on ? "switch-off" : "switch-on"); page.flip(tl.m.k, !tl.m.on) } }
                 }
             }
+        }
 
-            SectionTitle { text: I18n.t("This computer") }
-            SegRow {
-                visible: page.profiles.length > 0
-                label: I18n.t("Power mode")
-                desc: I18n.t("How fast this computer runs, and how much power it uses")
-                options: ["power-saver", "balanced", "performance"].filter(k => page.profiles.indexOf(k) >= 0).map(k => ({ label: page.pname(k), value: k }))
-                current: page.profile
-                onChosen: function(k) { page.setProfile(k) }
-            }
-            SettingRow {
-                visible: page.profiles.length === 0 && page.ppInstalled && ["tlp", "auto-cpufreq", "tuned"].indexOf(page.ppWhy) < 0
-                label: I18n.t("Power mode")
-                desc: I18n.t("power-profiles-daemon is installed but not running. Turning it on asks for your password")
-                reserved: 180
-                Btn { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                    text: page.ppBusy ? I18n.t("Turning on…") : I18n.t("Turn on"); sym: "bolt"; icon: ""; primary: true
-                    onClicked: if (!startPP.running) startPP.running = true }
-            }
-            ToggleRow {
-                label: I18n.t("Window blur")
-                desc: I18n.t("Blur behind the bar, notifications and see-through windows")
-                checked: page.ctl.hv["decoration.blur.enabled"] !== false
-                onToggled: function(v) { page.ctl.hset("decoration.blur.enabled", v) }
-            }
-            ToggleRow {
-                label: I18n.t("Animations")
-                desc: I18n.t("Windows and workspaces move smoothly. Off is the lightest")
-                checked: page.ctl.ha.enabled !== false
-                onToggled: function(v) { page.ctl.setAnim("enabled", v) }
-            }
+        SectionTitle { text: I18n.t("This computer") }
+        SegRow {
+            visible: page.profiles.length > 0
+            label: I18n.t("Power mode")
+            desc: I18n.t("How fast this computer runs, and how much power it uses")
+            options: ["power-saver", "balanced", "performance"].filter(k => page.profiles.indexOf(k) >= 0).map(k => ({ label: page.pname(k), value: k }))
+            current: page.profile
+            onChosen: function(k) { page.setProfile(k) }
+        }
+        SettingRow {
+            visible: page.profiles.length === 0 && page.ppInstalled && ["tlp", "auto-cpufreq", "tuned"].indexOf(page.ppWhy) < 0
+            label: I18n.t("Power mode")
+            desc: I18n.t("power-profiles-daemon is installed but not running. Turning it on asks for your password")
+            reserved: 180
+            Btn { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                text: page.ppBusy ? I18n.t("Turning on…") : I18n.t("Turn on"); sym: "bolt"; icon: ""; primary: true
+                onClicked: if (!startPP.running) startPP.running = true }
+        }
+        ToggleRow {
+            label: I18n.t("Window blur")
+            desc: I18n.t("Blur behind the bar, notifications and see-through windows")
+            checked: page.ctl.hv["decoration.blur.enabled"] !== false
+            onToggled: function(v) { page.ctl.hset("decoration.blur.enabled", v) }
+        }
+        ToggleRow {
+            label: I18n.t("Animations")
+            desc: I18n.t("Windows and workspaces move smoothly. Off is the lightest")
+            checked: page.ctl.ha.enabled !== false
+            onToggled: function(v) { page.ctl.setAnim("enabled", v) }
+        }
 
-            SectionTitle { text: I18n.t("This window") }
-            SliderRow {
-                label: I18n.t("Window size")
-                desc: I18n.t("Make this Settings window smaller or bigger")
-                from: 75; to: 150; step: 5; unit: " %"
-                value: Math.round(Prefs.size * 100)
-                onCommitted: function(v) { Prefs.setSize(v / 100) }
-            }
-            SliderRow {
-                label: I18n.t("Settings scroll speed")
-                desc: I18n.t("Wheel and touchpad scrolling in this window")
-                from: 0.3; to: 3; step: 0.05; decimals: 2; unit: "x"
-                value: Prefs.scroll
-                onCommitted: function(v) { Prefs.setScroll(v) }
-            }
+        SectionTitle { text: I18n.t("This window") }
+        SliderRow {
+            label: I18n.t("Window size")
+            desc: I18n.t("Make this Settings window smaller or bigger")
+            from: 75; to: 150; step: 5; unit: " %"
+            value: Math.round(Prefs.size * 100)
+            onCommitted: function(v) { Prefs.setSize(v / 100) }
+        }
+        SliderRow {
+            label: I18n.t("Settings scroll speed")
+            desc: I18n.t("Wheel and touchpad scrolling in this window")
+            from: 0.3; to: 3; step: 0.05; decimals: 2; unit: "x"
+            value: Prefs.scroll
+            onCommitted: function(v) { Prefs.setScroll(v) }
+        }
 
-            SectionTitle { text: I18n.t("Mouse & touchpad"); sub: I18n.t("System-wide, for every app.") }
+        SectionTitle { text: I18n.t("Mouse & touchpad"); sub: I18n.t("System-wide, for every app.") }
 
-            SliderRow {
-                label: I18n.t("Mouse wheel speed")
-                desc: I18n.t("How far one notch scrolls, everywhere")
-                from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
-                value: page.ctl.hv["input.scroll_factor"] !== undefined ? page.ctl.hv["input.scroll_factor"] : 1
-                onCommitted: function(v) { page.ctl.hset("input.scroll_factor", Math.round(v * 10) / 10) }
-            }
-            SliderRow {
-                label: I18n.t("Touchpad scroll speed")
-                desc: I18n.t("Two-finger scrolling, everywhere")
-                from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
-                value: page.ctl.hv["input.touchpad.scroll_factor"] !== undefined ? page.ctl.hv["input.touchpad.scroll_factor"] : 1
-                onCommitted: function(v) { page.ctl.hset("input.touchpad.scroll_factor", Math.round(v * 10) / 10) }
-            }
-            ToggleRow {
-                label: I18n.t("Tap to click")
-                desc: I18n.t("Touchpad: a light tap is a click")
-                checked: page.ctl.hv["input.touchpad.tap-to-click"] !== false
-                onToggled: function(v) { page.ctl.hset("input.touchpad.tap-to-click", v) }
-            }
-            SliderRow {
-                label: I18n.t("Pointer speed")
-                desc: I18n.t("How fast the cursor moves")
-                from: -1; to: 1; step: 0.05; decimals: 2
-                value: page.ctl.hv["input.sensitivity"] !== undefined ? page.ctl.hv["input.sensitivity"] : 0
-                onCommitted: function(v) { page.ctl.hset("input.sensitivity", Math.round(v * 20) / 20) }
-            }
+        SliderRow {
+            label: I18n.t("Mouse wheel speed")
+            desc: I18n.t("How far one notch scrolls, everywhere")
+            from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
+            value: page.ctl.hv["input.scroll_factor"] !== undefined ? page.ctl.hv["input.scroll_factor"] : 1
+            onCommitted: function(v) { page.ctl.hset("input.scroll_factor", Math.round(v * 10) / 10) }
+        }
+        SliderRow {
+            label: I18n.t("Touchpad scroll speed")
+            desc: I18n.t("Two-finger scrolling, everywhere")
+            from: 0.2; to: 3; step: 0.1; decimals: 1; unit: "x"
+            value: page.ctl.hv["input.touchpad.scroll_factor"] !== undefined ? page.ctl.hv["input.touchpad.scroll_factor"] : 1
+            onCommitted: function(v) { page.ctl.hset("input.touchpad.scroll_factor", Math.round(v * 10) / 10) }
+        }
+        ToggleRow {
+            label: I18n.t("Tap to click")
+            desc: I18n.t("Touchpad: a light tap is a click")
+            checked: page.ctl.hv["input.touchpad.tap-to-click"] !== false
+            onToggled: function(v) { page.ctl.hset("input.touchpad.tap-to-click", v) }
+        }
+        SliderRow {
+            label: I18n.t("Pointer speed")
+            desc: I18n.t("How fast the cursor moves")
+            from: -1; to: 1; step: 0.05; decimals: 2
+            value: page.ctl.hv["input.sensitivity"] !== undefined ? page.ctl.hv["input.sensitivity"] : 0
+            onCommitted: function(v) { page.ctl.hset("input.sensitivity", Math.round(v * 20) / 20) }
         }
     }
 }

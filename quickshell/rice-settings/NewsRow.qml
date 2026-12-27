@@ -13,7 +13,7 @@ Rectangle {
     width: parent ? parent.width : 400
     height: Math.max(64, tx.implicitHeight + 26)
     radius: M3.sq ? 0 : (nm.pressed ? 14 : M3.rM + 6)
-    color: nm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+    color: nm.containsMouse ? M3.cardHi : M3.card
     Behavior on color { ColorAnimation { duration: 140 } }
     Behavior on radius { NumberAnimation { duration: 200 } }
     Behavior on height { enabled: nr.p === 1; NumberAnimation { duration: 280; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.2, 0, 0, 1, 1, 1] } }

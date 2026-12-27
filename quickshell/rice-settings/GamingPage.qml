@@ -88,7 +88,7 @@ Item {
             width: parent.width
             height: 156
             radius: M3.sq ? 0 : (M3.rXL)
-            color: page.fx.gaming ? M3.primaryContainer : M3.surfaceC
+            color: page.fx.gaming ? M3.primaryContainer : M3.card
             Behavior on color { ColorAnimation { duration: M3.d(600) } }
             clip: true
             // a soft shape in the corner that turns when gaming mode switches
@@ -124,7 +124,7 @@ Item {
 
         // the game bar
         Rectangle {
-            width: parent.width; height: 84; radius: M3.sq ? 0 : (M3.rL); color: M3.surfaceC
+            width: parent.width; height: 84; radius: M3.sq ? 0 : (M3.rL); color: M3.card
             Rectangle { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48; radius: M3.sq ? 0 : (16); color: M3.secondaryContainer
                 Icon { anchors.centerIn: parent; name: "space_dashboard"; glyph: "\uf009"; size: 22; color: M3.inkSecondaryC } }
             Column {
@@ -148,7 +148,7 @@ Item {
                     id: hc
                     required property var modelData
                     readonly property bool on: !!(page.hud[modelData.g] && page.hud[modelData.g].on)
-                    width: (parent.width - 10) / 2; height: 96; radius: M3.sq ? 0 : (M3.rL); color: hm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    width: (parent.width - 10) / 2; height: 96; radius: M3.sq ? 0 : (M3.rL); color: hm.containsMouse ? M3.cardHi : M3.card
                     Behavior on color { ColorAnimation { duration: 160 } }
                     MouseArea { id: hm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.ctl.page = hc.modelData.p }
                     Rectangle { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48; radius: M3.sq ? 0 : (hc.on ? 24 : 16); color: hc.on ? M3.primary : M3.secondaryContainer
@@ -165,7 +165,7 @@ Item {
 
         // the gaming workspace (it lives with the window rules)
         Rectangle {
-            width: parent.width; height: 84; radius: M3.sq ? 0 : (M3.rL); color: M3.surfaceC
+            width: parent.width; height: 84; radius: M3.sq ? 0 : (M3.rL); color: M3.card
             Rectangle { x: 18; anchors.verticalCenter: parent.verticalCenter; width: 48; height: 48; radius: M3.sq ? 0 : (16); color: M3.tertiaryContainer
                 Icon { anchors.centerIn: parent; name: "view_carousel"; glyph: "\uf2d2"; size: 22; color: M3.inkTertiaryC } }
             Column {
@@ -218,7 +218,7 @@ Item {
                 model: page.found
                 delegate: Rectangle {
                     width: 128; height: 112; radius: M3.sq ? 0 : (M3.rL)
-                    color: lm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    color: lm.containsMouse ? M3.cardHi : M3.card
                     scale: lm.pressed ? 0.95 : 1
                     Behavior on color { ColorAnimation { duration: M3.d(220) } }
                     Behavior on scale { NumberAnimation { duration: M3.d(260); easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] } }

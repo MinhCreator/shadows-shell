@@ -64,7 +64,7 @@ Item {
             width: parent.width
             height: 150
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             Blob { width: 220; height: 220; x: parent.width - 170; y: -40; kind: "puffy"; color: M3.alpha(M3.ink, 0.07)
                 RotationAnimation on rotation { from: -90; to: 0; duration: 1500; easing.type: Easing.OutCubic; running: page.visible } }
@@ -138,7 +138,7 @@ Item {
             width: parent.width
             height: Math.min(520, list.contentHeight + 16)
             radius: M3.sq ? 0 : (M3.rL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             ListView {
                 id: list

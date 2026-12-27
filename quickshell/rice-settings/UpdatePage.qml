@@ -8,6 +8,10 @@ import QtQuick
 Item {
     id: page
     property var ctl: Prefs.win
+    // V9.2.7: this file is several pages (Settings > Update Center and what is under it): the window says which part it wants, and only
+    // that one is made
+    property string part: "update"
+    component Part: Loader { property string of: ""; active: page.part === of; visible: active; width: parent ? parent.width : 0 }
 
     readonly property string bin: Quickshell.env("HOME") + "/.local/bin/rice-update"
     property var st: ({})            // rice-update check: installed, latest, update, news, error
@@ -156,7 +160,7 @@ Item {
         page.starting = true; page.steps = []; page.sure = false; page.said = true
         Quickshell.execDetached([page.bin, "gui", "--back", page.older])
         startGuard.restart()
-        scroll.contentY = 0
+        if (page.part !== "update") page.ctl.page = 35; else scroll.body.contentY = 0
     }
     Timer { id: startGuard; interval: 15000; onTriggered: page.starting = false }
 
@@ -164,265 +168,268 @@ Item {
         id: scroll
         anchors.fill: parent
 
-        // ---------- the state, at the top ----------
-        Rectangle {
-            width: parent.width
-            height: heroCol.implicitHeight + 44
-            radius: M3.sq ? 0 : (M3.rXL)
-            color: page.failed ? M3.alpha(M3.error, 0.16) : M3.primaryContainer
-            clip: true
-            Behavior on color { ColorAnimation { duration: 300 } }
-            RollShapes { running: page.visible; from: 0.5; color: page.failed ? M3.error : M3.primary }
+        Part { of: "update"; sourceComponent: Component { FoldColumn { foldId: "update"
+                // ---------- the state, at the top ----------
+                Rectangle {
+                    width: parent.width
+                    height: heroCol.implicitHeight + 44
+                    radius: M3.sq ? 0 : (M3.rXL)
+                    color: page.failed ? M3.alpha(M3.error, 0.16) : M3.primaryContainer
+                    clip: true
+                    Behavior on color { ColorAnimation { duration: 300 } }
+                    RollShapes { running: page.visible; from: 0.5; color: page.failed ? M3.error : M3.primary }
 
-            // the big round icon: turns while it updates
-            Rectangle {
-                id: badge
-                x: 24; y: 22
-                width: 76; height: 76; radius: M3.sq ? 0 : (38)
-                color: M3.primary
-                Icon {
-                    id: upIcon
-                    anchors.centerIn: parent
-                    size: 34
-                    // Minimal mode: a plain mark in the square (a round check in a square looked broken)
-                    name: page.running ? "sync" : page.asks ? "help" : page.justDone ? "celebration" : (page.failed ? (M3.sq ? "priority_high" : "error") : (page.finished && !page.hasUpdate ? (M3.sq ? "check" : "check_circle") : (page.hasUpdate ? "rocket_launch" : (M3.sq ? "done_all" : "verified"))))
-                    glyph: page.running ? "" : (page.failed ? "" : (page.hasUpdate ? "" : ""))
-                    color: M3.inkPrimary
-                    // V6.01: when it stops it finishes its turn and stands upright again (it used to stay tilted)
-                    RotationAnimation on rotation { running: page.running; from: 0; to: -360; duration: 1400; loops: Animation.Infinite
-                        onRunningChanged: if (running) upSettle.stop(); else upSettle.go() }
-                    NumberAnimation { id: upSettle; target: upIcon; property: "rotation"; to: 0; duration: 520; easing.type: Easing.OutCubic
-                        function go() { const r = ((upIcon.rotation % 360) + 360) % 360; upIcon.rotation = r; from = r; restart() }
-                        onFinished: upIcon.rotation = 0 }
-                }
-                // a ring that fills while it updates
-                Canvas {
-                    id: ring
-                    anchors.fill: parent; anchors.margins: -7
-                    visible: page.running || page.finished
-                    property real p: page.progress
-                    Behavior on p { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
-                    onPChanged: requestPaint()
-                    Connections { target: M3; function onSqChanged() { ring.requestPaint() } }
-                    onPaint: {
-                        const c = getContext("2d"), r = width / 2 - 2
-                        if (M3.sq) {
-                            // Minimal mode: a square frame that fills clockwise from the top left
-                            c.reset(); c.lineWidth = 3; c.lineCap = "butt"
-                            const a = 2, s = width - 4, per = s * 4
-                            c.strokeStyle = M3.alpha(M3.primary, 0.22); c.strokeRect(a, a, s, s)
-                            let left = per * p
-                            c.strokeStyle = M3.primary; c.beginPath(); c.moveTo(a, a)
-                            const pts = [[a + s, a], [a + s, a + s], [a, a + s], [a, a]]
-                            let x0 = a, y0 = a
-                            for (let i = 0; i < 4 && left > 0; i++) {
-                                const d = Math.min(s, left), t = d / s
-                                c.lineTo(x0 + (pts[i][0] - x0) * t, y0 + (pts[i][1] - y0) * t)
-                                left -= d; x0 = pts[i][0]; y0 = pts[i][1]
-                            }
-                            c.stroke()
-                            return
-                        }
-                        c.reset(); c.lineWidth = 3.5; c.lineCap = "round"
-                        c.strokeStyle = M3.alpha(M3.primary, 0.22); c.beginPath(); c.arc(width / 2, height / 2, r, 0, Math.PI * 2); c.stroke()
-                        c.strokeStyle = M3.primary; c.beginPath(); c.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.stroke()
-                    }
-                }
-            }
-            Column {
-                id: heroCol
-                x: 124; y: 22
-                width: parent.width - 124 - 24
-                spacing: 6
-                T { kind: "title"; font.pixelSize: 26; font.weight: Font.Medium; color: M3.inkPrimaryC; width: parent.width; wrapMode: Text.WordWrap
-                    text: page.running ? I18n.t("Updating...")
-                        : page.asks ? I18n.t("One question first")
-                        : page.failed ? I18n.t("The update did not finish")
-                        : page.justDone || page.finished && !page.hasUpdate && page.lv.ended && page.now - page.lv.ended < 3600 ? I18n.t("Updated to V%1", page.lv.now || page.st.installed || "?")
-                        : page.hasUpdate ? I18n.t("A new Reimagined version is available")
-                        : page.checking ? I18n.t("Looking for updates...")
-                        : I18n.t("You are up to date") }
-                T { kind: "reading"; font.pixelSize: 13; color: M3.inkPrimaryC; opacity: 0.85; width: parent.width; wrapMode: Text.WordWrap
-                    text: page.running ? (page.current ? page.current.t : I18n.t("Getting the newest version from GitHub..."))
-                        : page.asks ? (page.lv.why === "package" ? I18n.t("You installed from a package. The update downloads the project with git to ~/shadows-shell and installs from there. Your settings stay.")
-                                                                 : I18n.t("This version also changes the installer (%1 files). It runs with your files, so say yes only if you trust this project's GitHub.", page.lv.count))
-                        : page.justDone ? I18n.t("Settings closes now. Open it again to see what is new.")
-                        : page.failed ? I18n.t("Nothing is broken: what was done stays, the rest keeps your old files. Try again, or look at the steps below.")
-                        : page.hasUpdate ? (page.st.installed !== page.st.latest ? "V" + page.st.installed + "  \u2192  V" + page.st.latest : I18n.t("%1 new changes on GitHub.", page.st.changes))
-                        : I18n.t("DarkShadowShell Reimagined V%1", page.st.installed || "?") + (page.st.checked ? "  ·  " + I18n.t("checked %1", page.ago(page.st.checked)) : "") }
-                // the progress line while it runs
-                Item {
-                    width: parent.width; height: page.running ? 22 : 0
-                    visible: page.running
+                    // the big round icon: turns while it updates
                     Rectangle {
-                        y: 8; width: parent.width; height: 6; radius: M3.sq ? 0 : (3); color: M3.alpha(M3.primary, 0.2)
-                        Rectangle { width: Math.max(12, parent.width * page.progress); height: parent.height; radius: M3.sq ? 0 : (3); color: M3.primary
-                            Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
+                        id: badge
+                        x: 24; y: 22
+                        width: 76; height: 76; radius: M3.sq ? 0 : (38)
+                        color: M3.primary
+                        Icon {
+                            id: upIcon
+                            anchors.centerIn: parent
+                            size: 34
+                            // Minimal mode: a plain mark in the square (a round check in a square looked broken)
+                            name: page.running ? "sync" : page.asks ? "help" : page.justDone ? "celebration" : (page.failed ? (M3.sq ? "priority_high" : "error") : (page.finished && !page.hasUpdate ? (M3.sq ? "check" : "check_circle") : (page.hasUpdate ? "rocket_launch" : (M3.sq ? "done_all" : "verified"))))
+                            glyph: page.running ? "" : (page.failed ? "" : (page.hasUpdate ? "" : ""))
+                            color: M3.inkPrimary
+                            // V6.01: when it stops it finishes its turn and stands upright again (it used to stay tilted)
+                            RotationAnimation on rotation { running: page.running; from: 0; to: -360; duration: 1400; loops: Animation.Infinite
+                                onRunningChanged: if (running) upSettle.stop(); else upSettle.go() }
+                            NumberAnimation { id: upSettle; target: upIcon; property: "rotation"; to: 0; duration: 520; easing.type: Easing.OutCubic
+                                function go() { const r = ((upIcon.rotation % 360) + 360) % 360; upIcon.rotation = r; from = r; restart() }
+                                onFinished: upIcon.rotation = 0 }
+                        }
+                        // a ring that fills while it updates
+                        Canvas {
+                            id: ring
+                            anchors.fill: parent; anchors.margins: -7
+                            visible: page.running || page.finished
+                            property real p: page.progress
+                            Behavior on p { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+                            onPChanged: requestPaint()
+                            Connections { target: M3; function onSqChanged() { ring.requestPaint() } }
+                            onPaint: {
+                                const c = getContext("2d"), r = width / 2 - 2
+                                if (M3.sq) {
+                                    // Minimal mode: a square frame that fills clockwise from the top left
+                                    c.reset(); c.lineWidth = 3; c.lineCap = "butt"
+                                    const a = 2, s = width - 4, per = s * 4
+                                    c.strokeStyle = M3.alpha(M3.primary, 0.22); c.strokeRect(a, a, s, s)
+                                    let left = per * p
+                                    c.strokeStyle = M3.primary; c.beginPath(); c.moveTo(a, a)
+                                    const pts = [[a + s, a], [a + s, a + s], [a, a + s], [a, a]]
+                                    let x0 = a, y0 = a
+                                    for (let i = 0; i < 4 && left > 0; i++) {
+                                        const d = Math.min(s, left), t = d / s
+                                        c.lineTo(x0 + (pts[i][0] - x0) * t, y0 + (pts[i][1] - y0) * t)
+                                        left -= d; x0 = pts[i][0]; y0 = pts[i][1]
+                                    }
+                                    c.stroke()
+                                    return
+                                }
+                                c.reset(); c.lineWidth = 3.5; c.lineCap = "round"
+                                c.strokeStyle = M3.alpha(M3.primary, 0.22); c.beginPath(); c.arc(width / 2, height / 2, r, 0, Math.PI * 2); c.stroke()
+                                c.strokeStyle = M3.primary; c.beginPath(); c.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p); c.stroke()
+                            }
+                        }
                     }
-                    T { anchors.right: parent.right; y: -10; font.pixelSize: 11; color: M3.inkPrimaryC; opacity: 0.7
-                        text: page.lv.started ? page.fmtTime(page.now - page.lv.started) : "" }
+                    Column {
+                        id: heroCol
+                        x: 124; y: 22
+                        width: parent.width - 124 - 24
+                        spacing: 6
+                        T { kind: "title"; font.pixelSize: 26; font.weight: Font.Medium; color: M3.inkPrimaryC; width: parent.width; wrapMode: Text.WordWrap
+                            text: page.running ? I18n.t("Updating...")
+                                : page.asks ? I18n.t("One question first")
+                                : page.failed ? I18n.t("The update did not finish")
+                                : page.justDone || page.finished && !page.hasUpdate && page.lv.ended && page.now - page.lv.ended < 3600 ? I18n.t("Updated to V%1", page.lv.now || page.st.installed || "?")
+                                : page.hasUpdate ? I18n.t("A new Reimagined version is available")
+                                : page.checking ? I18n.t("Looking for updates...")
+                                : I18n.t("You are up to date") }
+                        T { kind: "reading"; font.pixelSize: 13; color: M3.inkPrimaryC; opacity: 0.85; width: parent.width; wrapMode: Text.WordWrap
+                            text: page.running ? (page.current ? page.current.t : I18n.t("Getting the newest version from GitHub..."))
+                                : page.asks ? (page.lv.why === "package" ? I18n.t("You installed from a package. The update downloads the project with git to ~/shadows-shell and installs from there. Your settings stay.")
+                                                                         : I18n.t("This version also changes the installer (%1 files). It runs with your files, so say yes only if you trust this project's GitHub.", page.lv.count))
+                                : page.justDone ? I18n.t("Settings closes now. Open it again to see what is new.")
+                                : page.failed ? I18n.t("Nothing is broken: what was done stays, the rest keeps your old files. Try again, or look at the steps below.")
+                                : page.hasUpdate ? (page.st.installed !== page.st.latest ? "V" + page.st.installed + "  \u2192  V" + page.st.latest : I18n.t("%1 new changes on GitHub.", page.st.changes))
+                                : I18n.t("DarkShadowShell Reimagined V%1", page.st.installed || "?") + (page.st.checked ? "  ·  " + I18n.t("checked %1", page.ago(page.st.checked)) : "") }
+                        // the progress line while it runs
+                        Item {
+                            width: parent.width; height: page.running ? 22 : 0
+                            visible: page.running
+                            Rectangle {
+                                y: 8; width: parent.width; height: 6; radius: M3.sq ? 0 : (3); color: M3.alpha(M3.primary, 0.2)
+                                Rectangle { width: Math.max(12, parent.width * page.progress); height: parent.height; radius: M3.sq ? 0 : (3); color: M3.primary
+                                    Behavior on width { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } } }
+                            }
+                            T { anchors.right: parent.right; y: -10; font.pixelSize: 11; color: M3.inkPrimaryC; opacity: 0.7
+                                text: page.lv.started ? page.fmtTime(page.now - page.lv.started) : "" }
+                        }
+                        Row {
+                            spacing: 8
+                            topPadding: 6
+                            Btn { visible: page.asks; primary: true; sym: "check"; icon: "\uf00c"; text: I18n.t("Yes, update"); onClicked: page.update(false, true) }
+                            Btn { visible: page.asks && page.lv.why !== "package"; sym: "difference"; icon: "\uf03a"; text: I18n.t("See the changes"); onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/commits/main"]) }
+                            Btn { visible: page.asks; variant: "text"; text: I18n.t("Not now"); onClicked: page.said = true }
+                            Btn { visible: !page.running && !page.asks && !page.justDone && (page.hasUpdate || page.failed); primary: true; sym: "download"; icon: ""
+                                text: page.failed ? I18n.t("Try again") : I18n.t("Update now"); onClicked: page.update(false) }
+                            Btn { visible: !page.running && !page.asks && !page.justDone; sym: "refresh"; icon: ""; primary: !page.hasUpdate && !page.failed
+                                text: page.checking ? I18n.t("Checking...") : I18n.t("Check for updates"); onClicked: page.check() }
+                            Btn { visible: page.running; sym: "hourglass_top"; icon: ""; variant: "text"; text: I18n.t("You can close Settings: it keeps going"); onClicked: {} }
+                        }
+                    }
+                }
+                T { visible: !!page.st.error && !page.running; text: I18n.t("Could not reach GitHub: %1", page.st.error || ""); font.pixelSize: 12; color: M3.inkDim
+                    leftPadding: 6; width: parent.width; wrapMode: Text.WordWrap }
+
+                // ---------- what the update is doing, live ----------
+                SectionTitle {
+                    visible: page.running || page.steps.length > 0
+                    text: page.running ? I18n.t("Now") : I18n.t("Last update")
+                    sub: page.running ? I18n.t("Every step, as it happens.")
+                        : (page.lv.ended ? I18n.t("Finished %1, took %2.", page.ago(page.lv.ended), page.fmtTime(page.lv.ended - page.lv.started)) : "")
+                }
+                Rectangle {
+                    id: logBox
+                    visible: page.running || page.steps.length > 0
+                    width: parent.width
+                    height: Math.min(420, Math.max(80, stepList.contentHeight + 24))
+                    radius: M3.sq ? 0 : (M3.rL)
+                    color: M3.card
+                    border.width: 1; border.color: M3.outlineVariant
+                    clip: true
+                    ListView {
+                        id: stepList
+                        anchors.fill: parent; anchors.margins: 12
+                        model: page.steps
+                        spacing: 2
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+                        // the newest step stays in view while it runs
+                        onCountChanged: if (page.running) Qt.callLater(function() { stepList.positionViewAtEnd() })
+                        WheelScroll { flick: stepList }
+                        add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 220 } NumberAnimation { properties: "x"; from: 14; to: 0; duration: 260; easing.type: Easing.OutCubic } }
+                        delegate: Item {
+                            width: stepList.width
+                            height: modelData.k === "title" ? 34 : (modelData.k === "note" ? Math.max(18, nt.implicitHeight + 2) : Math.max(28, stx.implicitHeight + 8))
+                            // a section of the installer
+                            T { visible: modelData.k === "title"; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; x: 4
+                                text: modelData.t; font.pixelSize: 12; font.weight: Font.DemiBold; color: M3.primary; font.letterSpacing: 0.4 }
+                            // a step: a spinner while it runs, then ✔ or ✘
+                            Item {
+                                visible: modelData.k !== "title" && modelData.k !== "note"
+                                anchors.fill: parent
+                                Rectangle {
+                                    id: dot
+                                    x: 2; anchors.verticalCenter: parent.verticalCenter
+                                    width: 20; height: 20; radius: M3.sq ? 0 : (10)
+                                    color: modelData.k === "ok" ? M3.alpha(M3.primary, 0.18)
+                                        : modelData.k === "fail" ? M3.alpha(M3.error, 0.2)
+                                        : modelData.k === "warn" ? M3.alpha("#E8B04A", 0.2) : "transparent"
+                                    // the spinner: an arc that turns
+                                    Canvas {
+                                        anchors.fill: parent
+                                        visible: modelData.k === "run"
+                                        onPaint: { const c = getContext("2d"); c.reset(); c.lineWidth = 2.4; c.lineCap = "round"; c.strokeStyle = M3.primary
+                                            c.beginPath(); c.arc(10, 10, 7.5, 0, Math.PI * 1.4); c.stroke() }
+                                        RotationAnimation on rotation { running: modelData.k === "run" && page.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
+                                    }
+                                    T { visible: modelData.k !== "run"; anchors.centerIn: parent; font.pixelSize: 11; font.bold: true
+                                        text: modelData.k === "ok" ? "✓" : modelData.k === "fail" ? "✕" : modelData.k === "warn" ? "!" : "•"
+                                        color: modelData.k === "ok" ? M3.primary : modelData.k === "fail" ? M3.error : modelData.k === "warn" ? "#E8B04A" : M3.inkDim }
+                                }
+                                T {
+                                    id: stx
+                                    x: 32; anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width - 36
+                                    text: modelData.t
+                                    wrapMode: Text.WordWrap
+                                    font.pixelSize: 13
+                                    font.weight: modelData.k === "run" ? Font.Medium : Font.Normal
+                                    color: modelData.k === "run" ? M3.ink : (modelData.k === "fail" ? M3.error : (modelData.k === "info" ? M3.inkDim : M3.ink))
+                                    opacity: modelData.k === "ok" ? 0.82 : 1
+                                }
+                            }
+                            T { id: nt; visible: modelData.k === "note"; x: 32; width: parent.width - 36; text: modelData.t; wrapMode: Text.WordWrap
+                                font.pixelSize: 11; color: M3.inkDim }
+                        }
+                    }
                 }
                 Row {
+                    visible: page.finished
                     spacing: 8
-                    topPadding: 6
-                    Btn { visible: page.asks; primary: true; sym: "check"; icon: "\uf00c"; text: I18n.t("Yes, update"); onClicked: page.update(false, true) }
-                    Btn { visible: page.asks && page.lv.why !== "package"; sym: "difference"; icon: "\uf03a"; text: I18n.t("See the changes"); onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/commits/main"]) }
-                    Btn { visible: page.asks; variant: "text"; text: I18n.t("Not now"); onClicked: page.said = true }
-                    Btn { visible: !page.running && !page.asks && !page.justDone && (page.hasUpdate || page.failed); primary: true; sym: "download"; icon: ""
-                        text: page.failed ? I18n.t("Try again") : I18n.t("Update now"); onClicked: page.update(false) }
-                    Btn { visible: !page.running && !page.asks && !page.justDone; sym: "refresh"; icon: ""; primary: !page.hasUpdate && !page.failed
-                        text: page.checking ? I18n.t("Checking...") : I18n.t("Check for updates"); onClicked: page.check() }
-                    Btn { visible: page.running; sym: "hourglass_top"; icon: ""; variant: "text"; text: I18n.t("You can close Settings: it keeps going"); onClicked: {} }
+                    Btn { text: I18n.t("Full log"); sym: "description"; icon: ""; variant: "tonal"
+                        onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.cache/rice/update-live.log"]) }
                 }
-            }
-        }
-        T { visible: !!page.st.error && !page.running; text: I18n.t("Could not reach GitHub: %1", page.st.error || ""); font.pixelSize: 12; color: M3.inkDim
-            leftPadding: 6; width: parent.width; wrapMode: Text.WordWrap }
 
-        // ---------- what the update is doing, live ----------
-        SectionTitle {
-            visible: page.running || page.steps.length > 0
-            text: page.running ? I18n.t("Now") : I18n.t("Last update")
-            sub: page.running ? I18n.t("Every step, as it happens.")
-                : (page.lv.ended ? I18n.t("Finished %1, took %2.", page.ago(page.lv.ended), page.fmtTime(page.lv.ended - page.lv.started)) : "")
-        }
-        Rectangle {
-            id: logBox
-            visible: page.running || page.steps.length > 0
-            width: parent.width
-            height: Math.min(420, Math.max(80, stepList.contentHeight + 24))
-            radius: M3.sq ? 0 : (M3.rL)
-            color: M3.surfaceC
-            border.width: 1; border.color: M3.outlineVariant
-            clip: true
-            ListView {
-                id: stepList
-                anchors.fill: parent; anchors.margins: 12
-                model: page.steps
-                spacing: 2
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
-                // the newest step stays in view while it runs
-                onCountChanged: if (page.running) Qt.callLater(function() { stepList.positionViewAtEnd() })
-                WheelScroll { flick: stepList }
-                add: Transition { NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 220 } NumberAnimation { properties: "x"; from: 14; to: 0; duration: 260; easing.type: Easing.OutCubic } }
-                delegate: Item {
-                    width: stepList.width
-                    height: modelData.k === "title" ? 34 : (modelData.k === "note" ? Math.max(18, nt.implicitHeight + 2) : Math.max(28, stx.implicitHeight + 8))
-                    // a section of the installer
-                    T { visible: modelData.k === "title"; anchors.bottom: parent.bottom; anchors.bottomMargin: 4; x: 4
-                        text: modelData.t; font.pixelSize: 12; font.weight: Font.DemiBold; color: M3.primary; font.letterSpacing: 0.4 }
-                    // a step: a spinner while it runs, then ✔ or ✘
-                    Item {
-                        visible: modelData.k !== "title" && modelData.k !== "note"
-                        anchors.fill: parent
-                        Rectangle {
-                            id: dot
-                            x: 2; anchors.verticalCenter: parent.verticalCenter
-                            width: 20; height: 20; radius: M3.sq ? 0 : (10)
-                            color: modelData.k === "ok" ? M3.alpha(M3.primary, 0.18)
-                                : modelData.k === "fail" ? M3.alpha(M3.error, 0.2)
-                                : modelData.k === "warn" ? M3.alpha("#E8B04A", 0.2) : "transparent"
-                            // the spinner: an arc that turns
-                            Canvas {
-                                anchors.fill: parent
-                                visible: modelData.k === "run"
-                                onPaint: { const c = getContext("2d"); c.reset(); c.lineWidth = 2.4; c.lineCap = "round"; c.strokeStyle = M3.primary
-                                    c.beginPath(); c.arc(10, 10, 7.5, 0, Math.PI * 1.4); c.stroke() }
-                                RotationAnimation on rotation { running: modelData.k === "run" && page.visible; from: 0; to: 360; duration: 900; loops: Animation.Infinite }
-                            }
-                            T { visible: modelData.k !== "run"; anchors.centerIn: parent; font.pixelSize: 11; font.bold: true
-                                text: modelData.k === "ok" ? "✓" : modelData.k === "fail" ? "✕" : modelData.k === "warn" ? "!" : "•"
-                                color: modelData.k === "ok" ? M3.primary : modelData.k === "fail" ? M3.error : modelData.k === "warn" ? "#E8B04A" : M3.inkDim }
-                        }
-                        T {
-                            id: stx
-                            x: 32; anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 36
-                            text: modelData.t
-                            wrapMode: Text.WordWrap
-                            font.pixelSize: 13
-                            font.weight: modelData.k === "run" ? Font.Medium : Font.Normal
-                            color: modelData.k === "run" ? M3.ink : (modelData.k === "fail" ? M3.error : (modelData.k === "info" ? M3.inkDim : M3.ink))
-                            opacity: modelData.k === "ok" ? 0.82 : 1
-                        }
+                // ---------- what is new ----------
+                SectionTitle {
+                    visible: (page.st.news || []).length > 0
+                    text: page.hasUpdate ? I18n.t("What is new in V%1", page.st.latest) : I18n.t("New in V%1", page.st.installed || "")
+                }
+                Column {
+                    visible: (page.st.news || []).length > 0
+                    width: parent.width
+                    spacing: 6
+                    Repeater {
+                        model: page.st.news || []
+                        delegate: NewsRow { required property string modelData; required property int index; line: modelData; nth: index }
                     }
-                    T { id: nt; visible: modelData.k === "note"; x: 32; width: parent.width - 36; text: modelData.t; wrapMode: Text.WordWrap
-                        font.pixelSize: 11; color: M3.inkDim }
+                    Btn { text: I18n.t("All changes on GitHub"); sym: "open_in_new"; icon: ""; variant: "text"
+                        onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/blob/main/CHANGELOG.md"]) }
                 }
-            }
-        }
-        Row {
-            visible: page.finished
-            spacing: 8
-            Btn { text: I18n.t("Full log"); sym: "description"; icon: ""; variant: "tonal"
-                onClicked: Quickshell.execDetached(["xdg-open", Quickshell.env("HOME") + "/.cache/rice/update-live.log"]) }
-        }
-
-        // ---------- what is new ----------
-        SectionTitle {
-            visible: (page.st.news || []).length > 0
-            text: page.hasUpdate ? I18n.t("What is new in V%1", page.st.latest) : I18n.t("New in V%1", page.st.installed || "")
-        }
-        Column {
-            visible: (page.st.news || []).length > 0
-            width: parent.width
-            spacing: 6
-            Repeater {
-                model: page.st.news || []
-                delegate: NewsRow { required property string modelData; required property int index; line: modelData; nth: index }
-            }
-            Btn { text: I18n.t("All changes on GitHub"); sym: "open_in_new"; icon: ""; variant: "text"
-                onClicked: Quickshell.execDetached(["xdg-open", "https://github.com/shadowww-dev/DarkShadowShell/blob/main/CHANGELOG.md"]) }
-        }
-        // V5.03: the version you have, in the What's new dialog
-        Btn { text: I18n.t("What's new in my version"); sym: "new_releases"; icon: ""; variant: "tonal"
-            onClicked: if (page.ctl && page.ctl.showWhatsNew) page.ctl.showWhatsNew() }
-
-        // ---------- more ----------
-        SectionTitle { text: I18n.t("More"); sub: I18n.t("Updates here bring the shell, its apps and your configs. New system packages need your password, so they update in a terminal.") }
-        Rectangle {
-            width: parent.width
-            height: 70
-            radius: M3.sq ? 0 : (M3.rM)
-            color: M3.surfaceC
-            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: M3.sq ? 0 : (20); color: M3.secondaryContainer
-                Icon { anchors.centerIn: parent; name: "terminal"; glyph: ""; size: 18; color: M3.inkSecondaryC } }
-            Column {
-                x: 68; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 68 - pkgBtn.width - 28
-                spacing: 2
-                T { text: I18n.t("Update with packages"); font.pixelSize: 14; font.weight: Font.Medium }
-                T { text: I18n.t("The full update in a terminal: packages too (asks for your password)."); font.pixelSize: 11; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
-            }
-            Btn { id: pkgBtn; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                enabled: !page.running; text: I18n.t("Open"); sym: "open_in_new"; icon: ""; onClicked: page.update(true) }
-        }
-        ToggleRow {
-            label: I18n.t("A copy of your settings before every update"); desc: I18n.t("The last five are kept in ~/DarkShadow-backups/before-updates"); dflt: true; checked: page.snap
-            onToggled: function(v) { page.snap = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "snapshot", v ? "on" : "off"]) }
-        }
-        // V9.2.1: something is wrong with the new version: the one before it again
-        Rectangle {
-            visible: page.older !== ""
-            width: parent.width
-            height: 70
-            radius: M3.sq ? 0 : (M3.rM)
-            color: M3.surfaceC
-            Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: M3.sq ? 0 : (20); color: M3.secondaryContainer
-                Icon { anchors.centerIn: parent; name: "history"; glyph: "\uf1da"; size: 18; color: M3.inkSecondaryC } }
-            Column {
-                x: 68; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 68 - backBtns.width - 28
-                spacing: 2
-                T { text: page.sure ? I18n.t("Really go back to V%1?", page.older) : I18n.t("Go back to V%1", page.older); font.pixelSize: 14; font.weight: Font.Medium }
-                T { text: I18n.t("Your settings stay. Update again whenever you like."); font.pixelSize: 11; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
-            }
-            Row { id: backBtns; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 6
-                Btn { visible: page.sure; variant: "text"; text: I18n.t("Not now"); onClicked: page.sure = false }
-                Btn { enabled: !page.running; primary: page.sure; text: page.sure ? I18n.t("Yes, go back") : I18n.t("Go back"); sym: "history"; icon: "\uf1da"
-                    onClicked: if (page.sure) page.goBack(); else page.sure = true }
-            }
-        }
+                // V5.03: the version you have, in the What's new dialog
+                Btn { text: I18n.t("What's new in my version"); sym: "new_releases"; icon: ""; variant: "tonal"
+                    onClicked: if (page.ctl && page.ctl.showWhatsNew) page.ctl.showWhatsNew() }
+        } } }
+        Part { of: "more"; sourceComponent: Component { FoldColumn { foldId: "update-more"
+                // ---------- more ----------
+                T { kind: "reading"; width: parent.width; leftPadding: 6; rightPadding: 6; bottomPadding: 4; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkDim; text: I18n.t("Updates here bring the shell, its apps and your configs. New system packages need your password, so they update in a terminal.") }
+                Rectangle {
+                    width: parent.width
+                    height: 70
+                    radius: M3.sq ? 0 : (M3.rM)
+                    color: M3.card
+                    Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: M3.sq ? 0 : (20); color: M3.secondaryContainer
+                        Icon { anchors.centerIn: parent; name: "terminal"; glyph: ""; size: 18; color: M3.inkSecondaryC } }
+                    Column {
+                        x: 68; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 68 - pkgBtn.width - 28
+                        spacing: 2
+                        T { text: I18n.t("Update with packages"); font.pixelSize: 14; font.weight: Font.Medium }
+                        T { text: I18n.t("The full update in a terminal: packages too (asks for your password)."); font.pixelSize: 11; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+                    }
+                    Btn { id: pkgBtn; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
+                        enabled: !page.running; text: I18n.t("Open"); sym: "open_in_new"; icon: ""; onClicked: page.update(true) }
+                }
+                ToggleRow {
+                    label: I18n.t("A copy of your settings before every update"); desc: I18n.t("The last five are kept in ~/DarkShadow-backups/before-updates"); dflt: true; checked: page.snap
+                    onToggled: function(v) { page.snap = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-update", "snapshot", v ? "on" : "off"]) }
+                }
+                // V9.2.1: something is wrong with the new version: the one before it again
+                Rectangle {
+                    visible: page.older !== ""
+                    width: parent.width
+                    height: 70
+                    radius: M3.sq ? 0 : (M3.rM)
+                    color: M3.card
+                    Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; height: 40; radius: M3.sq ? 0 : (20); color: M3.secondaryContainer
+                        Icon { anchors.centerIn: parent; name: "history"; glyph: "\uf1da"; size: 18; color: M3.inkSecondaryC } }
+                    Column {
+                        x: 68; anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 68 - backBtns.width - 28
+                        spacing: 2
+                        T { text: page.sure ? I18n.t("Really go back to V%1?", page.older) : I18n.t("Go back to V%1", page.older); font.pixelSize: 14; font.weight: Font.Medium }
+                        T { text: I18n.t("Your settings stay. Update again whenever you like."); font.pixelSize: 11; color: M3.inkDim; width: parent.width; elide: Text.ElideRight }
+                    }
+                    Row { id: backBtns; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                        Btn { visible: page.sure; variant: "text"; text: I18n.t("Not now"); onClicked: page.sure = false }
+                        Btn { enabled: !page.running; primary: page.sure; text: page.sure ? I18n.t("Yes, go back") : I18n.t("Go back"); sym: "history"; icon: "\uf1da"
+                            onClicked: if (page.sure) page.goBack(); else page.sure = true }
+                    }
+                }
+        } } }
     }
 }

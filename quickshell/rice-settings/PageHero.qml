@@ -14,11 +14,15 @@ Rectangle {
     height: isHome ? 184 : (bare ? 78 : 104)
     Behavior on height { NumberAnimation { duration: M3.d(M3.bouncy ? 520 : 380); easing.type: M3.bouncy ? Easing.OutBack : Easing.OutCubic; easing.overshoot: 0.7 * Prefs.bounce } }
     radius: M3.sq ? 0 : M3.rXL
-    color: bare ? M3.alpha(M3.primaryContainer, 0) : M3.primaryContainer
+    // V9.2.7: soft: a hint of your color, the blur is seen through it; color: filled, as in 9.2.2; plain: only the words
+    readonly property string look: Prefs.hero
+    readonly property bool plain: bare || look === "plain"
+    readonly property color words: plain ? M3.ink : M3.inkPrimaryC
+    color: M3.alpha(M3.primaryContainer, plain ? 0 : look === "color" ? 1 : Math.min(1, M3.cardA * 0.85))
     Behavior on color { ColorAnimation { duration: 280 } }
     clip: true
 
-    Drift { id: drift; running: ph.live && !ph.bare; opacity: ph.bare ? 0 : 1; from: ph.isHome ? 0.36 : 0.3; seed: 3; Behavior on opacity { NumberAnimation { duration: 260 } } }
+    Drift { id: drift; running: ph.live && !ph.bare && Prefs.shapes && ph.visible; opacity: ph.bare || !Prefs.shapes ? 0 : 1; from: ph.isHome ? 0.36 : 0.3; seed: 3; Behavior on opacity { NumberAnimation { duration: 260 } } }
 
     // what is on the card now; it follows the page a moment later, when the old words are gone
     property int shown: win.page
@@ -51,8 +55,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: ph.width - x - ph.roomRight
             spacing: 2
-            T { kind: "title"; text: ph.pg.name ? I18n.t(ph.pg.name) : ""; font.pixelSize: 29; font.weight: Font.Bold; color: ph.bare ? M3.ink : M3.inkPrimaryC; width: parent.width; elide: Text.ElideRight }
-            T { kind: "reading"; text: ph.win.subOf(ph.shown); font.pixelSize: 13; color: ph.bare ? M3.inkDim : M3.alpha(M3.inkPrimaryC, 0.78); width: parent.width; elide: Text.ElideRight }
+            T { kind: "title"; text: ph.pg.name ? I18n.t(ph.pg.name) : ""; font.pixelSize: 29; font.weight: Font.Bold; color: ph.words; width: parent.width; elide: Text.ElideRight }
+            T { kind: "reading"; text: ph.win.subOf(ph.shown); font.pixelSize: 13; color: ph.plain ? M3.inkDim : M3.alpha(M3.inkPrimaryC, 0.78); width: parent.width; elide: Text.ElideRight }
         }
     }
 
@@ -77,9 +81,9 @@ Rectangle {
             width: ph.width - 28 - (low ? 20 : ph.roomRight + 180)
             spacing: 6
             T { kind: "title"; text: ph.home ? ph.home.greeting() + ", " + (ph.home.user || "").charAt(0).toUpperCase() + (ph.home.user || "").slice(1) : ""
-                font.pixelSize: 32; font.weight: Font.Medium; color: M3.inkPrimaryC; width: parent.width; elide: Text.ElideRight }
+                font.pixelSize: 32; font.weight: Font.Medium; color: ph.words; width: parent.width; elide: Text.ElideRight }
             T { text: ph.home ? ph.home.now.toLocaleDateString(I18n.loc, "dddd, d MMMM") + "  \u00b7  " + ph.home.now.toLocaleTimeString(I18n.loc, "HH:mm") : ""
-                color: M3.alpha(M3.inkPrimaryC, 0.8); font.pixelSize: 14 }
+                color: M3.alpha(ph.words, 0.8); font.pixelSize: 14 }
             Flow {
                 width: parent.width
                 spacing: 6
@@ -95,14 +99,14 @@ Rectangle {
                         height: 30
                         width: chip.implicitWidth + 24
                         radius: M3.sq ? 0 : 15
-                        color: M3.alpha(M3.inkPrimaryC, chM.containsMouse && modelData.p >= 0 ? 0.2 : 0.12)
+                        color: M3.alpha(ph.words, chM.containsMouse && modelData.p >= 0 ? 0.2 : 0.12)
                         Behavior on color { ColorAnimation { duration: 120 } }
                         Row {
                             id: chip
                             anchors.centerIn: parent
                             spacing: 7
-                            Icon { name: modelData.s; glyph: modelData.i; size: 14; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
-                            T { text: modelData.t; font.pixelSize: 12; color: M3.inkPrimaryC; anchors.verticalCenter: parent.verticalCenter }
+                            Icon { name: modelData.s; glyph: modelData.i; size: 14; color: ph.words; anchors.verticalCenter: parent.verticalCenter }
+                            T { text: modelData.t; font.pixelSize: 12; color: ph.words; anchors.verticalCenter: parent.verticalCenter }
                         }
                         MouseArea { id: chM; anchors.fill: parent; hoverEnabled: true; enabled: modelData.p >= 0; cursorShape: Qt.PointingHandCursor; onClicked: ph.win.page = modelData.p }
                     }

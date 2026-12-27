@@ -53,7 +53,7 @@ Item {
         Rectangle {
             visible: page.pick !== null
             width: parent.width; height: visible ? 500 : 0
-            radius: M3.sq ? 0 : M3.rXL; color: M3.surfaceC; clip: true
+            radius: M3.sq ? 0 : M3.rXL; color: M3.card; clip: true
             Item { x: 22; y: 20; width: 72; height: 72
                 Rectangle { anchors.fill: parent; radius: M3.sq ? 0 : 24; color: M3.surfaceHighest }
                 Image { anchors.centerIn: parent; width: 48; height: 48; sourceSize: Qt.size(96, 96); source: page.pick ? Icons.get(page.pick.icon, "application-x-executable") : ""; asynchronous: true } }
@@ -89,7 +89,7 @@ Item {
         // ---------- add one ----------
         SectionTitle { text: I18n.t("Make one"); sym: "add_circle"; sub: I18n.t("A website or a command becomes an app: in the launcher, the dock and every menu"); topPadding: page.pick ? 22 : 6 }
         Rectangle {
-            width: parent.width; height: mk.implicitHeight + 36; radius: M3.sq ? 0 : M3.rXL; color: M3.surfaceC
+            width: parent.width; height: mk.implicitHeight + 36; radius: M3.sq ? 0 : M3.rXL; color: M3.card
             Column {
                 id: mk
                 x: 18; y: 18; width: parent.width - 36; spacing: 12
@@ -119,7 +119,7 @@ Item {
                     required property var modelData
                     readonly property bool on: !!page.pick && page.pick.id === modelData.id
                     width: Math.floor((grid.width - (grid.cols - 1) * 8) / grid.cols); height: 112
-                    radius: M3.sq ? 0 : (acm.pressed ? 18 : M3.rL); color: on ? M3.secondaryContainer : acm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    radius: M3.sq ? 0 : (acm.pressed ? 18 : M3.rL); color: on ? M3.secondaryContainer : acm.containsMouse ? M3.cardHi : M3.card
                     Behavior on color { ColorAnimation { duration: 130 } } Behavior on radius { NumberAnimation { duration: 160 } }
                     Image { anchors.horizontalCenter: parent.horizontalCenter; y: 16; width: 46; height: 46; sourceSize: Qt.size(92, 92); source: Icons.get(ac.modelData.icon, "application-x-executable"); asynchronous: true
                         scale: acm.containsMouse ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } } }

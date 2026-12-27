@@ -67,123 +67,103 @@ Item {
         { key: "decoration.blur.popups", type: "toggle", label: I18n.t("Blur popups"), desc: I18n.t("Also blur menus and popups") }
     ]
 
-    Flow {
-        id: tabsFlow
-        x: 24
-        y: 4
-        width: parent.width - 48
-        spacing: 6
-        Repeater {
-            model: page.tabs
-            delegate: Rectangle {
-                width: tabText.implicitWidth + 24
-                height: 30
-                radius: M3.sq ? 0 : (9)
-                color: page.tab === index ? M3.primary : (tabMouse.containsMouse ? M3.surfaceHighest : M3.surfaceHigh)
-                border.width: 1
-                border.color: M3.surfaceHighest
-                Behavior on color { ColorAnimation { duration: 140 } }
-                T {
-                    id: tabText
-                    anchors.centerIn: parent
-                    text: I18n.t(modelData)
-                    font.pixelSize: 12
-                    color: page.tab === index ? M3.inkPrimary : M3.ink
-                }
-                MouseArea {
-                    id: tabMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: page.tab = index
+    PageScroll {
+        id: ps
+        anchors.fill: parent
+        side: 24
+        Flow {
+            id: tabsFlow
+            width: parent.width
+            spacing: 6
+            Repeater {
+                model: page.tabs
+                delegate: Rectangle {
+                    width: tabText.implicitWidth + 24
+                    height: 30
+                    radius: M3.sq ? 0 : (9)
+                    color: page.tab === index ? M3.primary : (tabMouse.containsMouse ? M3.surfaceHighest : M3.surfaceHigh)
+                    border.width: 1
+                    border.color: M3.surfaceHighest
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                    T {
+                        id: tabText
+                        anchors.centerIn: parent
+                        text: I18n.t(modelData)
+                        font.pixelSize: 12
+                        color: page.tab === index ? M3.inkPrimary : M3.ink
+                    }
+                    MouseArea {
+                        id: tabMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: page.tab = index
+                    }
                 }
             }
         }
-    }
 
-    // V5.00: Minimal mode sets the corners, the frames and the shadows (and with Solid windows the blur and the
-    // transparency): said here, so a slider that seems to do nothing is not a mystery
-    Rectangle {
-        id: minNote
-        visible: M3.sq
-        x: 24; y: tabsFlow.y + tabsFlow.height + 12
-        width: parent.width - 48
-        height: visible ? minText.implicitHeight + 24 : 0
-        radius: M3.sq ? 0 : 14
-        color: M3.surfaceHigh
-        border.width: 1; border.color: M3.primary
-        T {
-            id: minText
-            x: 14; y: 12
-            width: parent.width - 28 - minOff.width - 12
-            wrapMode: Text.WordWrap
-            font.pixelSize: 13
-            color: M3.ink
-            text: I18n.t("Minimal mode is on: it decides the corners, the border width and the shadows")
-                + (M3.minSolid ? I18n.t(", and with Solid windows the blur and the transparency too") : "")
-                + I18n.t(". What you change here is saved and comes back when Minimal mode is off.")
+        // V5.00: Minimal mode sets the corners, the frames and the shadows (and with Solid windows the blur and the
+        // transparency): said here, so a slider that seems to do nothing is not a mystery
+        Rectangle {
+            id: minNote
+            visible: M3.sq
+            width: parent.width
+            height: visible ? minText.implicitHeight + 24 : 0
+            radius: M3.sq ? 0 : 14
+            color: M3.surfaceHigh
+            border.width: 1; border.color: M3.primary
+            T {
+                id: minText
+                x: 14; y: 12
+                width: parent.width - 28 - minOff.width - 12
+                wrapMode: Text.WordWrap
+                font.pixelSize: 13
+                color: M3.ink
+                text: I18n.t("Minimal mode is on: it decides the corners, the border width and the shadows")
+                    + (M3.minSolid ? I18n.t(", and with Solid windows the blur and the transparency too") : "")
+                    + I18n.t(". What you change here is saved and comes back when Minimal mode is off.")
+            }
+            Pill {
+                id: minOff
+                anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+                label: I18n.t("Turn off Minimal mode")
+                onClicked: { M3.sq = false; M3.minSolid = false; minOffP.running = true }
+            }
+            Process { id: minOffP; command: ["bash", "-c", "\"$HOME/.local/bin/rice-minimal\" off"] }
         }
-        Pill {
-            id: minOff
-            anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-            label: I18n.t("Turn off Minimal mode")
-            onClicked: { M3.sq = false; M3.minSolid = false; minOffP.running = true }
-        }
-        Process { id: minOffP; command: ["bash", "-c", "\"$HOME/.local/bin/rice-minimal\" off"] }
-    }
-
-    Flickable {
-        id: flick
-        x: 0
-        y: tabsFlow.y + tabsFlow.height + 14 + (minNote.visible ? minNote.height + 10 : 0)
-        width: parent.width
-        height: parent.height - y - 52
-        contentWidth: width
-        contentHeight: contentLoader.height + 30
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-
-        Behavior on contentY {
-            enabled: !flick.dragging && !flick.flicking && !flickWheel.active
-            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-        }
-
-        WheelScroll { id: flickWheel; flick: flick }
-
         Loader {
             id: contentLoader
-            x: 24
-            width: flick.width - 48
+            width: parent.width
+            transform: Translate { id: tabRise }
             sourceComponent: page.comps[page.tab]
-            onSourceComponentChanged: flick.contentY = 0
+            onSourceComponentChanged: ps.body.contentY = 0
             onLoaded: tabFade.restart()
             ParallelAnimation {
                 id: tabFade
                 NumberAnimation { target: contentLoader; property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-                NumberAnimation { target: contentLoader; property: "y"; from: 14; to: 0; duration: 280; easing.type: Easing.OutCubic }
+                NumberAnimation { target: tabRise; property: "y"; from: 14; to: 0; duration: 280; easing.type: Easing.OutCubic }
             }
         }
-    }
-
-    Row {
-        x: 24
-        y: parent.height - 42
-        spacing: 8
-        Pill { label: I18n.t("Reload ") + page.wmName; onClicked: page.ctl.hrun(["reload"], page.wmName + " reloaded") }
-        Pill {
-            label: page.confirmReset ? I18n.t("Click again to reset") : I18n.t("Reset everything")
-            onClicked: {
-                if (page.confirmReset) {
-                    page.confirmReset = false
-                    page.ctl.hrun(["reset-all"], "All changes reset")
-                } else {
-                    page.confirmReset = true
-                    resetTimer.restart()
+        Row {
+            topPadding: 8
+            spacing: 8
+            Pill { label: I18n.t("Reload ") + page.wmName; onClicked: page.ctl.hrun(["reload"], page.wmName + " reloaded") }
+            Pill {
+                label: page.confirmReset ? I18n.t("Click again to reset") : I18n.t("Reset everything")
+                onClicked: {
+                    if (page.confirmReset) {
+                        page.confirmReset = false
+                        page.ctl.hrun(["reset-all"], "All changes reset")
+                    } else {
+                        page.confirmReset = true
+                        resetTimer.restart()
+                    }
                 }
             }
         }
+        Timer { id: resetTimer; interval: 4000; onTriggered: page.confirmReset = false }
     }
-    Timer { id: resetTimer; interval: 4000; onTriggered: page.confirmReset = false }
 
     Component { id: gapsC; OptionsList { ctl: page.ctl; specs: page.fit(page.gapsSpec) } }
 

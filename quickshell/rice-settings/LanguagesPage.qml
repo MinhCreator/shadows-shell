@@ -45,7 +45,7 @@ Item {
             width: parent.width
             height: 132
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             Blob { width: 220; height: 220; x: parent.width - 150; y: -50; kind: "flower"; color: M3.alpha(M3.ink, 0.06) }
             Icon { x: 24; y: 22; name: "translate"; glyph: ""; size: 20; color: M3.alpha(M3.ink, 0.75) }
@@ -85,7 +85,7 @@ Item {
                     width: flow.cw
                     height: 64
                     radius: M3.sq ? 0 : (M3.rL)
-                    color: on ? M3.secondaryContainer : (hov.hovered ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (hov.hovered ? M3.cardHi : M3.card)
                     border.width: on ? 2 : 0
                     border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }

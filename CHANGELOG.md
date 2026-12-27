@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.2.7: Settings, calmer and clearer
+- **Glass instead of dark blue.** Since 9.1.2 every surface of Settings was filled with the color of the wallpaper: on a blue one all of it turned dark blue. Now it is calm grey glass with a hint of the color, as it used to be, and more of the blur is seen through the window and its cards.
+- **Look of Settings** (Settings > Appearance): five looks with one press (Calm, Ice, Graphite, Full color as in 9.2.6, Solid), and your own: how see-through the window is, how strong the blur, how much color, and the card on top soft, filled or only words, with or without its shapes.
+- **The card on top scrolls away with the page.** It stayed there and followed you down. Far down a long page a small arrow brings you back up.
+- **Arrows.** The one beside a section's title folds it, and it stays the way you left it; a search opens it again. A click on the open group in the side folds its pages.
+- **Wallpaper is five pages now** (your wallpapers, live wallpapers, folders, change animation, picker and login) **and Motion six** (style, feel of Settings, springs, easing curves, durations, gesture + spring). The report has its own page under About, packages and the way back under Update Center.
+- **Fixed.** A setting found by the search opened its page, but the page did not go to it and did not light it up.
+
 ## V9.2.6: the controls in the middle
 - **A control center in the middle of the screen** (`SUPER + A`, `rice-dashboard controls`): what plays, big; your switches; sound, microphone and brightness as columns you pull; lock, sleep, log out, restart, shut down. It is the first side of the panel with the day and the Shadow Monitor: Tab turns it. `SUPER + N` and the bell still open the notifications at the side, and Settings > Notifications puts `SUPER + A` back there.
 - **System check** (Settings > System > System check; `rice-check`): it looks at the shell, its helpers and its crashes, Hyprland's or niri's settings, who shows the notifications, the portal, sound, network, graphics, disks, memory, heat, battery, kernel and services, and says what it found in plain words. A button puts right what it can; what needs your password opens in a terminal and shows every command. It changes nothing by itself and sends nothing.

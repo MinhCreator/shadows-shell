@@ -14,7 +14,7 @@ Rectangle {
     signal picked()
     readonly property real inner: 6
     height: 118; radius: M3.sq ? 0 : (M3.rM)
-    color: on ? M3.secondaryContainer : (ma.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+    color: on ? M3.secondaryContainer : (ma.containsMouse ? M3.cardHi : M3.card)
     Behavior on color { ColorAnimation { duration: M3.d(200) } }
     scale: ma.pressed ? 0.97 : 1
     Behavior on scale { NumberAnimation { duration: M3.d(180); easing.type: Easing.OutCubic } }

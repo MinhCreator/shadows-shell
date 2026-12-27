@@ -13,7 +13,7 @@ Rectangle {
     signal picked()
     height: 214
     radius: M3.sq ? 0 : M3.rL
-    color: on ? M3.secondaryContainer : (tm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+    color: on ? M3.secondaryContainer : (tm.containsMouse ? M3.cardHi : M3.card)
     border.width: on ? 2 : 0; border.color: M3.primary
     Behavior on color { ColorAnimation { duration: 160 } }
     scale: tm.pressed ? 0.985 : 1

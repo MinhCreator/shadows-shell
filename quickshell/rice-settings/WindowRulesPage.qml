@@ -189,7 +189,7 @@ Item {
                     readonly property string ws: String(index + 1)
                     readonly property string lay: page.spaces[ws] || ""
                     width: Math.floor((spF.width - 32) / 5); height: 128
-                    radius: M3.sq ? 0 : (spm.pressed ? 18 : M3.rL); color: lay !== "" ? M3.secondaryContainer : spm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    radius: M3.sq ? 0 : (spm.pressed ? 18 : M3.rL); color: lay !== "" ? M3.secondaryContainer : spm.containsMouse ? M3.cardHi : M3.card
                     Behavior on color { ColorAnimation { duration: 160 } } Behavior on radius { NumberAnimation { duration: 160 } }
                     // three little windows that glide into the layout; the numbers are x, y, width, height in parts
                     Item {
@@ -220,7 +220,7 @@ Item {
             model: page.rules
             delegate: Rectangle {
                 width: parent ? parent.width : 400; height: 72; radius: M3.sq ? 0 : (M3.rL)
-                color: rh.hovered ? M3.surfaceHigh : M3.surfaceC
+                color: rh.hovered ? M3.cardHi : M3.card
                 opacity: modelData.on ? 1 : 0.6
                 HoverHandler { id: rh }
                 Rectangle {
@@ -261,7 +261,7 @@ Item {
         // ---------- the editor ----------
         Rectangle {
             visible: page.editIdx !== -2
-            width: parent.width; radius: M3.sq ? 0 : (M3.rXL); color: M3.surfaceC
+            width: parent.width; radius: M3.sq ? 0 : (M3.rXL); color: M3.card
             border.width: 2; border.color: M3.alpha(M3.primary, 0.5)
             height: ed.implicitHeight + 40
             Column {

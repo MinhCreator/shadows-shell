@@ -73,7 +73,7 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: M3.sq ? 0 : (M3.rL)
-                        color: cm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                        color: cm.containsMouse ? M3.cardHi : M3.card
                         border.width: card.on ? 2 : 0
                         border.color: M3.primary
                         Behavior on color { ColorAnimation { duration: 160 } }

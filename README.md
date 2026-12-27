@@ -192,6 +192,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Care** | Settings > System > Care: what the shell uses part by part with one-click fixes, updates for the whole system (a snapshot first with snapper or timeshift), cleaning up, and **your whole setup in one backup file** to put back anywhere |
 | **Styles** | Settings > Appearance > Themes: 16 styles, among them Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Everforest, Kanagawa, Luxe, OLED, Brutal and Sakura. One click sets the colors, shapes, bar, fonts, notifications and lock screen together |
 | **Controls** | `SUPER + A`: a panel in the middle with your switches, the music, the sound as columns and the way out; Tab turns it to the day (`SUPER + ALT + D`) and the Shadow Monitor |
+| **Look of Settings** | Settings > Appearance: how see-through Settings is, how much blur and color, five ready looks; sections fold with an arrow |
 | **System check** | Settings > System: what is all right with the shell and the computer, what is not, and a button that puts it right (`rice-check`) |
 | **Other desktops** | Settings > System: which desktop comes at the next login, and the shell on Hyprland and niri side by side |
 | **Clips** | your recordings cut, resized (wide, tall, square), slower or faster, under 10 MB for a chat, or as a GIF; the last moments of your screen with one key (`SUPER + SHIFT + X`, needs gpu-screen-recorder) |

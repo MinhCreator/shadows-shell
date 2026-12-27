@@ -364,7 +364,7 @@ Item {
                     readonly property bool on: page.sty === modelData.k
                     width: Math.floor((grid.width - (grid.cols - 1) * grid.spacing) / grid.cols); height: (width - 20) * 0.5 + 76
                     radius: M3.sq ? 0 : M3.rL
-                    color: on ? M3.secondaryContainer : (scM.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (scM.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 2 : 0; border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }
                     transform: Translate { y: scM.containsMouse && !scM.pressed ? -3 : 0; Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
@@ -417,7 +417,7 @@ Item {
                     readonly property bool on: page.wst === modelData.k
                     width: Math.floor((wgrid.width - (wgrid.cols - 1) * wgrid.spacing) / wgrid.cols); height: 104
                     radius: M3.sq ? 0 : M3.rM
-                    color: on ? M3.secondaryContainer : (wcM.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (wcM.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 2 : 0; border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }
                     scale: wcM.pressed ? 0.95 : 1
@@ -469,7 +469,7 @@ Item {
                     readonly property bool on: page.v("batt_style", "pixel") === modelData.k
                     width: (bg.width - (bg.columns - 1) * 10) / bg.columns; height: 116
                     radius: M3.sq ? 0 : (btm.pressed ? M3.rM : M3.rL)
-                    color: on ? M3.secondaryContainer : (btm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: on ? M3.secondaryContainer : (btm.containsMouse ? M3.cardHi : M3.card)
                     border.width: on ? 2 : 0; border.color: M3.primary
                     Behavior on color { ColorAnimation { duration: 160 } }
                     Behavior on radius { NumberAnimation { duration: M3.d(200) } }
@@ -558,7 +558,7 @@ Item {
                 delegate: Rectangle {
                     readonly property bool sel: page.v("logo", "auto") === modelData[0]
                     width: 78; height: 72; radius: M3.sq ? 0 : (14)
-                    color: sel ? M3.primary : (lgm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                    color: sel ? M3.primary : (lgm.containsMouse ? M3.cardHi : M3.card)
                     border.width: 1; border.color: sel ? M3.primary : M3.outlineVariant
                     scale: lgm.pressed ? 0.94 : 1
                     Behavior on color { ColorAnimation { duration: 120 } }
@@ -595,7 +595,7 @@ Item {
                     delegate: Rectangle {
                         readonly property bool sel: page.v("logo_color", "default") === modelData[0]
                         width: lc.implicitWidth + 48; height: 36; radius: M3.sq ? 0 : (18)
-                        color: sel ? M3.primary : (lcm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                        color: sel ? M3.primary : (lcm.containsMouse ? M3.cardHi : M3.card)
                         border.width: 1; border.color: sel ? M3.primary : M3.outlineVariant
                         Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; radius: M3.sq ? 0 : (9)
                             gradient: Gradient { GradientStop { position: 0; color: modelData[2] } GradientStop { position: 1; color: modelData[3] } } }

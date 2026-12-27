@@ -160,7 +160,7 @@ Item {
             width: parent.width
             height: useCol.height + 32
             radius: M3.sq ? 0 : M3.rL
-            color: M3.surfaceC
+            color: M3.card
             Column {
                 id: useCol
                 x: 20; y: 16
@@ -204,7 +204,7 @@ Item {
                 width: parent.width
                 height: Math.max(64, fxText.height + 28)
                 radius: M3.sq ? 0 : M3.rM
-                color: M3.surfaceC
+                color: M3.card
                 Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "bolt"; glyph: ""; size: 22; color: M3.primary }
                 T {
                     id: fxText
@@ -244,7 +244,7 @@ Item {
                 width: parent.width
                 height: umCol.height + 24
                 radius: M3.sq ? 0 : M3.rM
-                color: M3.surfaceC
+                color: M3.card
                 Column {
                     id: umCol
                     x: 18; y: 12; width: parent.width - 36; spacing: 6
@@ -291,7 +291,7 @@ Item {
                 readonly property bool on: !!page.picked[modelData.id]
                 width: parent.width; height: 58
                 radius: M3.sq ? 0 : M3.rM
-                color: M3.surfaceC
+                color: M3.card
                 opacity: modelData.size > 0 ? 1 : 0.5
                 Rectangle {
                     x: 18; anchors.verticalCenter: parent.verticalCenter
@@ -331,7 +331,7 @@ Item {
                 readonly property bool asking: page.confirm === modelData.path
                 width: parent.width; height: 62
                 radius: M3.sq ? 0 : M3.rM
-                color: M3.surfaceC
+                color: M3.card
                 Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "inventory_2"; glyph: ""; size: 22; color: M3.primary }
                 Column {
                     x: 56; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 56 - restoreBtn.width - 30

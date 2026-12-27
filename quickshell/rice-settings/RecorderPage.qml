@@ -223,7 +223,7 @@ Item {
                     height: 150
                     radius: M3.sq ? 0 : (14)
                     clip: true
-                    color: rcMouse.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    color: rcMouse.containsMouse ? M3.cardHi : M3.card
                     border.width: 1
                     border.color: rcMouse.containsMouse ? M3.outline : M3.outlineVariant
                     Behavior on color { ColorAnimation { duration: 140 } }

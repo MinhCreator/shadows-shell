@@ -95,7 +95,7 @@ Item {
 
         SectionTitle { text: I18n.t("What it counts") }
         Rectangle {
-            width: parent.width; height: 68; radius: M3.sq ? 0 : M3.rL; color: M3.surfaceC
+            width: parent.width; height: 68; radius: M3.sq ? 0 : M3.rL; color: M3.card
             Row { x: 16; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                 Repeater { model: [["kps", "Keys a second"], ["avg", "Average"], ["max", "Most"], ["total", "All of them"], ["bpm", "BPM"]]
                     Rectangle { id: sc; required property var modelData

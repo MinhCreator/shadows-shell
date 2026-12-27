@@ -153,7 +153,7 @@ Item {
             width: parent.width
             height: 196
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             Blob { width: 240; height: 240; x: parent.width - 280; y: -60; kind: "flower"; color: M3.alpha(M3.ink, 0.06) }
             T { x: 24; y: 20; text: I18n.t("KEYS TO KNOW"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
@@ -208,7 +208,7 @@ Item {
             width: parent.width; height: page.exact ? 104 : 0; visible: height > 1; clip: true
             Behavior on height { NumberAnimation { duration: M3.d(360); easing.type: Easing.OutCubic } }
             Rectangle {
-                width: parent.width; height: 104; radius: M3.sq ? 0 : M3.rXL; color: M3.surfaceC; clip: true
+                width: parent.width; height: 104; radius: M3.sq ? 0 : M3.rXL; color: M3.card; clip: true
                 Blob { width: 190; height: 190; x: 40; y: -60; kind: "flower"; color: M3.alpha(M3.ink, 0.07) }
                 Row {
                     x: 26; anchors.verticalCenter: parent.verticalCenter; spacing: 8
@@ -261,7 +261,7 @@ Item {
                     width: parent.width
                     height: list.implicitHeight
                     radius: M3.sq ? 0 : (M3.rL)
-                    color: M3.surfaceC
+                    color: M3.card
                     clip: true
                     Column {
                         id: list
@@ -389,7 +389,7 @@ Item {
                 Rectangle {
                     id: cap
                     width: parent.width; height: 64; radius: M3.sq ? 0 : (M3.rL)
-                    color: activeFocus ? M3.alpha(M3.primary, 0.10) : M3.surfaceC
+                    color: activeFocus ? M3.alpha(M3.primary, 0.10) : M3.card
                     border.width: activeFocus ? 2 : 1; border.color: activeFocus ? M3.primary : M3.outlineVariant
                     focus: true
                     T { visible: !ed.key; anchors.centerIn: parent; text: I18n.t("Press a key (a letter, a number, F1 ... F12, Print ...)"); color: M3.inkDim; font.pixelSize: 13 }

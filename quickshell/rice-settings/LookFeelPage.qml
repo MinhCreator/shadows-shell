@@ -97,7 +97,7 @@ Item {
         height: 132
         radius: M3.sq ? 0 : (on ? 28 * M3.shapeK : 18 * M3.shapeK)
         Behavior on radius { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-        color: on ? M3.primaryContainer : (tm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+        color: on ? M3.primaryContainer : (tm.containsMouse ? M3.cardHi : M3.card)
         Behavior on color { ColorAnimation { duration: 160 } }
         border.width: on ? 2 : 0
         border.color: M3.primary
@@ -158,7 +158,7 @@ Item {
             width: parent.width
             height: Math.max(240, Math.min(470, out.contentHeight + 96))
             radius: M3.sq ? 0 : (M3.rXL)
-            color: M3.surfaceC
+            color: M3.card
             clip: true
             Blob { width: 260; height: 260; x: parent.width - 190; y: -70; kind: "cookie"; color: M3.alpha(M3.ink, 0.06) }
             T { x: 22; y: 16; text: I18n.t("YOUR TERMINAL"); font.pixelSize: 11; font.weight: Font.DemiBold; font.letterSpacing: 1.2
@@ -270,7 +270,7 @@ Item {
         Rectangle {
             visible: page.ff.installed === false
             width: parent.width; height: 60; radius: M3.sq ? 0 : (M3.rL)
-            color: M3.surfaceC
+            color: M3.card
             T { x: 18; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("fastfetch is not installed"); font.pixelSize: 14 }
             Btn { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
                 text: I18n.t("Install"); sym: "download"; icon: ""; onClicked: { page.waiting = true; page.look(["install", "fastfetch"]) } }

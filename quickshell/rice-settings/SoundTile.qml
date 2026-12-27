@@ -13,7 +13,7 @@ Rectangle {
 
     height: 84
     radius: M3.sq ? 0 : (M3.rL)
-    color: selected ? M3.secondaryContainer : (m.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+    color: selected ? M3.secondaryContainer : (m.containsMouse ? M3.cardHi : M3.card)
     border.width: selected ? 2 : 0
     border.color: selected ? M3.primary : (m.containsMouse ? M3.outline : M3.surfaceHighest)
     Behavior on color { ColorAnimation { duration: 140 } }

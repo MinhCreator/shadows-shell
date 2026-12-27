@@ -15,7 +15,7 @@ Rectangle {
     width: 200
     height: 150
     radius: M3.sq ? 0 : (M3.rL)
-    color: gm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+    color: gm.containsMouse ? M3.cardHi : M3.card
     Behavior on color { ColorAnimation { duration: 140 } }
 
     // how long the spring takes to settle, in seconds (for the time axis)

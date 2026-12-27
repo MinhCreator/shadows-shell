@@ -56,7 +56,7 @@ Item {
                     width: (grid.width - 20) / 3
                     height: 92
                     radius: M3.sq ? 0 : (14)
-                    color: tm.containsMouse ? M3.surfaceHigh : M3.surfaceC
+                    color: tm.containsMouse ? M3.cardHi : M3.card
                     border.width: on ? 2 : 1
                     border.color: on ? M3.primary : (tm.containsMouse ? M3.outline : M3.surfaceHighest)
                     Behavior on border.color { ColorAnimation { duration: 140 } }

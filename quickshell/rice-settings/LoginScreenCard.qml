@@ -45,7 +45,7 @@ Column {
         height: Math.max(150, info.implicitHeight + 36)
         radius: M3.sq ? 0 : (M3.rXL)
         clip: true
-        color: M3.surfaceC
+        color: M3.card
         // a little drawing of it: a big clock, a card in the middle
         Rectangle {
             id: mini
@@ -135,7 +135,7 @@ Column {
                 required property var modelData
                 readonly property bool on: card.clock === modelData.v
                 width: 150; height: 112; radius: M3.sq ? 0 : (18)
-                color: on ? M3.primaryContainer : (cm.containsMouse ? M3.surfaceHigh : M3.surfaceC)
+                color: on ? M3.primaryContainer : (cm.containsMouse ? M3.cardHi : M3.card)
                 border.width: on ? 2 : 0; border.color: M3.primary
                 Behavior on color { ColorAnimation { duration: 160 } }
                 // the little picture

@@ -72,32 +72,42 @@ Singleton {
     readonly property real dSat: mono ? 0.14 : Math.max(0.42, pSat * 0.8)
     readonly property color primary: role(hue, pSat, 0.78, dSat, deepL(hue, dSat))
     readonly property color inkPrimary: role(hue, sat * 0.8, 0.12, sat, 0.985)
-    readonly property color primaryContainer: role(hue, sat * 0.8, 0.27, sat * 1.1, 0.85)
+    // V9.2.7: how much of the color goes into the surfaces (Appearance > Look of Settings). 9.1.2 to 9.2.6 it was all of it, which on
+    // a blue wallpaper made everything dark blue; a hint is enough, and the containers keep some more
+    property real tint: Prefs.tint / 100
+    Behavior on tint { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+    readonly property real tintS: tint
+    readonly property real tintC: 0.3 + 0.7 * tint
+    readonly property color primaryContainer: role(hue, (sat * 0.8) * tintC, 0.27, (sat * 1.1) * tintC, 0.85)
     readonly property color inkPrimaryC: role(hue, sat, 0.9, sat, 0.17)
-    readonly property color secondaryContainer: role(hue, sat * 0.62, 0.235, sat * 0.75, 0.86)
+    readonly property color secondaryContainer: role(hue, (sat * 0.62) * tintC, 0.235, (sat * 0.75) * tintC, 0.86)
     readonly property color inkSecondaryC: role(hue, sat * 0.9, 0.91, sat * 0.8, 0.17)
     readonly property color tertiary: role(hue + 0.15, mono ? 0.3 : 0.58, 0.77, mono ? 0.2 : 0.45, 0.38)
 
-    readonly property color surface: role(hue, sat * 0.5, 0.062, sat * 0.75, 0.94)
-    readonly property color surfaceLow: role(hue, sat * 0.44, 0.092, sat * 0.8, 0.972)
-    readonly property color surfaceC: role(hue, sat * 0.44, 0.132, sat * 0.6, 0.925)
-    readonly property color surfaceHigh: role(hue, sat * 0.42, 0.172, sat * 0.55, 0.895)
-    readonly property color surfaceHighest: role(hue, sat * 0.4, 0.22, sat * 0.5, 0.855)
-    readonly property color ink: role(hue, sat * 0.4, 0.93, sat * 0.4, 0.11)
-    readonly property color inkDim: role(hue, sat * 0.24, 0.74, sat * 0.24, 0.34)
-    readonly property color outline: role(hue, sat * 0.18, 0.57, sat * 0.18, 0.47)
-    readonly property color outlineVariant: role(hue, sat * 0.34, 0.27, sat * 0.34, 0.79)
+    readonly property color surface: role(hue, sat * tintS * 0.5, 0.062, sat * tintS * 0.75, 0.94)
+    readonly property color surfaceLow: role(hue, sat * tintS * 0.44, 0.092, sat * tintS * 0.8, 0.972)
+    readonly property color surfaceC: role(hue, sat * tintS * 0.44, 0.132, sat * tintS * 0.6, 0.925)
+    readonly property color surfaceHigh: role(hue, sat * tintS * 0.42, 0.172, sat * tintS * 0.55, 0.895)
+    readonly property color surfaceHighest: role(hue, sat * tintS * 0.4, 0.22, sat * tintS * 0.5, 0.855)
+    readonly property color ink: role(hue, sat * tintS * 0.4, 0.93, sat * tintS * 0.4, 0.11)
+    readonly property color inkDim: role(hue, sat * tintS * 0.24, 0.74, sat * tintS * 0.24, 0.34)
+    readonly property color outline: role(hue, sat * tintS * 0.18, 0.57, sat * tintS * 0.18, 0.47)
+    readonly property color outlineVariant: role(hue, sat * tintS * 0.34, 0.27, sat * tintS * 0.34, 0.79)
     readonly property color error: light ? "#BA1A1A" : "#FFB4AB"
     // more roles for tonal surfaces
     readonly property color secondary: role(hue, sat * 0.45, 0.76, sat * 0.45, 0.4)
-    readonly property color tertiaryContainer: role(hue + 0.15, mono ? 0.14 : 0.4, 0.26, mono ? 0.2 : 0.6, 0.86)
+    readonly property color tertiaryContainer: role(hue + 0.15, (mono ? 0.14 : 0.4) * tintC, 0.26, (mono ? 0.2 : 0.6) * tintC, 0.86)
     readonly property color inkTertiaryC: role(hue + 0.15, mono ? 0.3 : 0.6, 0.9, mono ? 0.3 : 0.6, 0.17)
     readonly property color errorContainer: light ? "#FFDAD6" : "#93000A"
     readonly property color inkErrorC: light ? "#410002" : "#FFDAD6"
-    readonly property color surfaceLowest: role(hue, sat * 0.5, 0.045, sat * 0.5, 0.995)
-    readonly property color surfaceBright: role(hue, sat * 0.38, 0.265, sat * 0.6, 0.985)
-    readonly property color inverseSurface: role(hue, sat * 0.3, 0.9, sat * 0.3, 0.2)
+    readonly property color surfaceLowest: role(hue, sat * tintS * 0.5, 0.045, sat * tintS * 0.5, 0.995)
+    readonly property color surfaceBright: role(hue, sat * tintS * 0.38, 0.265, sat * tintS * 0.6, 0.985)
+    readonly property color inverseSurface: role(hue, sat * tintS * 0.3, 0.9, sat * tintS * 0.3, 0.2)
     readonly property color inversePrimary: role(hue, sat, 0.36, sat, 0.8)
+    // the cards of a page: as see-through as the window lets them be (shell.qml says so), so the blur is seen through them too
+    property real cardA: 1
+    readonly property color card: Qt.rgba(surfaceC.r, surfaceC.g, surfaceC.b, cardA)
+    readonly property color cardHi: Qt.rgba(surfaceHigh.r, surfaceHigh.g, surfaceHigh.b, Math.min(1, cardA + 0.12))
     // the little stage behind live previews
     readonly property color stageTop: mix(surfaceHigh, primary, 0.14)
     readonly property color stageBottom: surfaceLow

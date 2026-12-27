@@ -117,7 +117,7 @@ Item {
         // ---------- what the install does ----------
         Rectangle {
             visible: page.running || page.lv.state === "failed"
-            width: parent.width; height: stl.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.surfaceC
+            width: parent.width; height: stl.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.card
             Column {
                 id: stl
                 x: 18; y: 14; width: parent.width - 36; spacing: 2
@@ -179,7 +179,7 @@ Item {
             width: parent.width; spacing: 10
             SectionTitle { text: I18n.t("Keys") }
             Rectangle {
-                width: parent.width; height: kl.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.surfaceC
+                width: parent.width; height: kl.implicitHeight + 28; radius: M3.sq ? 0 : (M3.rL); color: M3.card
                 Grid {
                     id: kl
                     x: 18; y: 14; width: parent.width - 36; columns: width > 620 ? 2 : 1; columnSpacing: 20; rowSpacing: 6

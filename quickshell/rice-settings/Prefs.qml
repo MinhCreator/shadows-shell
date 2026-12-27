@@ -45,6 +45,21 @@ Singleton {
     function setWavy(v) { wavy = v; save("wavy", v) }
     function setProgressThick(v) { progressThick = Math.max(2, Math.min(8, Math.round(v))); save("progressThick", progressThick) }
     function setShape(v) { shape = v; save("shape", v) }
+    // V9.2.7 Appearance > Look of Settings
+    property int tint: 22                 // how much of the wallpaper's color is in the surfaces: 0 grey .. 100
+    property int clear: 38                // how see-through this window is: 0 .. 75 %
+    property bool withGlass: false        // ... or as much as the rest of the shell (Glass & blur)
+    property string hero: "soft"          // the card on top of a page: soft, color, plain
+    property bool shapes: true            // the shapes that float in it
+    property var folds: ({})              // the sections you folded (SectionTitle.qml)
+    function setTint(v) { tint = Math.max(0, Math.min(100, Math.round(v))); save("tint", tint) }
+    function setClear(v) { clear = Math.max(0, Math.min(75, Math.round(v))); save("clear", clear) }
+    function setWithGlass(v) { withGlass = v; save("withGlass", v) }
+    function setHero(v) { hero = v; save("hero", v) }
+    function setShapes(v) { shapes = v; save("shapes", v) }
+    function setFold(k, v) { const f = Object.assign({}, folds); if (v) f[k] = true; else delete f[k]; folds = f; foldT.restart() }
+    // (two quick clicks: each save is a program of its own, and the first could land last)
+    Timer { id: foldT; interval: 350; onTriggered: prefs.save("folds", prefs.folds) }
     readonly property real wheel: 1.0 * scroll       // pixels per wheel unit on a page (one notch: 120 px at 1x)
     // size of the Settings window: 1 = the default size, 0.75 smaller, 1.5 bigger
     property real size: 1.0
@@ -78,6 +93,12 @@ Singleton {
                     if (typeof j.lang === "string" && /^[a-zA-Z-]{2,6}$/.test(j.lang)) prefs.lang = j.lang
                     if (j.scroll !== undefined) prefs.scroll = Math.max(0.3, Math.min(3, Number(j.scroll)))
                     if (j.motion === "standard" || j.motion === "expressive") prefs.motion = j.motion
+                    if (typeof j.tint === "number") prefs.tint = Math.max(0, Math.min(100, Math.round(j.tint)))
+                    if (typeof j.clear === "number") prefs.clear = Math.max(0, Math.min(75, Math.round(j.clear)))
+                    if (j.withGlass !== undefined) prefs.withGlass = j.withGlass === true
+                    if (["soft", "color", "plain"].indexOf(j.hero) >= 0) prefs.hero = j.hero
+                    if (j.shapes !== undefined) prefs.shapes = j.shapes !== false
+                    if (j.folds && typeof j.folds === "object" && !Array.isArray(j.folds)) prefs.folds = j.folds
                     if (j.motionSpeed !== undefined) prefs.motionSpeed = Math.max(0.5, Math.min(2, Number(j.motionSpeed)))
                     if (j.textScale !== undefined) prefs.textScale = Math.max(0.85, Math.min(1.3, Number(j.textScale)))
                     if (j.emphHeadings !== undefined) prefs.emphHeadings = j.emphHeadings === true
