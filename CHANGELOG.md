@@ -1,5 +1,8 @@
 # Changelog
 
+## V9.3.4: three new wallpapers
+- **River bridge, River morning and River sky**: photos of a quiet river under the clouds, from a friend, shared with his permission. They come with the shell (`~/Pictures/Wallpapers`), `rice-update` brings them too.
+
 ## V9.3.3: a lot of snow
 - **"A lot" is a lot now** (Settings > Appearance > Christmas > Snow > Falling snow): more flakes on the desktop that fall faster, and windows and widgets are white about five times as fast, with a thicker layer. Sweep it off and it is back in seconds. "A little" stays as it was.
 

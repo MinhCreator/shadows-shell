@@ -1,5 +1,5 @@
 {
- "version": "9.3.3",
+ "version": "9.3.4",
  "slides": [
   {
    "kind": "New features",
@@ -21,7 +21,8 @@
    "body": "Every color scheme has a small 3D scene in its own colors. Point at one to see it big before you pick it.",
    "points": [
     "The lights hang closer to the bar",
-    "Real snow on the control center"
+    "Real snow on the control center",
+    "Three new wallpapers: a quiet river"
    ],
    "page": 8
   },

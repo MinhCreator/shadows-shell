@@ -313,5 +313,7 @@ The idea of the Dynamic bar's island, a clock that grows into the player, notifi
 
 The names of the emoji come from the [Unicode CLDR](https://cldr.unicode.org) and [unicode-emoji-json](https://github.com/muan/unicode-emoji-json).
 
+The wallpapers `river-bridge`, `river-morning` and `river-sky` are photos from a friend of shadowww-dev, used with his permission. Thank you!
+
 ## License
 MIT, see `LICENSE`.
