@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.2.6: the controls in the middle
+- **A control center in the middle of the screen** (`SUPER + A`, `rice-dashboard controls`): what plays, big; your switches; sound, microphone and brightness as columns you pull; lock, sleep, log out, restart, shut down. It is the first side of the panel with the day and the Shadow Monitor: Tab turns it. `SUPER + N` and the bell still open the notifications at the side, and Settings > Notifications puts `SUPER + A` back there.
+- **System check** (Settings > System > System check; `rice-check`): it looks at the shell, its helpers and its crashes, Hyprland's or niri's settings, who shows the notifications, the portal, sound, network, graphics, disks, memory, heat, battery, kernel and services, and says what it found in plain words. A button puts right what it can; what needs your password opens in a terminal and shows every command. It changes nothing by itself and sends nothing.
+- **Other desktops** (Settings > System > Other desktops; `rice-sessions`): the desktops on this computer, which one comes at the next login (SDDM, GDM, LightDM), and the shell set up on niri next to Hyprland, or the other way round.
+- **Fixed.** Changing between dark and light several times quickly could leave the terminals and GTK apps in the other one.
+
 ## V9.2.5: clips, and a bigger clipboard
 - **Clips**, a new app (`rice-app clips`, the launcher, or the card after a recording). Your recordings as big pictures, with stars, names and a search. Click one: keep a part of it with two handles on a strip of its pictures, make it wide, tall or square (the sides filled softly with the picture itself, or cut off), smaller, slower or faster, without sound, or **no bigger than 10, 25 or 50 MB** so a chat takes it. Or a GIF. You see it as it will come out. The original always stays.
 - **The last moments** (in Clips, off until you turn it on): the last 30 seconds, one or two minutes of your screen are kept in memory, and `SUPER + SHIFT + X` saves them after it happened. It needs `gpu-screen-recorder`.

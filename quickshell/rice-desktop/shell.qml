@@ -770,7 +770,7 @@ ShellRoot {
     // SUPER + .: every emoji by kind
     LazyPanel { name: "emoji-open"; EmojiPanel { } }
     // V9.2.4 SUPER + ALT + D: the day, and the Shadow Monitor on its other side
-    LazyPanel { name: "hub-open"; Hub { } }
+    LazyPanel { name: "hub-open"; keep: 600000; Hub { nf: notifs } }
     VolumeOsd { islandTakes: mainBar.islandVolume || Vol.look !== "pill" }
     LazyLoader { active: Vol.look === "columns"; VolumeColumns { } }
     // V9.00: numbers and keys over your games (Settings > Gaming); two small files are watched, nothing else while off

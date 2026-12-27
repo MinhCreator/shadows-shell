@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""rice-check: is everything all right with this computer? (Settings > System > System check)
+
+  rice-check                 the list in the terminal
+  rice-check json            {"items": [{id, group, name, state: ok|warn|bad, text, fix: "", label: ""}], "took": seconds}
+  rice-check fix ID          put it right: what needs your password opens in a terminal, where you see every command first
+
+It only looks. Nothing is changed without `fix`, and nothing leaves this computer.
+"""
+import concurrent.futures
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+BIN = HOME + "/.local/bin"
+CACHE = HOME + "/.cache/rice"
+UID = os.getuid()
+
+
+def q(cmd, t=6):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=t, stdin=subprocess.DEVNULL)
+        return r.returncode, r.stdout
+    except Exception:
+        return 127, ""
+
+
+def have(x):
+    return shutil.which(x) is not None
+
+
+def rd(p):
+    try:
+        return open(p, errors="replace").read().strip()
+    except OSError:
+        return ""
+
+
+def procs():
+    """the names of the programs of this user that run now"""
+    out = set()
+    for d in glob.glob("/proc/[0-9]*"):
+        try:
+            if os.stat(d).st_uid != UID:
+                continue
+            c = open(d + "/cmdline", "rb").read().split(b"\0")
+            out.add(os.path.basename(c[0].decode("utf-8", "replace")))
+        except OSError:
+            pass
+    return out
+
+
+def item(i, group, name, state, text, fix="", label=""):
+    return {"id": i, "group": group, "name": name, "state": state, "text": text, "fix": fix, "label": label}
+
+
+def systemd():
+    return os.path.isdir("/run/systemd/system")
+
+
+# ---------------------------------------------------------------- the desktop
+def c_shell(P):
+    on = subprocess.run([BIN + "/rice-running", "rice-desktop"], capture_output=True).returncode == 0 if os.path.exists(BIN + "/rice-running") else False
+    return item("shell", "desk", "The shell", "ok" if on else "bad", "It runs" if on else "It does not run: no bar and no menus", "" if on else "shell", "Start it")
+
+
+def c_crash(P):
+    ds = [d for d in glob.glob(HOME + "/.cache/quickshell/crashes/*/") if time.time() - os.path.getmtime(d) < 7 * 86400]
+    if not ds:
+        return item("crash", "desk", "Crashes", "ok", "None in the last seven days")
+    return item("crash", "desk", "Crashes", "warn" if len(ds) < 4 else "bad", "%d in the last seven days, the last one %s" % (len(ds), time.strftime("%d.%m. %H:%M", time.localtime(max(map(os.path.getmtime, ds))))),
+                "report", "Make a report")
+
+
+def c_config(P):
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and have("hyprctl"):
+        code, out = q(["hyprctl", "configerrors"])
+        l = [x for x in out.splitlines() if x.strip() and "no errors" not in x.lower()]
+        return item("config", "desk", "Hyprland's settings", "bad" if l else "ok", l[0].strip()[:160] if l else "No mistakes in them")
+    if os.environ.get("NIRI_SOCKET") and have("niri"):
+        code, out = q(["niri", "validate"])
+        return item("config", "desk", "niri's settings", "ok" if code == 0 else "bad", "No mistakes in them" if code == 0 else "niri does not take them: niri validate says why", "" if code == 0 else "niri", "Write them again")
+    return None
+
+
+def c_twice(P):
+    others = {"waybar": "Waybar", "polybar": "Polybar", "ags": "AGS", "eww": "Eww", "swaybar": "swaybar", "hyprpanel": "HyprPanel", "ironbar": "Ironbar"}
+    on = [n for k, n in others.items() if k in P]
+    return item("twice", "desk", "Another bar", "warn" if on else "ok", ", ".join(on) + " runs too: two bars fight for the same place" if on else "Only this one")
+
+
+def c_notif(P):
+    code, out = q(["busctl", "--user", "status", "org.freedesktop.Notifications"])
+    if code:
+        if shutil.which("busctl") is None:
+            return None
+        return item("notif", "desk", "Notifications", "bad", "Nobody shows them", "shell", "Restart the shell")
+    m = re.search(r"^Comm=(.*)$", out, re.M)
+    who = m.group(1) if m else ""
+    if re.match(r"^\.?(qs|quickshell)", who) or who == "":
+        return item("notif", "desk", "Notifications", "ok", "The shell shows them")
+    if who == "swaync" and '"swaync"' in rd(HOME + "/.config/rice/cc.json"):
+        return item("notif", "desk", "Notifications", "ok", "swaync shows them, as you chose")
+    return item("notif", "desk", "Notifications", "warn", who + " took them: the shell shows none", "notif", "Give them to the shell")
+
+
+def c_portal(P):
+    if "xdg-desktop-portal" not in P:
+        return item("portal", "desk", "Portal", "warn", "It does not run: sharing the screen and choosing files may not work", "portal", "Start it")
+    return item("portal", "desk", "Portal", "ok", "Sharing the screen and choosing files work")
+
+
+def c_polkit(P):
+    if '"askpass": true' in rd(HOME + "/.config/rice/extras.json"):
+        return item("polkit", "desk", "Password window", "ok", "The shell's own")
+    on = [p for p in P if re.search(r"polkit.*agent|polkitagent|lxpolkit|xfce-polkit", p)]
+    return item("polkit", "desk", "Password window", "ok" if on else "warn", on[0] if on else "None: programs that need the administrator will just fail", "" if on else "askpass", "Use the shell's")
+
+
+def c_font(P):
+    code, out = q(["fc-list", ":", "family"])
+    miss = [n for n in ("Material Symbols Rounded",) if n not in out] if code == 0 else []
+    return item("font", "desk", "Icons", "bad" if miss else "ok", "The font %s is missing: signs show as boxes" % miss[0] if miss else "Their font is there", "font" if miss else "", "Get it")
+
+
+def c_tools(P):
+    need = {"matugen": "colors from the wallpaper", "grim": "screenshots", "slurp": "choosing an area", "wl-copy": "copying", "cliphist": "the clipboard history", "jq": "several scripts", "notify-send": "messages"}
+    miss = [k for k in need if not have(k)]
+    return item("tools", "desk", "Helpers", "warn" if miss else "ok", "Missing: " + ", ".join("%s (%s)" % (k, need[k]) for k in miss) if miss else "All of them are there",
+                "tools" if miss and have("pacman") else "", "Install them")
+
+
+# ---------------------------------------------------------------- the computer
+def c_sound(P):
+    if "pipewire" not in P:
+        return item("sound", "pc", "Sound", "bad", "PipeWire does not run", "sound" if systemd() else "", "Start it")
+    if not P & {"wireplumber", "pipewire-media-session"}:
+        return item("sound", "pc", "Sound", "bad", "WirePlumber does not run: no device is chosen", "sound" if systemd() else "", "Start it")
+    code, out = q(["wpctl", "status"])
+    sinks = re.search(r"Sinks:(.*?)(Sources|Sink endpoints):", out, re.S)
+    if code == 0 and sinks and not re.search(r"\d+\.", sinks.group(1)):
+        return item("sound", "pc", "Sound", "warn", "It runs, but there is no speaker or headphone", "sound" if systemd() else "", "Start it again")
+    return item("sound", "pc", "Sound", "ok", "PipeWire runs")
+
+
+def c_net(P):
+    if not have("nmcli"):
+        return None
+    code, out = q(["nmcli", "-t", "-f", "STATE,CONNECTIVITY", "general"])
+    if code:
+        return item("net", "pc", "Network", "bad", "NetworkManager does not run", "net" if systemd() else "", "Start it")
+    st, _, con = out.strip().partition(":")
+    return item("net", "pc", "Network", "ok" if con == "full" else "warn", {"full": "Connected", "portal": "This network wants you to sign in", "limited": "Connected, but no internet"}.get(con, "Not connected"))
+
+
+def c_disk(P):
+    worst, text = 0, ""
+    seen = set()
+    for m in ("/", "/home", "/boot", "/boot/efi", "/efi"):
+        try:
+            if not os.path.isdir(m):
+                continue
+            s, d = os.statvfs(m), os.stat(m).st_dev
+            if d in seen or not s.f_blocks:
+                continue
+            seen.add(d)
+            free, all_ = s.f_bavail * s.f_frsize, s.f_blocks * s.f_frsize
+            boot = "boot" in m or m == "/efi"
+            bad = (2 if free < 20e6 else 1 if free < 60e6 else 0) if boot else (2 if free < 2e9 else 1 if free < 8e9 or free / all_ < 0.05 else 0)
+            t = "%s has %s free" % (m, "%.0f MB" % (free / 1e6) if free < 1e9 else "%.0f GB" % (free / 1e9))
+            if bad > worst or text == "":
+                worst, text = max(bad, worst), t
+        except OSError:
+            pass
+    return item("disk", "pc", "Room on the disk", ("ok", "warn", "bad")[worst], text, "disk" if worst else "", "Clean up")
+
+
+def c_kernel(P):
+    v = os.uname().release
+    dirs = ["/usr/lib/modules/" + v, "/lib/modules/" + v]
+    if not any(os.path.isdir("/usr/lib/modules" if d.startswith("/usr") else "/lib/modules") for d in dirs) or "microsoft" in v.lower():
+        return None
+    if any(os.path.isdir(d) for d in dirs):
+        return item("kernel", "pc", "Kernel", "ok", v)
+    return item("kernel", "pc", "Kernel", "warn", "It was updated: restart the computer, or USB sticks and other new things are not seen")
+
+
+def c_units(P):
+    if not systemd():
+        return None
+    l = []
+    for a in ([], ["--user"]):
+        code, out = q(["systemctl"] + a + ["list-units", "--state=failed", "--plain", "--no-legend"])
+        l += [(x.split()[0], bool(a)) for x in out.splitlines() if x.split()]
+    if not l:
+        return item("units", "pc", "Services", "ok", "None failed")
+    return item("units", "pc", "Services", "warn", "Failed: " + ", ".join(re.sub(r"\.service$", "", u) for u, _ in l[:4]) + (" and %d more" % (len(l) - 4) if len(l) > 4 else ""), "units", "Show why")
+
+
+def c_gpu(P):
+    code, out = q(["lspci", "-k"])
+    if code:
+        return None
+    cards = []
+    for b in re.split(r"\n(?=\S)", out):
+        if re.search(r"VGA|3D controller|Display controller", b.split("\n")[0]):
+            d = re.search(r"Kernel driver in use: (\S+)", b)
+            n = re.search(r"\[([^\]]+)\]", b.split("\n")[0].split(": ", 1)[-1])
+            cards.append((n.group(1) if n else b.split("\n")[0].split(": ", 1)[-1][:40], d.group(1) if d else ""))
+    if not cards:
+        return None
+    nv = [c for c in cards if c[1] == "nvidia"]
+    if nv and rd("/sys/module/nvidia_drm/parameters/modeset") not in ("Y", "1"):
+        return item("gpu", "pc", "Graphics", "bad", "NVIDIA without kernel mode setting: the desktop freezes or stays black", "gpu", "Put it right")
+    if any(c[1] == "" for c in cards):
+        return item("gpu", "pc", "Graphics", "bad", [c[0] for c in cards if c[1] == ""][0] + " has no driver")
+    return item("gpu", "pc", "Graphics", "ok", ", ".join("%s (%s)" % c for c in cards[:2]))
+
+
+def c_temp(P):
+    best = 0
+    for h in glob.glob("/sys/class/hwmon/hwmon*"):
+        if rd(h + "/name") in ("k10temp", "zenpower", "coretemp", "cpu_thermal"):
+            for f in glob.glob(h + "/temp*_input"):
+                v = rd(f)
+                best = max(best, int(v) / 1000 if v.isdigit() else 0)
+    if not best:
+        return None
+    return item("temp", "pc", "Heat", "bad" if best >= 95 else "warn" if best >= 85 else "ok", "The processor is at %d °C" % best)
+
+
+def c_batt(P):
+    for b in glob.glob("/sys/class/power_supply/BAT*"):
+        for a in ("energy", "charge"):
+            f, d = rd(b + "/%s_full" % a), rd(b + "/%s_full_design" % a)
+            if f.isdigit() and d.isdigit() and int(d):
+                h = min(100, round(100 * int(f) / int(d)))
+                return item("batt", "pc", "Battery", "ok" if h >= 60 else "warn", "It holds %d % % of what it did when it was new".replace("% %", "%%") % h)
+    return None
+
+
+def c_mem(P):
+    m = dict(re.findall(r"^(\w+):\s+(\d+)", rd("/proc/meminfo"), re.M))
+    t, a = int(m.get("MemTotal", 0)), int(m.get("MemAvailable", 0))
+    if not t:
+        return None
+    k = a / t
+    return item("mem", "pc", "Memory", "bad" if k < 0.04 else "warn" if k < 0.1 else "ok", "%.1f of %.1f GB free" % (a / 1048576, t / 1048576), "monitor" if k < 0.1 else "", "What takes it")
+
+
+def c_pacman(P):
+    if not have("pacman"):
+        return None
+    if os.path.exists("/var/lib/pacman/db.lck") and q(["pgrep", "-x", "pacman|pamac.*|yay|paru"])[0]:
+        return item("pacman", "pc", "Packages", "bad", "pacman is locked, but nothing uses it: updates do not start", "pacman", "Unlock it")
+    code, out = q(["find", "/etc", "-name", "*.pacnew", "-not", "-path", "*/ssl/*"])
+    n = len(out.split("\n")) - 1 if out else 0
+    if n:
+        return item("pacman", "pc", "Packages", "ok", "%d settings files have a newer version beside them (.pacnew)" % n)
+    return item("pacman", "pc", "Packages", "ok", "Nothing is locked")
+
+
+CHECKS = [c_shell, c_config, c_crash, c_twice, c_notif, c_portal, c_polkit, c_font, c_tools, c_gpu, c_sound, c_net, c_disk, c_mem, c_temp, c_batt, c_kernel, c_units, c_pacman]
+
+
+def look():
+    P, t0 = procs(), time.time()
+
+    def one(c):
+        try:
+            return c(P)
+        except Exception:         # one that cannot look says nothing, the others go on
+            return None
+    with concurrent.futures.ThreadPoolExecutor(6) as ex:
+        items = [x for x in ex.map(one, CHECKS) if x]
+    return {"items": items, "took": round(time.time() - t0, 2)}
+
+
+# ---------------------------------------------------------------- putting it right
+def bg(cmd):
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True)
+
+
+def terminal(title, *cmds):
+    """in your terminal: it shows each command, and waits at the end so you can read it"""
+    os.makedirs(CACHE, exist_ok=True)
+    f = CACHE + "/check-fix.sh"
+    with open(f, "w") as o:
+        o.write("#!/usr/bin/env bash\nprintf '\\033[1m%s\\033[0m\\n\\n'\n" % title.replace("'", ""))
+        for c in cmds:
+            o.write("printf '\\033[2m$ %%s\\033[0m\\n' '%s'\n%s\n" % (c.replace("'", "'\\''"), c))
+        o.write("printf '\\n'; read -rp 'Done. Enter closes this window. '\n")
+    bg([BIN + "/rice-term", "--class", "rice-care", "-e", "bash", f])
+
+
+def fix(i):
+    user = ["systemctl", "--user"]
+    if i == "shell":
+        bg([BIN + "/rice-desktop", "restart"])
+    elif i == "report":
+        bg([BIN + "/rice-report", "--open"])
+    elif i == "niri":
+        q([BIN + "/rice-niri", "apply"], 20)
+    elif i == "notif":
+        for p in ("dunst", "mako", "swaync", "fnott"):
+            if systemd():
+                q(user + ["stop", p + ".service"])
+            q(["pkill", "-u", str(UID), "-x", p])
+        bg([BIN + "/rice-desktop", "restart"])
+    elif i == "portal":
+        if systemd():
+            q(user + ["restart", "xdg-desktop-portal.service"], 15)
+        else:
+            for p in ("/usr/lib/xdg-desktop-portal", "/usr/libexec/xdg-desktop-portal"):
+                if os.access(p, os.X_OK):
+                    bg([p])
+                    break
+    elif i == "askpass":
+        q([BIN + "/rice-extras", "askpass", "on"])
+    elif i == "font":
+        terminal("The icons of the shell", '"$HOME/.local/bin/rice-fonts"')
+    elif i == "tools":
+        pk = {"matugen": "matugen", "grim": "grim", "slurp": "slurp", "wl-copy": "wl-clipboard", "cliphist": "cliphist", "jq": "jq", "notify-send": "libnotify"}
+        l = [p for k, p in pk.items() if not have(k)]
+        if l and have("pacman"):
+            terminal("Helpers of the shell", "sudo pacman -S --needed " + " ".join(l))
+    elif i == "sound":
+        q(user + ["restart", "pipewire.service", "pipewire-pulse.service", "wireplumber.service"], 15)
+    elif i == "net":
+        terminal("The network", "sudo systemctl enable --now NetworkManager.service")
+    elif i == "disk":
+        bg([BIN + "/rice-settings", "41"])
+    elif i == "monitor":
+        q([BIN + "/rice-dashboard", "monitor"])
+    elif i == "units":
+        terminal("Services that failed", "systemctl --failed --no-pager", "systemctl --user --failed --no-pager", "journalctl -b -p err --no-pager | tail -40")
+    elif i == "gpu":
+        terminal("Graphics", '"$HOME/.local/bin/rice-doctor" nvidia-fix')
+    elif i == "pacman":
+        terminal("Unlock pacman", "sudo rm /var/lib/pacman/db.lck")
+    else:
+        sys.exit("rice-check fix: " + " ".join(["shell", "report", "niri", "notif", "portal", "askpass", "font", "tools", "sound", "net", "disk", "monitor", "units", "gpu", "pacman"]))
+
+
+def main(a):
+    c = a[1] if len(a) > 1 else ""
+    if c == "json":
+        print(json.dumps(look()))
+    elif c == "fix" and len(a) == 3:
+        fix(a[2])
+    elif c == "":
+        r = look()
+        for x in r["items"]:
+            print("  %s %-20s %s" % ({"ok": "\033[32m✔\033[0m", "warn": "\033[33m!\033[0m", "bad": "\033[31m✘\033[0m"}[x["state"]], x["name"], x["text"]) + ("   (rice-check fix %s)" % x["fix"] if x["fix"] else ""))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main(sys.argv)

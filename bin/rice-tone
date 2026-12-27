@@ -129,18 +129,30 @@ def follow():
     p = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or HOME + "/.cache", "rice-tone.lock")
     with open(p, "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
-        light = load()["light"]
         mark = HOME + "/.cache/rice/tone-apps"
         try:
             done = open(mark).read().strip()
         except Exception:
             done = ""
-        if done == str(int(light)):
-            return
-        apps(light)
+        while True:
+            was, light = stamp(), load()["light"]
+            if done == str(int(light)):
+                return
+            apps(light)
+            if stamp() == was:
+                break
+            # V9.2.6: changed again while the colors were made: they may be half of one and half of the other. Once more
+            done = ""
         os.makedirs(os.path.dirname(mark), exist_ok=True)
         with open(mark, "w") as f:
             f.write(str(int(light)))
+
+
+def stamp():
+    try:
+        return os.stat(FILE).st_mtime_ns
+    except OSError:
+        return 0
 
 
 def change(d):

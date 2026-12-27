@@ -1,6 +1,27 @@
 {
- "version": "9.2.5",
+ "version": "9.2.6",
  "slides": [
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "A control center in the middle",
+   "body": "SUPER + A opens your switches, the music and the sound as columns. Tab turns it to the day and to the Shadow Monitor.",
+   "points": [
+    "SUPER + N and the bell still open your notifications"
+   ],
+   "page": 10
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Is everything all right?",
+   "body": "System check looks at the shell, the sound, the network, the disk and more, and puts right what it can.",
+   "points": [
+    "It only looks until you press a button",
+    "Other desktops: choose what comes at the next login, or set the shell up on niri too"
+   ],
+   "page": 49
+  },
   {
    "kind": "New features",
    "art": "scroll",
@@ -20,16 +41,6 @@
    "points": [
     "Links and colors are kinds of their own",
     "It opens at once and brings its pictures in afterwards"
-   ],
-   "page": 0
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "The day, and the Shadow Monitor",
-   "body": "SUPER + ALT + D opens one big panel: time, month, holidays and weather. Tab turns it over to what your computer does.",
-   "points": [
-    "Also from the month and the CPU on the bar"
    ],
    "page": 0
   },
