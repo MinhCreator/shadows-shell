@@ -1,5 +1,8 @@
 # Changelog
 
+## V9.3.5: your own wallpaper folder
+- The three new wallpapers of V9.3.4 counted as yours when the shell looks for the folder with your wallpapers, so it could pick ours instead of a small folder of your own. Now they count as ours.
+
 ## V9.3.4: three new wallpapers
 - **River bridge, River morning and River sky**: photos of a quiet river under the clouds, from a friend, shared with his permission. They come with the shell (`~/Pictures/Wallpapers`), `rice-update` brings them too.
 

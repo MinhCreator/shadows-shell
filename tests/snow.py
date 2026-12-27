@@ -97,3 +97,10 @@ assert st.get("rest_batt") is False, st
 fest = open(root + "/quickshell/rice-desktop/Fest.qml").read()
 assert "readonly property bool calm: quiet || battery && c.rest_batt === true" in fest
 print("snow: ok")
+
+# every wallpaper in the repo is known as ours to rice-walls (V9.3.4 forgot three)
+src = open(root + "/bin/rice-walls").read()
+ours = set(re.search(r'OURS = set\("""(.*?)"""', src, re.S).group(1).split())
+have = {os.path.splitext(f)[0] for f in os.listdir(root + "/wallpapers")}
+assert have <= ours, have - ours
+print("wallpapers: ok")
