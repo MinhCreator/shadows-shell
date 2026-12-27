@@ -24,7 +24,7 @@ RK.actions = {
     lens      = { "SUPER + SHIFT + T", exec(BIN .. "rice-lens"), true },
     hud       = { "SUPER + SHIFT + G", exec(BIN .. "rice-hud toggle"), true },
     emoji     = { "SUPER + period",    exec(BIN .. "rice-emoji"), true },
-    dashboard = { "SUPER + ALT + D",   exec(BIN .. "rice-dashboard open") },
+    dashboard = { "SUPER + ALT + D",   exec(BIN .. "rice-dashboard day") },
     lock      = { "SUPER + L",         exec(BIN .. "rice-lock now") },
     close     = { "SUPER + Q",         function() return hl.dsp.window.close() end },
     float     = { "SUPER + SHIFT + V", function() return hl.dsp.window.float({ action = "toggle" }) end },

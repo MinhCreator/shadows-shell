@@ -12,7 +12,7 @@ Item {
     property var book: null
     property real t: 1
     property bool live: true
-    readonly property var ids: ["visualizer", "media", "resources", "battery", "focus", "date", "sky", "player", "storage", "trio", "forecast", "music", "datepill", "week", "count", "photo", "world", "net", "words"]
+    readonly property var ids: ["visualizer", "media", "resources", "battery", "focus", "date", "sky", "player", "storage", "trio", "forecast", "music", "datepill", "week", "month", "count", "photo", "world", "net", "words"]
     readonly property real bw: base && base[0] > 0 ? base[0] : width
     readonly property real bh: base && base[1] > 0 ? base[1] : height
     LumGrid { visible: lw.book === null && Look.adapt; path: visible ? lw.wall : ""; sw: lw.width; sh: lw.height }

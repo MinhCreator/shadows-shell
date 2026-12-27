@@ -20,6 +20,7 @@ Item {
         { key: "forecast", label: I18n.t("Forecast"), icon: "\uf0c2", desc: I18n.t("Now, how it feels and the next hours") },
         { key: "music", label: I18n.t("Music card"), icon: "\uf001", desc: I18n.t("Cover and buttons; opens to the lyrics") },
         { key: "datepill", label: I18n.t("Date & time"), icon: "\uf017", desc: I18n.t("A slim pill with the date and the time") },
+        { key: "month", label: I18n.t("Month"), icon: "\uf073", desc: I18n.t("The whole month, today and the holidays") },
         { key: "week", label: I18n.t("Week"), icon: "\uf073", desc: I18n.t("Seven days and the next holiday") },
         { key: "count", label: I18n.t("Countdown"), icon: "\uf252", desc: I18n.t("Days to your date or the next holiday") },
         { key: "photo", label: I18n.t("Photo"), icon: "\uf03e", desc: I18n.t("Your pictures in a soft shape") },

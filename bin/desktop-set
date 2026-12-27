@@ -15,7 +15,7 @@ HYPRLOCK = HOME + "/.config/hypr/hyprlock.conf"
 SOURCE_LINE = "source = ~/.config/hypr/rice-lock.conf"
 
 WIDGETS = ["media", "resources", "visualizer", "battery", "focus", "date", "sky", "player", "storage", "trio",
-           "forecast", "music", "datepill", "week", "count", "photo", "world", "net", "words"]
+           "forecast", "music", "datepill", "week", "month", "count", "photo", "world", "net", "words"]
 # widgets that are gone since REIMAGINED, and the one that does their job now ("migrate" swaps one that was on)
 MERGED = {"weather": "sky", "wpills": "sky", "nowring": "player", "playpill": "player", "lyrics": "player"}
 FAMILY = {"sky": ("sky", "forecast"), "player": ("media", "music", "player")}
@@ -27,7 +27,7 @@ VIZ = {"bars": ["16", "32", "48", "64"], "shape": ["square", "rounded", "pill"],
        "edge": ["bottom", "top", "left", "right"]}
 STYLES = {"visualizer": ["strings", "bars", "mirror", "wave", "dots", "liquid", "orb"], "clock": ["expressive", "stacked", "shape", "analog", "pen", "bubble", "glass", "fine", "rail", "beads", "digital", "line", "cookie", "pixel"],
           "date": ["flower", "cookie", "clover", "sun", "square", "circle"], "words": ["left", "middle"],
-          "count": ["auto", "flower", "cookie", "clover", "sun", "square", "circle"], "photo": ["auto", "flower", "cookie", "clover", "sun", "square", "circle"]}
+          "count": ["auto", "flower", "cookie", "clover", "sun", "square", "circle"], "photo": ["auto", "whole", "flower", "cookie", "clover", "sun", "square", "circle"]}
 CITIES = ["warsaw", "london", "berlin", "paris", "kyiv", "istanbul", "dubai", "delhi", "singapore", "beijing", "seoul", "tokyo", "sydney",
           "newyork", "chicago", "losangeles", "saopaulo"]
 # visualizer colors; clock fonts (the same ones as the lock screen clock, rice-fonts downloads them)

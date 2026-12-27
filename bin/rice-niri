@@ -244,7 +244,7 @@ def default_binds(f, term, files):
         ("Mod+Shift+G", 'hotkey-overlay-title="Performance overlay"', run(b + "rice-hud", "toggle")),
         ("Mod+Shift+Period", 'hotkey-overlay-title="Emoji"', run(b + "rice-emoji")),
         ("Mod+Alt+W", 'hotkey-overlay-title="Edit the desktop widgets"', run(b + "desktop-set", "edit", "toggle")),
-        ("Mod+Alt+D", 'hotkey-overlay-title=null', run(b + "rice-dashboard", "open")),
+        ("Mod+Alt+D", 'hotkey-overlay-title=null', run(b + "rice-dashboard", "day")),
         # screenshots and recording (niri's own screenshot tool is on Ctrl and Alt)
         ("Print", 'hotkey-overlay-title="Screenshot of an area"', run(b + "rice-hotcorner", "shot", "region")),
         ("Shift+Print", 'hotkey-overlay-title="Screenshot of the screen"', run(b + "rice-hotcorner", "shot", "full")),

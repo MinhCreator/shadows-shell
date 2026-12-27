@@ -1,6 +1,27 @@
 {
-  "version": "9.2.3",
+  "version": "9.2.4",
   "slides": [
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "The day, and the Shadow Monitor",
+      "body": "SUPER + ALT + D opens one big panel: time, month, holidays and weather. Tab turns it over to what your computer does.",
+      "points": [
+        "Also from the month and the CPU on the bar"
+      ],
+      "page": 0
+    },
+    {
+      "kind": "New features",
+      "art": "scroll",
+      "title": "A hotspot with a code",
+      "body": "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.",
+      "points": [
+        "New widget: the month",
+        "The Photo widget shows the whole picture, sharp at every size"
+      ],
+      "page": 12
+    },
     {
       "kind": "New features",
       "art": "scroll",
@@ -34,27 +55,6 @@
         "Every color scheme works in both"
       ],
       "page": 8
-    },
-    {
-      "kind": "New look",
-      "art": "scroll",
-      "title": "New Settings",
-      "body": "Pages open under their group in the side, and every page has a card with floating shapes.",
-      "points": [
-        "Point at the shapes, or click them"
-      ],
-      "page": 0
-    },
-    {
-      "kind": "New features",
-      "art": "scroll",
-      "title": "The volume in columns",
-      "body": "Speakers, microphone, brightness and apps as glasses with liquid. Point at them and they stay.",
-      "points": [
-        "The microphone key shows one pop-up, not two",
-        "SHIFT + the volume keys: the microphone"
-      ],
-      "page": 1
     }
   ]
 }

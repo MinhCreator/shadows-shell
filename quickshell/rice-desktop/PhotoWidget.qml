@@ -15,6 +15,15 @@ Item {
     property var files: []
     property int at: 0
     property bool flip: false
+    // V9.2.4: "whole": the picture as it is, wide or tall, with round corners; the widget takes its proportions (the same area). k: how much
+    // bigger the widget is drawn than its own pixels, so the picture is read that big (it was blurry on a widget you made bigger)
+    readonly property bool whole: shape === "whole"
+    property real k: 2
+    readonly property real ratio: { const r = (flip ? b : a).ratio; return r > 0 ? Math.round(Math.max(0.4, Math.min(2.8, r)) * 50) / 50 : 0 }
+    property real calmRatio: 1.5
+    onRatioChanged: if (ratio > 0) calmRatio = ratio          // (while the next one is read it stays as it is)
+    readonly property int wantW: whole ? Math.round(280 * Math.sqrt(calmRatio)) : 260
+    readonly property int wantH: whole ? Math.round(280 / Math.sqrt(calmRatio)) : 260
     function show(i) { if (!files.length) return; at = (i + files.length) % files.length; const s = "file://" + files[at].split("/").map(encodeURIComponent).join("/"); if (flip) a.source = s; else b.source = s; flip = !flip }
     onPhotoChanged: look.restart()
     Timer { id: look; interval: 80; running: true; onTriggered: if (!lsP.running) lsP.running = true }
@@ -24,13 +33,15 @@ Item {
     Timer { interval: Math.max(1, ph.every) * 60000; repeat: true; running: ph.running && ph.every > 0 && ph.files.length > 1; onTriggered: ph.show(ph.at + 1) }
     readonly property string kind: shape !== "" ? shape : Look.shape
     // a frame in your color, a little turned against the picture
-    Blob { anchors.fill: parent; kind: ph.kind; color: ph.pal ? ph.pal.primary : "white"; opacity: ph.bg; rotation: 9
+    Blob { visible: !ph.whole; anchors.fill: parent; kind: ph.kind; color: ph.pal ? ph.pal.primary : "white"; opacity: ph.bg; rotation: 9
         SlowSpin { turn: -360; period: 150000; running: ph.running && !Look.covered && ph.kind !== "square" && ph.kind !== "circle" } }
-    Item { id: pics; anchors.fill: parent; anchors.margins: parent.width * 0.045
-        ShapeImage { id: a; anchors.fill: parent; kind: ph.kind; empty: ph.pal ? ph.pal.shapeFill : "#333"; fallbackIcon: "image"; fallbackGlyph: String.fromCodePoint(0xF02E9); fallbackColor: ph.pal ? ph.pal.fg3 : "gray"
-            opacity: ph.flip && b.loaded !== "" ? 0 : 1; scale: ph.flip ? 1.06 : 1; Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } } }
-        ShapeImage { id: b; anchors.fill: parent; kind: ph.kind; empty: "transparent"; fallbackColor: "transparent"
+    Item { id: pics; anchors.fill: parent; anchors.margins: ph.whole ? 0 : parent.width * 0.045
+        PhotoPic { id: a; anchors.fill: parent; kind: ph.kind; whole: ph.whole; k: ph.k
+            opacity: ph.flip && b.ready ? 0 : 1; scale: ph.flip ? 1.06 : 1; Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } } }
+        PhotoPic { id: b; anchors.fill: parent; kind: ph.kind; whole: ph.whole; k: ph.k
             opacity: ph.flip ? 1 : 0; scale: ph.flip ? 1 : 1.06; Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutCubic } } Behavior on scale { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } } }
+        Blob { visible: !a.ready && !b.ready; anchors.fill: parent; kind: ph.whole ? "square" : ph.kind; color: ph.pal ? ph.pal.shapeFill : "#333"
+            MIcon { anchors.centerIn: parent; size: parent.width * 0.3; name: "image"; glyph: String.fromCodePoint(0xF02E9); color: ph.pal ? ph.pal.fg3 : "gray" } }
         T { visible: ph.files.length === 0 && !lsP.running; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height * 0.66; width: parent.width * 0.66; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; text: Tr.t("No pictures here yet"); font.pixelSize: 12; color: ph.pal ? ph.pal.fg3 : "gray" }
         MouseArea { id: pm; anchors.fill: parent; cursorShape: ph.files.length > 1 ? Qt.PointingHandCursor : Qt.ArrowCursor; onClicked: if (ph.files.length > 1) { Sfx.play("click"); ph.show(ph.at + 1) } }
         scale: pm.pressed && ph.files.length > 1 ? 0.96 : 1; Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } } }

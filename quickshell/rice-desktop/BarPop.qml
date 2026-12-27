@@ -47,7 +47,7 @@ Item {
         weather: [["partly_cloudy_day", Tr.t("Today")], ["date_range", Tr.t("Days")], ["wb_twilight", Tr.t("Sun and moon")]],
         sound: [["volume_up", Tr.t("Volume")], ["speaker", Tr.t("Devices")], ["tune", Tr.t("Apps")]],
         bluetooth: [["bluetooth", Tr.t("My devices")], ["bluetooth_searching", Tr.t("Nearby")]],
-        wifi: [["wifi", Tr.t("Networks")], ["monitoring", Tr.t("Details")], ["vpn_key", "VPN"]],
+        wifi: [["wifi", Tr.t("Networks")], ["monitoring", Tr.t("Details")], ["vpn_key", "VPN"], ["wifi_tethering", Tr.t("Hotspot")]],
         battery: [["battery_full", Tr.t("Battery")], ["bolt", Tr.t("Power")], ["mouse", Tr.t("Devices")]],
         power: []
     })

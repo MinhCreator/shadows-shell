@@ -66,7 +66,7 @@ APPS = [
     ["Super + W", "Wallpapers", "wallpaper"], ["Super + A", "Quick switches", "quick"],
     ["Super + N", "Control center and notifications", "cc"], ["Super + G", "Game bar", "gamebar"],
     ["Super + Shift + G", "Performance overlay and keys on screen", "hud"], ["Super + .", "Emoji", "emoji"],
-    ["Super + Alt + D", "Dashboard", "dashboard"], ["Super + L", "Lock the screen", "lock"],
+    ["Super + Alt + D", "The day: month and weather; the Shadow Monitor", "dashboard"], ["Super + L", "Lock the screen", "lock"],
     ["Super + V", "Clipboard: everything you copied", "clipboard"], ["Super + B", "Web browser", "browser"], ["Super + /", "These keys", "keys"]]
 SHEET_HYPR = [
     ("Apps and menus", "apps", APPS),

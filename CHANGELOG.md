@@ -1,5 +1,11 @@
 # Changelog
 
+## V9.2.4: the day, and the monitor
+- **The day** (`SUPER + ALT + D`, or the button beside the month on the bar): one big panel in the middle of the screen. The time, how much of the day and the year is gone, a month you turn with the wheel or the arrow keys, the holidays that come, the weather with its next hours and days.
+- **Shadow Monitor**, its other side (Tab; also from the CPU on the system card, or the launcher): processor, memory and graphics over the last two minutes, disk, swap and network, and what takes the most, with a way to end it.
+- **A hotspot** (the Wi-Fi card, last tab; `rice-hotspot`): share your internet over Wi-Fi, with a code a phone's camera joins with. The same for a guest with the network you are on. The code is made on this computer.
+- **Widgets.** Month: this month on your desktop or the lock screen, with the holidays. The Photo widget shows the **whole picture** now, wide or tall, and is sharp at every size: it was drawn small and blown up (issue #99).
+
 ## V9.2.3: your terminal, your apps
 - **A page for the terminal** (Settings > Appearance > Terminal; `rice-look term`): see-through, text size, the room around it, the cursor (block, beam, underline, blinking, a trail in kitty) and how far you can scroll back, for kitty, foot, Alacritty and Ghostty. On top a window in your real colors types by itself and shows every change at once. Only what you set is written; your own lines count for the rest.
 - **Apps** (Settings > Bar & launcher > Apps; `rice-entries`). Give any app another icon, from your icon themes or a picture of yours; it stays when the app is updated, and "its own icon" leaves nothing behind. And make apps: a website (in a window of its own with Chromium, Chrome, Brave, Vivaldi or Edge, with the icon of that site) or a command.

@@ -49,8 +49,9 @@ ShellRoot {
         { id: "music", name: "Music card", icon: "\uf001", card: true },
         { id: "datepill", name: "Date & time", icon: "\uf017", card: true },
         { id: "week", name: "Week", icon: "\uf073", card: true },
+        { id: "month", name: "Month", icon: "\uf073", card: true },
         { id: "count", name: "Countdown", icon: "\uf252", card: true, styles: [["auto", "Your shape"], ["flower", "Flower"], ["cookie", "Cookie"], ["clover", "Clover"], ["sun", "Sun"], ["square", "Square"], ["circle", "Circle"]] },
-        { id: "photo", name: "Photo", icon: "\uf03e", card: true, styles: [["auto", "Your shape"], ["flower", "Flower"], ["cookie", "Cookie"], ["clover", "Clover"], ["sun", "Sun"], ["square", "Square"], ["circle", "Circle"]] },
+        { id: "photo", name: "Photo", icon: "\uf03e", card: true, styles: [["auto", "Your shape"], ["whole", "Whole picture"], ["flower", "Flower"], ["cookie", "Cookie"], ["clover", "Clover"], ["sun", "Sun"], ["square", "Square"], ["circle", "Circle"]] },
         { id: "world", name: "World clock", icon: "\uf0ac", card: true },
         { id: "net", name: "Internet", icon: "\uf1eb", card: true },
         { id: "words", name: "Big words", icon: "\uf001", styles: [["left", "Left"], ["middle", "Middle"]] },
@@ -72,7 +73,7 @@ ShellRoot {
     // what the editor's list offers (a family is one entry)
     readonly property var catalog: [rawInfo("visualizer"), rawInfo("clock"), famEntry("media", "Music", "\uf001"),
         famEntry("weather", "Weather", "\uf0c2"), famEntry("date", "Date", "\uf073"), famEntry("resources", "System", "\uf2db"),
-        rawInfo("week"), rawInfo("count"), rawInfo("photo"), rawInfo("world"), rawInfo("net"), rawInfo("words"),
+        rawInfo("week"), rawInfo("month"), rawInfo("count"), rawInfo("photo"), rawInfo("world"), rawInfo("net"), rawInfo("words"),
         rawInfo("storage"), rawInfo("battery"), rawInfo("focus")]
     // what a widget is in the editor (a member of a family: the family, with its styles)
     function infoOf(id) { const f = famOf(id); if (f !== "") return catalog.filter(function(c) { return c.id === f })[0]; return rawInfo(id) }
@@ -485,6 +486,17 @@ ShellRoot {
             WeekWidget { anchors.fill: parent; pal: weekWin.pal; bg: weekWin.bgv; running: root.on("week") && Desk.awake }
         }
     }
+    LazyLoader { active: root.on("month")
+        WidgetWindow {
+            id: monthWin
+            wid: "month"; wc: root.wc("month"); active: root.on("month"); editing: root.editing
+            bw: root.sw; bh: root.sh; cw: 330; ch: 308; defX: 40; defY: 400
+            onMoved: function(id, x, y) { root.savePos(id, x, y) }
+            Component.onCompleted: root.reg(wid, monthWin)
+            Component.onDestruction: root.unreg(wid)
+            MonthWidget { anchors.fill: parent; pal: monthWin.pal; bg: monthWin.bgv; running: root.on("month") && Desk.awake }
+        }
+    }
     LazyLoader { active: root.on("count")
         WidgetWindow {
             id: countWin
@@ -500,11 +512,11 @@ ShellRoot {
         WidgetWindow {
             id: photoWin
             wid: "photo"; wc: root.wc("photo"); active: root.on("photo"); editing: root.editing
-            bw: root.sw; bh: root.sh; cw: 260; ch: 260; defX: root.sw - 600; defY: 80
+            bw: root.sw; bh: root.sh; cw: photoW.wantW; ch: photoW.wantH; defX: root.sw - 600; defY: 80
             onMoved: function(id, x, y) { root.savePos(id, x, y) }
             Component.onCompleted: root.reg(wid, photoWin)
             Component.onDestruction: root.unreg(wid)
-            PhotoWidget { anchors.fill: parent; pal: photoWin.pal; bg: photoWin.bgv; running: root.on("photo") && Desk.awake; shape: root.shapeFor("photo", photoWin.sty); photo: root.wc("photo").photo || ""; every: root.wc("photo").every !== undefined ? root.wc("photo").every : 10 }
+            PhotoWidget { id: photoW; k: Math.max(1, photoWin.sc) * Math.max(1, photoWin.devicePixelRatio || 1); anchors.fill: parent; pal: photoWin.pal; bg: photoWin.bgv; running: root.on("photo") && Desk.awake; shape: root.shapeFor("photo", photoWin.sty); photo: root.wc("photo").photo || ""; every: root.wc("photo").every !== undefined ? root.wc("photo").every : 10 }
         }
     }
     LazyLoader { active: root.on("world")
@@ -757,6 +769,8 @@ ShellRoot {
     LazyPanel { name: "keys-open"; Cheatsheet { } }
     // SUPER + .: every emoji by kind
     LazyPanel { name: "emoji-open"; EmojiPanel { } }
+    // V9.2.4 SUPER + ALT + D: the day, and the Shadow Monitor on its other side
+    LazyPanel { name: "hub-open"; Hub { } }
     VolumeOsd { islandTakes: mainBar.islandVolume || Vol.look !== "pill" }
     LazyLoader { active: Vol.look === "columns"; VolumeColumns { } }
     // V9.00: numbers and keys over your games (Settings > Gaming); two small files are watched, nothing else while off

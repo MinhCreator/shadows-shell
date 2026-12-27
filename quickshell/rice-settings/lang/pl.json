@@ -2343,5 +2343,15 @@
  "Another icon for any app, and websites or commands as apps of their own.": "Inna ikona dla każdej aplikacji oraz strony i polecenia jako osobne aplikacje.",
  "They are in the launcher, the dock and every other menu": "Są w launcherze, docku i każdym innym menu",
  "A layout for each workspace, in Window rules": "Układ dla każdego obszaru, w Regułach okien",
- "A word when the battery runs low, and a copy of your settings before every update": "Ostrzeżenie, gdy baterii jest mało, i kopia ustawień przed każdą aktualizacją"
+ "A word when the battery runs low, and a copy of your settings before every update": "Ostrzeżenie, gdy baterii jest mało, i kopia ustawień przed każdą aktualizacją",
+ "The day: month and weather; the Shadow Monitor": "Dzień: miesiąc i pogoda; Shadow Monitor",
+ "Month": "Miesiąc",
+ "The whole month, today and the holidays": "Cały miesiąc, dzisiaj i święta",
+ "The day, and the Shadow Monitor": "Dzień i Shadow Monitor",
+ "SUPER + ALT + D opens one big panel: time, month, holidays and weather. Tab turns it over to what your computer does.": "SUPER + ALT + D otwiera duży panel: czas, miesiąc, święta i pogoda. Tab odwraca go na to, co robi komputer.",
+ "Also from the month and the CPU on the bar": "Także z miesiąca i procesora na pasku",
+ "A hotspot with a code": "Hotspot z kodem",
+ "The last tab of the Wi-Fi card shares your internet. A phone joins with its camera, also to the Wi-Fi you are on.": "Ostatnia zakładka karty Wi-Fi udostępnia twój internet. Telefon dołącza aparatem, także do sieci, z której korzystasz.",
+ "New widget: the month": "Nowy widżet: miesiąc",
+ "The Photo widget shows the whole picture, sharp at every size": "Widżet Photo pokazuje całe zdjęcie, ostre w każdym rozmiarze"
 }

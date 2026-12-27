@@ -173,10 +173,12 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Autohide** | bar slides in when the pointer touches the screen edge |
 | **Distro logo** | the logo of your distro (NixOS, Arch, CachyOS, Fedora, Nobara, EndeavourOS ...) in the bar, the welcome window and Settings, picked automatically |
 | **Desktop widgets** | frosted glass over your blurred wallpaper (or plain cards), they hide while windows cover them; clock, weather (now or a forecast), music (a card, a big card, or a player with the lyrics), system (CPU, GPU, RAM), battery, storage, the date in a flower, the week with holidays, a countdown, your photos in a shape, a world clock, the internet speed, the words of the song in big letters, and a see-through audio visualizer (Bars like cava in a terminal, Mirror, Wave, Dots, in your Theme color, a gradient or rainbow), a focus timer; colors that turn light or dark with your wallpaper; Edit mode with a side panel for widgets, the visualizer, the dock and icons |
-| **Today & System** | click the clock (or SUPER + ALT + D) and a Material 3 card grows out of the bar with today (calendar, weather, the day as a wave) and System (CPU, GPU and RAM in wavy rings, the disk); right-click for System. Settings > Dynamic island: weather and date beside the time, what it grows into (music, volume, workspaces, notifications, the charger), which tab a click opens and how fast the card closes |
+| **Today & System** | click the clock and a Material 3 card grows out of the bar with today (calendar, weather, the day as a wave) and System (CPU, GPU and RAM in wavy rings, the disk); right-click for System. Settings > Dynamic island: weather and date beside the time, what it grows into (music, volume, workspaces, notifications, the charger), which tab a click opens and how fast the card closes |
 | **Wallpaper picker** | SUPER + W: the wallpaper over the whole screen as it would be, a grid, a carousel or coverflow; search, by color, favourites, live ones and the internet; colors follow (a black, white or grey wallpaper gives grey colors) |
 | **Dark or light** | the whole desktop: bar, cards, launcher, control center, widgets, Settings, our apps, terminals, GTK and Qt; or by the clock (Settings > Color theme, `rice-tone toggle`) |
 | **Your apps** | another icon for any app, websites and commands as apps of their own (Settings > Apps, `rice-entries`) |
+| **The day and the Shadow Monitor** | SUPER + ALT + D: time, month, holidays and weather in one panel; Tab: processor, memory, graphics, network and what takes the most |
+| **Hotspot** | share your internet over Wi-Fi with a code for a phone's camera (the Wi-Fi card, `rice-hotspot`) |
 | **Terminal** | see-through, size, room, cursor and history for kitty, foot, Alacritty and Ghostty, with a live preview (Settings > Terminal) |
 | **Volume pop-up** | on the island, a pill, or columns with liquid for speakers, microphone, brightness and every app that plays |
 | **Wallpapers** | animations when one comes in: seven of our own (Atom, Drops, Water, Curtain, Clock hand, Blades, Ink) and awww's (Ripple from your pointer, Wave, Wipe, Portal, Fade, Slide, Dissolve), **live wallpapers** (videos, with mpvpaper), your Waypaper folders, space wallpapers in the Material style |
@@ -266,7 +268,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `SUPER + G` | game hub |
 | `SUPER + N` | control center (notifications) |
 | `SUPER + ALT + W` | edit desktop widgets (add, move, resize, style) |
-| `SUPER + ALT + D` | today & system card from the bar's island |
+| `SUPER + ALT + D` | the day: time, month, weather; Tab: the Shadow Monitor |
 | `SUPER + W` | wallpaper picker |
 
 ## Layout
