@@ -2,10 +2,9 @@
 """rice-dashboard: the keys and buttons that open the island, the control center and the wallpaper picker, and the
 numbers the island's System tab and the lock screen show (the dashboard itself is long gone).
 
-  rice-dashboard controls | day | monitor   the big panel in the middle: the switches, music and sliders; the day (time, month,
-                                        weather); or the Shadow Monitor
+  rice-dashboard day | monitor           the big panel in the middle: the day (time, month, weather), or the Shadow Monitor
   rice-dashboard open [TAB]             the card of the bar's clock: today (the calendar), weather, performance, music; control:
-                                        the switches (in the middle, or the control center at the side); wallpaper: the wallpaper picker
+                                        the control center; wallpaper: the wallpaper picker
   rice-dashboard island [today|weather|system|music]  the same (toggle)
   rice-dashboard wallpaper              SUPER + W: the wallpaper picker
   rice-dashboard stats                  performance numbers, one JSON line every 1.5 s
@@ -331,7 +330,7 @@ def walls():
 
 def main(a):
     cmd = a[1] if len(a) > 1 else ""
-    if cmd in ("controls", "day", "monitor"):
+    if cmd in ("day", "monitor"):
         ensure_shell()
         os.makedirs(CACHE, exist_ok=True)
         with open(CACHE + "/hub-open", "w") as f:
@@ -340,10 +339,7 @@ def main(a):
     if cmd == "open":
         args = [x for x in a[2:] if not x.startswith("--")]
         tab = args[0] if args else ""
-        # V9.2.6: the switches in the middle of the screen; Settings > Notifications can keep them at the side
-        if tab == "control" and read(DIR + "/quick-place") != "side":
-            main(["", "controls"])
-        elif tab == "control":
+        if tab == "control":
             subprocess.Popen([BIN + "/rice-cc", "open"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         elif tab == "wallpaper":
             walls_picker()

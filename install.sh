@@ -1224,7 +1224,7 @@ reimagined_cleanup() {
     Garland Snow HugShape ScreenFrame BlackHoleMark NotchShape MusicPop VolumeMenu BatteryMenu WifiMenu BluetoothMenu PowerMenu; do
     rm -f "$HOME/.config/quickshell/rice-desktop/$x.qml"
   done
-  rm -f "$HOME/.config/quickshell/rice-settings/MoonLogo.qml" "$HOME/.config/quickshell/rice-welcome/MoonLogo.qml"
+  rm -f "$HOME/.config/quickshell/rice-desktop/HubControls.qml" "$HOME/.config/rice/quick-place" "$HOME/.config/quickshell/rice-settings/MoonLogo.qml" "$HOME/.config/quickshell/rice-welcome/MoonLogo.qml"
   for x in LockBeat CavaFeed CavaUser LiquidWave LiquidRing; do rm -f "$HOME/.config/quickshell/rice-lockscreen/$x.qml"; done
   return 0
 }

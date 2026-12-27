@@ -5,25 +5,22 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Shapes
 
-// V9.2.4: one big panel in the middle of the screen. Its first side is the controls (V9.2.6; SUPER + A, HubControls.qml). Then the day
-// (SUPER + ALT + D; rice-dashboard day): the time,
+// V9.2.4: the Day (SUPER + ALT + D; rice-dashboard day): one big panel in the middle of the screen. Its first side is the day: the time,
 // how much of the day and the year is gone, a month you can turn, the holidays that come and the weather. The other side is the Shadow
 // Monitor: what the computer does, over the last two minutes, and what takes the most. Tab turns it over, Esc closes it.
 PanelWindow {
     id: hub
     screen: Mon.screen
     property bool open: false
-    property int side: 0                       // 0 the controls, 1 the day, 2 the monitor
-    property var nf: null                      // the notifications (Do Not Disturb)
+    property int side: 0                       // 0 the day, 1 the monitor
     property real t: 0
     Behavior on t { NumberAnimation { duration: Look.ms(hub.open ? 460 : 220); easing.type: hub.open ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.7 * Look.give } }
     onOpenChanged: { t = open ? 1 : 0; if (open) { off = 0; now = new Date(); if (!wxP.running) wxP.running = true; keysI.forceActiveFocus() } }
     NPal { id: pal; theme: "shell"; alpha: Look.panel; cardAlpha: Look.tiles }
-    readonly property var colors: pal
     Trigger {
         name: "hub-open"; fresh: true
         onFired: function(o) {
-            const s = Math.max(0, ["controls", "day", "monitor"].indexOf(o.split(/\s+/)[1]))
+            const s = o.split(/\s+/)[1] === "monitor" ? 1 : 0
             if (hub.open && hub.side === s) { hub.open = false; return }
             hub.side = s; hub.open = true; Sfx.play("click")
         }
@@ -38,7 +35,7 @@ PanelWindow {
     WlrLayershell.namespace: "rice-hub"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     NiriBlur { win: hub; items: [card]; radius: Look.sq ? 0 : 38; on: hub.open && hub.t > 0.97 }
-    StatsHold { on: hub.open && hub.side === 2 }
+    StatsHold { on: hub.open && hub.side === 1 }
 
     // ---------- the day ----------
     property int off: 0
@@ -66,7 +63,7 @@ PanelWindow {
     property var procs: []
     property int sure: 0
     Timer { id: calmT; interval: 2500; onTriggered: hub.sure = 0 }
-    Timer { interval: 2500; repeat: true; triggeredOnStart: true; running: hub.open && hub.side === 2; onTriggered: if (!ps.running) ps.running = true }
+    Timer { interval: 2500; repeat: true; triggeredOnStart: true; running: hub.open && hub.side === 1; onTriggered: if (!ps.running) ps.running = true }
     Process {
         id: ps
         command: ["bash", "-c", "ps -eo pid=,pcpu=,rss=,comm= --sort=-pcpu | awk '{n=$4; for(i=5;i<=NF;i++) n=n\" \"$i; if(n==\"ps\"||n==\"awk\") next; if(!(n in c)){o[++k]=n; p[n]=$1} c[n]+=$2; m[n]+=$3} END{for(i=1;i<=k;i++) printf \"%d\\t%.1f\\t%d\\t%s\\n\",p[o[i]],c[o[i]],m[o[i]],o[i]}' | sort -t$'\\t' -k2 -nr | head -7; nproc"]
@@ -82,10 +79,9 @@ PanelWindow {
     MouseArea { anchors.fill: parent; onClicked: hub.open = false }
     Item { id: keysI; focus: true
         Keys.onEscapePressed: hub.open = false
-        Keys.onTabPressed: { hub.side = (hub.side + 1) % 3; Sfx.play("select") }
-        Keys.onBacktabPressed: { hub.side = (hub.side + 2) % 3; Sfx.play("select") }
-        Keys.onLeftPressed: if (hub.side === 1) hub.off--
-        Keys.onRightPressed: if (hub.side === 1) hub.off++
+        Keys.onTabPressed: hub.side = 1 - hub.side
+        Keys.onLeftPressed: if (hub.side === 0) hub.off--
+        Keys.onRightPressed: if (hub.side === 0) hub.off++
         Keys.onPressed: function(e) { if (e.key === Qt.Key_Home) hub.off = 0 } }
 
     component T1: Text { color: pal.fg; font.family: Fonts.main; font.pixelSize: 13 }
@@ -115,13 +111,13 @@ PanelWindow {
             Connections { target: hub; function onSideChanged() { fl.kick() } }
             Item { id: sig; x: 18; anchors.verticalCenter: parent.verticalCenter; width: 58; height: 58
                 Blob { anchors.fill: parent; kind: Look.shape; color: pal.primary; rotation: hub.side * 60; Behavior on rotation { NumberAnimation { duration: 600; easing.type: Easing.OutBack } } }
-                MIcon { anchors.centerIn: parent; size: 27; filled: true; name: ["tune", "calendar_month", "monitoring"][hub.side]; glyph: ""; color: pal.inkPrimary } }
+                MIcon { anchors.centerIn: parent; size: 27; filled: true; name: hub.side === 0 ? "calendar_month" : "monitoring"; glyph: ""; color: pal.inkPrimary } }
             Column { x: 92; anchors.verticalCenter: parent.verticalCenter; spacing: 1
-                T1 { text: hub.side < 2 ? hub.hello + ", " + (Quickshell.env("USER") || "").replace(/^./, c => c.toUpperCase()) : "Shadow Monitor"; color: pal.inkContainer; font.pixelSize: 23; font.weight: Font.Bold }
-                T1 { text: hub.side === 0 ? hub.hm(hub.now) + (ctl.up !== "" ? "  \u00b7  " + Tr.t("On for %1").replace("%1", ctl.up) : "") + (ctl.hasBatt ? "  \u00b7  " + ctl.battPct + "%" : "") : hub.side === 1 ? Tr.day(hub.now.getDay()) + ", " + hub.now.getDate() + " " + Tr.month(hub.now.getMonth(), true) : Tr.t("The last two minutes of this computer"); color: pal.inkContainer; opacity: 0.8 } }
+                T1 { text: hub.side === 0 ? hub.hello + ", " + (Quickshell.env("USER") || "").replace(/^./, c => c.toUpperCase()) : "Shadow Monitor"; color: pal.inkContainer; font.pixelSize: 23; font.weight: Font.Bold }
+                T1 { text: hub.side === 0 ? Tr.day(hub.now.getDay()) + ", " + hub.now.getDate() + " " + Tr.month(hub.now.getMonth(), true) : Tr.t("The last two minutes of this computer"); color: pal.inkContainer; opacity: 0.8 } }
             Rectangle {
                 anchors.right: xb.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; width: sw.width + 8; height: 44; radius: Look.sq ? 0 : 22; color: pal.surface
-                Rectangle { y: 4; height: 36; radius: Look.sq ? 0 : 18; color: pal.primary; x: 4 + [0, s0.width, s0.width + s1.width][hub.side]; width: [s0, s1, s2][hub.side].width
+                Rectangle { y: 4; height: 36; radius: Look.sq ? 0 : 18; color: pal.primary; x: 4 + (hub.side === 0 ? 0 : s0.width); width: hub.side === 0 ? s0.width : s1.width
                     Behavior on x { NumberAnimation { duration: 340; easing.type: Easing.OutBack } } Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } } }
                 Row { id: sw; x: 4; y: 4
                     component Side: Item { id: sd; property int nth: 0; property string sym: ""; property string text: ""; width: sdr.implicitWidth + 30; height: 36
@@ -129,9 +125,8 @@ PanelWindow {
                             MIcon { anchors.verticalCenter: parent.verticalCenter; size: 17; name: sd.sym; glyph: ""; color: hub.side === sd.nth ? pal.inkPrimary : pal.fg }
                             T1 { anchors.verticalCenter: parent.verticalCenter; text: sd.text; font.weight: Font.DemiBold; color: hub.side === sd.nth ? pal.inkPrimary : pal.fg } }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { hub.side = sd.nth; Sfx.play("select") } } }
-                    Side { id: s0; nth: 0; sym: "tune"; text: Tr.t("Controls") }
-                    Side { id: s1; nth: 1; sym: "calendar_month"; text: Tr.t("Day") }
-                    Side { id: s2; nth: 2; sym: "monitoring"; text: Tr.t("Monitor") }
+                    Side { id: s0; nth: 0; sym: "calendar_month"; text: Tr.t("Day") }
+                    Side { id: s1; nth: 1; sym: "monitoring"; text: Tr.t("Monitor") }
                 }
             }
             RoundBtn { id: xb; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; sym: "close"; onHit: hub.open = false }
@@ -143,18 +138,10 @@ PanelWindow {
             property real go: hub.side
             Behavior on go { NumberAnimation { duration: Look.ms(420); easing.type: Easing.BezierSpline; easing.bezierCurve: Look.emph } }
 
-            // =============== the controls ===============
-            HubControls {
-                id: ctl
-                pal: hub.colors; nf: hub.nf; sw: hub.width; open: hub.open && hub.side === 0
-                onAway: hub.open = false
-                x: -stage.go * (width + 14); width: parent.width; height: parent.height; opacity: Math.max(0, 1 - stage.go); visible: opacity > 0.01
-            }
-
             // =============== the day ===============
             Item {
                 id: day
-                x: (1 - stage.go) * (width + 14); width: parent.width; height: parent.height; opacity: 1 - Math.abs(1 - stage.go); visible: opacity > 0.01
+                x: -stage.go * (width + 14); width: parent.width; height: parent.height; opacity: 1 - stage.go; visible: opacity > 0.01
                 readonly property real lw: 300
                 Tile {
                     width: day.lw; height: 236
@@ -163,7 +150,7 @@ PanelWindow {
                     T1 { x: 25; y: 106; text: Tr.t("week") + " " + (() => { const t = new Date(hub.now.getFullYear(), hub.now.getMonth(), hub.now.getDate()); t.setDate(t.getDate() + 3 - (t.getDay() + 6) % 7); const w = new Date(t.getFullYear(), 0, 4); return 1 + Math.round(((t - w) / 86400000 - 3 + (w.getDay() + 6) % 7) / 7) })() + "  \u00b7  " + Tr.t("day") + " " + hub.yday(hub.now); color: pal.dim }
                     component Prog: Item { id: pg; property string name: ""; property string val: ""; property real v: 0; width: parent.width - 44; height: 38
                         T1 { text: pg.name; font.weight: Font.Medium } T1 { anchors.right: parent.right; text: pg.val; color: pal.dim }
-                        WavyLine { y: 17; width: parent.width; height: 18; value: pg.v; moving: hub.open && hub.side === 1; color: pal.primary; track: pal.track } }
+                        WavyLine { y: 17; width: parent.width; height: 18; value: pg.v; moving: hub.open && hub.side === 0; color: pal.primary; track: pal.track } }
                     Prog { x: 22; y: 138; name: Tr.t("Day"); v: hub.soFar / 1440; val: Math.round(hub.soFar / 14.4) + "%" }
                     Prog { x: 22; y: 184; name: Tr.t("Year"); v: hub.yday(hub.now) / hub.ylen; val: hub.yday(hub.now) + " / " + hub.ylen }
                 }
@@ -250,7 +237,7 @@ PanelWindow {
             // =============== the Shadow Monitor ===============
             Item {
                 id: mo
-                x: (2 - stage.go) * (width + 14); width: parent.width; height: parent.height; opacity: Math.max(0, stage.go - 1); visible: opacity > 0.01
+                x: (1 - stage.go) * (width + 14); width: parent.width; height: parent.height; opacity: stage.go; visible: opacity > 0.01
                 readonly property var big: {
                     const s = hub.st, l = [{ k: "cpu", n: Tr.t("Processor"), i: "memory", v: s.cpu || 0, d: (s.cores ? s.cores + " " + Tr.t("threads") : "") + (s.temp > 0 ? (s.cores ? "  \u00b7  " : "") + s.temp + "\u00b0C" : ""), hot: s.temp >= 88 },
                         { k: "ram", n: Tr.t("Memory"), i: "sd_card", v: s.ram || 0, d: hub.gb(s.ramu) + " / " + hub.gb(s.ramt) + " GB", hot: s.ram >= 92 }]

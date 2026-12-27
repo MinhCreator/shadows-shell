@@ -1,5 +1,8 @@
 # Changelog
 
+## V9.2.8: SUPER + A as it was
+- **The controls in the middle are gone again.** They showed what the control center at the side and Home in Settings have anyway. `SUPER + A` opens the control center, as before 9.2.6. The day and the Shadow Monitor stay (`SUPER + ALT + D`, Tab turns it).
+
 ## V9.2.7: Settings, calmer and clearer
 - **Glass instead of dark blue.** Since 9.1.2 every surface of Settings was filled with the color of the wallpaper: on a blue one all of it turned dark blue. Now it is calm grey glass with a hint of the color, as it used to be, and more of the blur is seen through the window and its cards.
 - **Look of Settings** (Settings > Appearance): five looks with one press (Calm, Ice, Graphite, Full color as in 9.2.6, Solid), and your own: how see-through the window is, how strong the blur, how much color, and the card on top soft, filled or only words, with or without its shapes.

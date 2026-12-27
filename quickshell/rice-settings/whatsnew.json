@@ -1,5 +1,5 @@
 {
- "version": "9.2.7",
+ "version": "9.2.8",
  "slides": [
   {
    "kind": "New look",
@@ -12,16 +12,6 @@
     "Wallpaper and Motion are sorted into pages of their own"
    ],
    "page": 60
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "A control center in the middle",
-   "body": "SUPER + A opens your switches, the music and the sound as columns. Tab turns it to the day and to the Shadow Monitor.",
-   "points": [
-    "SUPER + N and the bell still open your notifications"
-   ],
-   "page": 10
   },
   {
    "kind": "New features",

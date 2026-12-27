@@ -7,8 +7,6 @@ import QtQuick
 Item {
     id: page
     property var ctl: Prefs.win
-    property string quickPlace: "middle"
-    FileView { path: Quickshell.env("HOME") + "/.config/rice/quick-place"; printErrors: false; onLoaded: page.quickPlace = text().trim() === "side" ? "side" : "middle" }
     property var ns: ({})
 
     function v(k, d) { return ns[k] !== undefined ? ns[k] : d }
@@ -159,15 +157,6 @@ Item {
             spacing: 10
             Btn { primary: true; sym: "send"; icon: ""; text: I18n.t("Send a test"); onClicked: page.tool("test") }
             Btn { sym: "right_panel_open"; icon: ""; text: page.engine === "shell" ? I18n.t("Open control center") : I18n.t("Open panel"); onClicked: page.tool("panel") }
-        }
-
-        // V9.2.6: where the switches open
-        SegRow {
-            label: I18n.t("SUPER + A opens")
-            desc: I18n.t("Your switches, the music and the sliders. SUPER + N and the bell always open the notifications at the side.")
-            options: [{ label: I18n.t("In the middle"), value: "middle" }, { label: I18n.t("At the side"), value: "side" }]
-            current: page.quickPlace; dflt: "middle"
-            onChosen: function(x) { page.quickPlace = x; Quickshell.execDetached(["bash", "-c", "mkdir -p \"$HOME/.config/rice\"; echo \"$1\" > \"$HOME/.config/rice/quick-place\"", "_", x]) }
         }
 
         // ---------- pop-ups ----------
