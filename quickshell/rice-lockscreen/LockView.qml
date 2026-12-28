@@ -24,7 +24,9 @@ FocusScope {
     readonly property bool cards: v("style", "depth") === "cards"
     readonly property bool glance: v("style", "depth") === "glance"
     // V8.10: Depth: your wallpaper itself, with the clock behind the person in it (LockDepth.qml)
-    readonly property bool depth: v("style", "depth") === "depth"
+    // V9.8.0: or one of the scenes (Scene.qml), which LockDepth.qml shows the same way
+    readonly property string scene: ["atom", "orbit", "horizon", "poster", "stage", "recap"].indexOf(v("style", "depth")) >= 0 ? v("style", "depth") : ""
+    readonly property bool depth: v("style", "depth") === "depth" || scene !== ""
     readonly property bool classic: !cards && !glance && !depth
     readonly property string userName: { const n = (Quickshell.env("USER") || ""); return n.charAt(0).toUpperCase() + n.slice(1) }
     // the finger (shell.qml checks it): shown in the preview too when it is on

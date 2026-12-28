@@ -39,7 +39,7 @@ Item {
     }
     function letGo() {
         if (on && nav && nav.visible) return
-        if (home || !ld.active) return
+        if (home || !ld.want) return
         if (working()) { goT.restart(); return }
         seen = false
         if (nav && nav.freed) nav.freed()
@@ -102,10 +102,19 @@ Item {
         Loader {
             id: ld
             anchors.fill: parent
-            active: slot.made && slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen)
-            asynchronous: !slot.on
-            onActiveChanged: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav }); else source = ""
-            Component.onCompleted: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav })
+            // V9.8.0: whether it waits for the page is said together with the file, never while it loads: Qt then starts over and
+            // forgets which part of the file it is ("rice-settings 52" showed the first part)
+            readonly property bool want: slot.made && slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen)
+            property bool asked: false
+            function get() {
+                if (want === asked) return
+                asked = want
+                asynchronous = !slot.on
+                if (want) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav })
+                else source = ""
+            }
+            onWantChanged: get()
+            Component.onCompleted: get()
         }
     }
 }

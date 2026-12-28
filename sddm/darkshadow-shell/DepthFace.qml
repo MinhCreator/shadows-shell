@@ -57,7 +57,7 @@ Item {
     readonly property var me: users.count > userAt ? users.itemAt(userAt) : null
     readonly property string userName: me ? me.uname : (userModel.lastUser || "")
     readonly property string userShown: { const n = me && me.rname.length > 0 ? me.rname : userName; return n.charAt(0).toUpperCase() + n.slice(1) }
-    function pics(u) { const d = cfg("avatarDir", ""), l = []; if (!u) return l; if (d !== "") l.push(d + "/" + u.uname + ".png"); if (u.uicon) l.push(u.uicon); return l }
+    function pics(u) { const d = cfg("avatarDir", ""), l = []; if (!u) return l; if (d !== "") l.push(d + "/" + u.uname + ".png"); if (u.uicon && !/\/faces\/\.face\.icon$/.test(u.uicon)) l.push(u.uicon); return l }      // (not the dark figure SDDM has for everyone)
     function pickUser(i) { if (i < 0 || i >= users.count || i === userAt) return; userAt = i; pw.text = ""; message = ""; phase = "idle"; bump.restart(); pw.forceActiveFocus() }
 
     function login() {
@@ -73,6 +73,9 @@ Item {
     }
     Timer { id: calm; interval: 1600; onTriggered: if (root.phase === "wrong") root.phase = "idle" }
 
+    // V9.8.0: one of the scenes in place of the wallpaper and the clock (Scene.qml). Should it not load, this is the Depth screen
+    readonly property string wanted: cfg("clockStyle", "depth")
+    readonly property string scene: ["atom", "orbit", "horizon", "poster"].indexOf(wanted) >= 0 && !(sc.item && sc.item.failed) && sc.status !== Loader.Error ? wanted : ""
     // ---------- the wallpaper ----------
     Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: root.cont } GradientStop { position: 1; color: root.surface } } }
     Image {
@@ -89,7 +92,7 @@ Item {
         anchors.fill: parent
         readonly property string file: root.cfg("backgroundVideo", "")
         property bool leaving: false
-        active: file !== "" && !leaving && (typeof primaryScreen === "undefined" || primaryScreen === true)
+        active: file !== "" && root.scene === "" && !leaving && (typeof primaryScreen === "undefined" || primaryScreen === true)
         source: "LiveBg6.qml"
         onLoaded: item.file = file
         opacity: item && item.playing ? 1 : 0
@@ -99,6 +102,24 @@ Item {
     Rectangle { anchors.fill: parent; color: "black"; opacity: root.num("d_dim", 0.08) }
     Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.height * 0.4
         gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.42) } } }
+
+    Loader {
+        id: sc
+        anchors.fill: parent
+        active: ["atom", "orbit", "horizon", "poster"].indexOf(root.wanted) >= 0
+        visible: root.scene !== ""
+        readonly property real loginX: root.scene !== "" && item ? item.loginX : 0.5
+        readonly property bool hugs: root.scene !== "" && !!item && item.hugs
+        readonly property bool keeps: root.scene !== "" && !!item && item.keeps
+        sourceComponent: Component { Scene {
+            style: root.wanted; mode: "login"; fps: 60; live: root.visible
+            hh: root.hh; mm: root.mm; dateText: root.dateText; font: root.fontName; shape: root.shape
+            wall: root.file("background"); primary: root.primary; inkPrimary: root.inkPrimary; container: root.cont; inkContainer: root.inkCont; surface: root.surface; dim: root.dim; bad: root.bad
+            t: root.t; q: root.q; gone: root.gone * 0.8; typed: pw.text.length; phase: root.phase
+            ax: col.x + col.width / 2; ay: col.y + ring.y + ring.height / 2; ar: 66 * root.k
+            soft: Component { Image { property string src: ""; source: src === root.file("background") && root.soft !== "" ? root.soft : src; fillMode: Image.PreserveAspectCrop; asynchronous: true } }
+        } }
+    }
 
     // ---------- the clock ----------
     property date now: new Date()
@@ -145,7 +166,7 @@ Item {
         width: digits.implicitWidth; height: digits.implicitHeight
         x: Math.round(Math.max(0, Math.min(root.width - width, root.spot.x * root.width - width / 2)))
         y: Math.round(Math.max(0, Math.min(root.height - height, root.spot.y * root.height - height / 2)))
-        opacity: (1 - root.q) * (1 - root.gone); visible: opacity > 0
+        opacity: (1 - root.q) * (1 - root.gone); visible: opacity > 0 && root.scene === ""
         scale: 1 - 0.12 * root.q
         transform: Translate { y: -60 * root.k * root.q }
         Digits {
@@ -159,7 +180,7 @@ Item {
         }
     }
     Image {
-        anchors.fill: parent; visible: root.cut !== "" && bg.status === Image.Ready
+        anchors.fill: parent; visible: root.scene === "" && root.cut !== "" && bg.status === Image.Ready
         source: root.cut; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false
         opacity: status === Image.Ready ? 1 - root.q : 0
         scale: 1.1 - 0.1 * root.part(0, 1) + 0.09 * root.q + 0.06 * root.gone
@@ -167,14 +188,14 @@ Item {
     Text {
         x: Math.round(Math.max(24 * root.k, Math.min(root.width - width - 24 * root.k, clock.x + (clock.width - width) / 2)))
         y: clock.y > height + 34 * root.k ? clock.y - height - Math.round(22 * root.k) : clock.y + clock.height + Math.round(20 * root.k)
-        text: root.dateText; color: "white"; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.28)
+        visible: root.scene === ""; text: root.dateText; color: "white"; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.28)
         font.family: root.fontName; font.pixelSize: Math.round(23 * root.k); font.weight: Font.Medium
         opacity: root.part(0.35, 0.9) * (1 - root.q) * (1 - root.gone)
         transform: Translate { y: (1 - root.part(0.35, 0.9)) * 18 * root.k - 60 * root.k * root.q }
     }
     // the soft picture for the password view
-    Image { anchors.fill: parent; source: root.soft; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: status === Image.Ready ? root.q : 0; scale: 1.06 + 0.05 * root.q }
-    Rectangle { anchors.fill: parent; color: "black"; opacity: (root.soft !== "" ? 0.3 : 0.62) * root.q }
+    Image { visible: root.scene === ""; anchors.fill: parent; source: root.soft; fillMode: Image.PreserveAspectCrop; asynchronous: true; opacity: status === Image.Ready ? root.q : 0; scale: 1.06 + 0.05 * root.q }
+    Rectangle { anchors.fill: parent; color: "black"; opacity: root.scene !== "" ? 0 : (root.soft !== "" ? 0.3 : 0.62) * root.q }
 
     MouseArea {
         anchors.fill: parent
@@ -223,17 +244,18 @@ Item {
         visible: root.q > 0.01
         opacity: 1 - root.gone; scale: 1 + 0.06 * root.gone
         Column {
-            anchors.horizontalCenter: parent.horizontalCenter
+            id: col
+            x: Math.round(parent.width * sc.loginX - width / 2)
             y: Math.round((parent.height - height) / 2 - 20 * root.k)
             spacing: Math.round(18 * root.k)
             // the time stays, small
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(14 * root.k); opacity: root.lp(0, 0.7)
+                anchors.horizontalCenter: parent.horizontalCenter; spacing: Math.round(14 * root.k); opacity: sc.keeps ? 0 : root.lp(0, 0.7)
                 Digits { anchors.verticalCenter: parent.verticalCenter; text: root.hh + root.mm; look: root.cfg("d_look", "line"); size: Math.round(40 * root.k); tall: 1.8; points: 30; colA: root.primary; colB: "white" }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(5 * root.k); height: width; radius: width / 2; color: root.dim }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: root.dateText; color: "white"; font.family: root.fontName; font.pixelSize: Math.round(19 * root.k); font.weight: Font.Medium }
             }
-            Item { width: 1; height: Math.round(14 * root.k) }
+            Item { width: 1; height: Math.round((sc.hugs ? 40 : 14) * root.k) }
             // everyone on this computer: the one who signs in is big, the others stand beside; a click brings them in
             Item {
                 id: ring
@@ -257,7 +279,7 @@ Item {
                         scale: (0.5 + 0.5 * near) * (0.7 + 0.3 * root.lp(0.1, 1)) * (1 + 0.045 * ring.b * near)
                         opacity: root.lp(0.1, 0.8) * (Math.abs(d) < 2.6 ? 0.55 + 0.45 * near : 0); visible: opacity > 0
                         z: near
-                        Blob { anchors.centerIn: parent; width: parent.width * 1.14; height: width; kind: root.shape; visible: uf.near > 0.01
+                        Blob { anchors.centerIn: parent; width: parent.width * 1.14; height: width; kind: root.shape; visible: uf.near > 0.01 && !sc.hugs
                             color: root.phase === "wrong" ? root.bad : root.primary
                             opacity: uf.near * (root.phase === "idle" ? 0.35 : 1); Behavior on opacity { NumberAnimation { duration: 240 } }
                             RotationAnimator on rotation { from: 0; to: 360; duration: 2600; loops: Animation.Infinite; running: root.phase === "checking" } }
@@ -266,6 +288,7 @@ Item {
                     }
                 }
             }
+            Item { visible: sc.hugs; width: 1; height: Math.round(26 * root.k) }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: root.tr("Welcome") + (root.userShown !== "" ? ", " + root.userShown : ""); color: "white"; opacity: root.lp(0.2, 0.9)
                 font.family: root.fontName; font.pixelSize: Math.round(25 * root.k); font.weight: Font.DemiBold }
             // the field: it starts as a circle and opens to both sides

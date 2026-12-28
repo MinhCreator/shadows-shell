@@ -1,34 +1,37 @@
 {
- "version": "9.7.1",
+ "version": "9.8.0",
  "slides": [
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "MangoWM",
-   "body": "The whole shell runs on a third window manager now: small, quick, and every workspace can have a layout of its own.",
+   "title": "Six new lock screens",
+   "body": "Atom, Orbit, Horizon, Poster, Stage and Recap. They move, they roll the time, and each does something of its own with your password.",
    "points": [
-    "Set it up next to yours: System, Other desktops",
-    "You pick one when you log in"
+    "Settings, Lock & login: every look is alive there",
+    "Press Password to see what it does while you type"
    ],
-   "page": 50
+   "page": 11
   },
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "Ubuntu, Debian and openSUSE",
-   "body": "The installer knows them now. It looks first whether your release is new enough.",
+   "title": "When you're away",
+   "body": "A moment before the lock, a moving picture covers your screens. A key or a movement takes it away.",
    "points": [
-    "Tell your friends who are not on Arch"
-   ]
+    "Off until you pick one",
+    "Seven pictures, your own wallpapers among them"
+   ],
+   "page": 64
   },
   {
-   "kind": "Better",
+   "kind": "New features",
    "art": "scroll",
-   "title": "Pick more than one",
-   "body": "The installer lets you mark Hyprland, niri and MangoWM together. Your settings, keys and colors are the same in each.",
+   "title": "The login screen too",
+   "body": "Atom, Orbit, Horizon and Poster also greet you when the computer starts.",
    "points": [
-    "Later too: ./install.sh --add-wm=mango"
-   ]
+    "Press \"Update it\" on its page once"
+   ],
+   "page": 65
   }
  ]
 }

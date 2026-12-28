@@ -309,7 +309,7 @@ Item {
         T {
             width: parent.width
             topPadding: 14
-            text: I18n.t("Lock screen options moved to Idle & Lockscreen.")
+            text: I18n.t("Lock screen options moved to Lock & login.")
             color: M3.inkDim
             font.pixelSize: 12
         }

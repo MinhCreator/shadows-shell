@@ -1,5 +1,22 @@
 # Changelog
 
+## V9.8.0: lock screens you want to look at
+- **Settings has a new group, Lock & login**, with three pages: Lock screen, When you're away and Login screen. Each is a gallery: every look is alive, drawn with your wallpaper, your colors and the time it is now, and the big one on top shows what it does while you type.
+- **Six new looks for the lock screen**, all drawn by the shell:
+  - **Atom**: the time is the nucleus. Every letter of your password is one more electron, and a wrong one turns the atom red.
+  - **Orbit**: three planets are the hours, the minutes and the seconds, and your picture is the sun.
+  - **Horizon**: a black hole bends the light of your wallpaper, and what you type falls in.
+  - **Poster**: huge digits that roll, and your wallpaper in a Material shape that changes every minute.
+  - **Stage**: what plays, with the cover in a shape, a wavy ring for the song and its words.
+  - **Recap**: what happened since you left: which apps wrote (never what), the battery and the weather.
+- Depth, Cards, Glance and Classic stay as they were, and yours stays the one you have.
+- **New: the picture while you're away.** A moment before the lock, a moving picture covers your screens: Atom, Orbit, Horizon, Poster, Stage, Shapes (Material shapes that drift and turn into each other) or your own wallpapers. A key or a movement takes it away. It is off until you pick one, it wanders a little so nothing burns into an OLED screen, and it stands still when the screen goes dark. In a terminal: `rice-lock away try atom`.
+- **What happens when you leave is one line now**: the picture, the lock, the dark screen and sleep, each at its minute.
+- **Atom, Orbit, Horizon and Poster are looks of the login screen too** (SDDM on Qt 6). An installed login screen needs one press of "Update it" on its page, with your password.
+- **Fixed:** a page of Settings opened by its number or from the launcher could show the first page of its group (Folders showed Your wallpapers).
+- **Fixed:** without a picture of your own, the login screen shows your letter instead of the dark figure of SDDM.
+- **Fixed:** finding a place for the Depth clock beside the person kept the processor busy for much too long; it reads the picture once now.
+
 ## V9.7.1: MangoWM, Ubuntu, Debian and openSUSE
 - **The shell runs on MangoWM**, a small and quick window manager with a layout of its own for every workspace. All of it is there: the bar with the workspaces, the island, widgets, launcher, dock, SUPER + Tab and Alt + Tab, screenshots, the lock screen, gaming and Minimal mode, the snow, the countdown and the black hole. Settings change it live: gaps, borders, corners, shadows, blur, six styles of motion, keyboard, screens, window rules, your keys and autostart.
 - **Settings > System > Other desktops** has MangoWM: "Set it up" puts it next to what you have, and you pick one at login. In a terminal: `./install.sh --add-wm=mango`.

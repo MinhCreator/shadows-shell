@@ -1,8 +1,9 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Effects
 
-// V8.10: the Depth lock screen (Settings > Idle & Lockscreen > Style). First the face (LockFace.qml): the clock behind the
+// V8.10: the Depth lock screen (Settings > Lock & login > Style). First the face (LockFace.qml): the clock behind the
 // person in your wallpaper, the music and the notifications, your name. A key, a click or a swipe up brings the password:
 // the picture comes closer and goes soft, your picture and the field rise in its place. Nothing typed for a while: back.
 Item {
@@ -12,6 +13,8 @@ Item {
     readonly property var root: lv ? lv.root : null
     readonly property real k: Math.max(0.6, Math.min(2.4, height / 930))
     readonly property bool sq: LockCtx.sq
+    readonly property string scene: lv ? lv.scene : ""
+    readonly property bool music: !!lv && lv.v("media", true) !== false && lv.first && lv.player.has
 
     // the way in: the picture settles, the pen writes the clock, the cards slide in one after the other
     property real t: 0
@@ -48,8 +51,68 @@ Item {
         onReleased: function(m) { if (!d.login && (y0 - m.y > 40 * d.k || Math.abs(m.y - y0) < 8)) d.enter() }
         onPositionChanged: function(m) { if (width > 0) { face.mx = m.x / width * 2 - 1; face.my = m.y / height * 2 - 1 } }
     }
+    // ---------- V9.8.0: a scene in place of the wallpaper and the clock ----------
+    Scene {
+        id: sc
+        anchors.fill: parent
+        visible: d.scene !== ""
+        style: d.scene !== "" ? d.scene : "atom"; live: visible && d.started; sq: d.sq
+        // the first minute as smooth as it gets; then nobody is looking so closely
+        fps: Look.eco || still.over ? 30 : 60
+        hh: d.lv ? d.lv.hh : "10"; mm: d.lv ? d.lv.mm : "22"; dateText: d.lv && d.lv.v("date", true) !== false ? d.lv.dateText : ""
+        font: Fonts.main; num: d.lv ? d.lv.clockFont : Fonts.numbers; shape: Look.shape
+        wall: d.scene !== "" && d.lv && d.lv.v("wall", "") !== "" ? "file://" + String(d.lv.v("wall", "")).split("/").map(encodeURIComponent).join("/") : ""
+        primary: d.pal ? d.pal.primary : "white"; inkPrimary: d.pal ? d.pal.inkPrimary : "black"; container: d.pal ? d.pal.container : "#333"; inkContainer: d.pal ? d.pal.inkContainer : "white"
+        surface: d.pal ? Qt.rgba(d.pal.surface.r, d.pal.surface.g, d.pal.surface.b, 1) : "#111"; dim: d.pal ? d.pal.dim : "gray"
+        t: d.t; q: d.q; gone: d.lv ? d.lv.gone : 0; typed: d.pass.length; phase: d.phase
+        ax: col.x + col.width / 2; ay: col.y + avaBox.y + avaBox.height / 2; ar: avaBox.width / 2
+        hasMusic: d.music; title: d.music ? d.lv.player.title : ""; artist: d.music ? d.lv.player.artist : ""; art: d.music ? d.lv.player.art : ""; playing: d.music && d.lv.player.playing; frac: d.music ? d.lv.player.frac : 0
+        words: song.at(0); words2: song.at(1)
+        onAct: function(w) { const p = d.lv.player; if (w === "prev") p.prev(); else if (w === "next") p.next(); else p.toggle() }
+        items: d.scene === "recap" ? d.news : []
+        head: Tr.t("Since you left"); quiet: Tr.t("Nothing new. All quiet."); note: d.away
+        soft: Component { Item {
+            property string src: ""
+            Image { id: sim; anchors.fill: parent; visible: false; source: parent.src; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 480 }
+            MultiEffect { anchors.fill: parent; source: sim; visible: sim.status === Image.Ready; autoPaddingEnabled: false; blurEnabled: true; blur: 1; blurMax: 64; blurMultiplier: 1.1; saturation: 0.1 }
+        } }
+    }
+    Timer { id: still; property bool over: false; interval: 60000; running: d.scene !== "" && !over; onTriggered: over = true }
+    // Stage: the words of the song, when you have them on (Settings; rice-lyrics)
+    QtObject {
+        id: song
+        property var lines: []
+        property real pos: d.music ? d.lv.player.pos : 0
+        readonly property string want: d.scene === "stage" && d.music ? d.lv.player.artist + "|" + d.lv.player.title : ""
+        onWantChanged: { lines = []; ask.restart() }
+        readonly property int cur: { let k = -1; for (let i = 0; i < lines.length; i++) { if (lines[i][0] <= pos + 0.6) k = i; else break } return k }
+        function at(n) { const i = cur + n; return i >= 0 && i < lines.length ? String(lines[i][1] || "") : "" }
+        property Timer ask: Timer { interval: 600; onTriggered: if (song.want !== "") { const p = d.lv.player; song.get.running = false; song.get.command = [Quickshell.env("HOME") + "/.local/bin/rice-lyrics", p.artist, p.title, p.album, String(Math.round(p.length))]; song.get.running = true } }
+        property Process get: Process { stdout: StdioCollector { onStreamFinished: { try { song.lines = JSON.parse(text).synced || [] } catch (e) { song.lines = [] } } } }
+    }
+    // Recap: what happened since the screen was locked. Which apps wrote and how often, never what
+    property real batt0: -1
+    readonly property real batt: lv && lv.hasBatt ? lv.battPct : -1
+    onBattChanged: if (batt0 < 0 && batt >= 0) batt0 = batt
+    readonly property string away: {
+        if (!lv || !root) return ""
+        const m = Math.floor((lv.now.getTime() - root.lockedAt) / 60000)
+        return m < 1 ? Tr.t("Locked just now") : m < 60 ? Tr.t("Locked for %1 min").replace("%1", m) : Tr.t("Locked for %1 h %2 min").replace("%1", Math.floor(m / 60)).replace("%2", m % 60)
+    }
+    readonly property var news: {
+        const o = []
+        if (!lv) return o
+        if (lv.v("notifications", true) !== false) for (const a of lv.napps.slice(0, 3)) o.push({ icon: "bell", img: a.icon ? "file://" + a.icon : "", title: a.app, sub: Tr.t("Notifications"), n: String(a.n) })
+        const w = lv.weather.split("  ")
+        if (w.length > 1) o.push({ icon: "cloud", title: w[w.length - 1], sub: Tr.t(w[w.length - 2].trim()) })
+        if (batt >= 0) { const a = Math.round(batt * 100), b = Math.round(batt0 * 100); o.push({ icon: "battery", title: a + "%", sub: a === b ? Tr.t("Battery") : Tr.t("Battery, it was %1%").replace("%1", b) }) }
+        if (music) o.push({ icon: "music", title: lv.player.title, sub: lv.player.artist })
+        return o
+    }
     LockFace {
         id: face
+        bare: d.scene !== ""
+        sided: ["atom", "orbit", "horizon"].indexOf(d.scene) >= 0
         anchors.fill: parent
         pal: d.pal
         cfg: d.lv ? d.lv.cfg : ({})
@@ -79,7 +142,7 @@ Item {
     Loader {
         id: wl
         anchors.fill: parent
-        active: d.some && !!d.lv && d.lv.first
+        active: d.some && d.scene === "" && !!d.lv && d.lv.first
         source: active ? "LockWidgets.qml" : ""
         opacity: (1 - d.q) * (1 - (d.lv ? d.lv.gone : 0)); visible: opacity > 0.01
         transform: Translate { y: -50 * d.k * d.q }
@@ -93,14 +156,14 @@ Item {
         }
     }
     // the soft picture: a small copy, blurred once, that fades in over the sharp one
-    Image { id: small; anchors.fill: parent; visible: false; source: d.lv && d.lv.v("wall", "") !== "" ? "file://" + d.lv.v("wall", "") : ""
+    Image { id: small; anchors.fill: parent; visible: false; source: d.scene === "" && d.lv && d.lv.v("wall", "") !== "" ? "file://" + d.lv.v("wall", "") : ""
         fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false; sourceSize.width: 480 }
     MultiEffect {
         anchors.fill: parent; source: small; visible: d.q > 0 && small.status === Image.Ready
         blurEnabled: true; blur: 1; blurMax: 64; blurMultiplier: 1.2; brightness: -0.12; saturation: 0.1
         opacity: d.q; scale: 1.06 + 0.05 * d.q
     }
-    Rectangle { anchors.fill: parent; color: "black"; opacity: 0.28 * d.q }
+    Rectangle { anchors.fill: parent; color: "black"; opacity: d.scene === "" ? 0.28 * d.q : 0 }
 
     Item {
         id: lg
@@ -111,22 +174,25 @@ Item {
         function part(a, b) { return Math.max(0, Math.min(1, (d.q - a) / (b - a))) }
         Column {
             id: col
-            anchors.horizontalCenter: parent.horizontalCenter
+            x: Math.round(parent.width * (d.scene !== "" ? sc.loginX : 0.5) - width / 2)
             y: Math.round((parent.height - height) / 2 - 20 * d.k)
             spacing: Math.round(18 * d.k)
             // the time stays, small
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Math.round(14 * d.k)
-                opacity: lg.part(0, 0.7)
+                opacity: d.scene !== "" && sc.keeps ? 0 : lg.part(0, 0.7)
                 Digits { anchors.verticalCenter: parent.verticalCenter; text: d.lv ? d.lv.hh + d.lv.mm : "1022"; look: d.lv ? (d.lv.v("d_look", "line") === "glass" ? "bubble" : d.lv.v("d_look", "line")) : "line"; size: Math.round(40 * d.k); tall: 1.8; points: 30
                     colA: d.pal ? d.pal.primary : "white"; colB: "white" }
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: Math.round(5 * d.k); height: width; radius: width / 2; color: d.pal ? d.pal.dim : "gray" }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: d.lv ? d.lv.dateText : ""; color: "white"; font.family: Fonts.main; font.pixelSize: Math.round(19 * d.k); font.weight: Font.Medium }
             }
-            Item { width: 1; height: Math.round(14 * d.k) }
+            // (room for what a scene draws round your picture)
+            readonly property bool hugs: d.scene !== "" && sc.hugs
+            Item { width: 1; height: Math.round((col.hugs ? 46 : 14) * d.k) }
             // you, in your shape: it bumps with every key and turns while the password is checked
             Item {
+                id: avaBox
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.round(132 * d.k); height: width
                 property real b: 0
@@ -137,13 +203,14 @@ Item {
                     anchors.fill: parent
                     scale: (0.7 + 0.3 * lg.part(0.1, 1)) * (1 + 0.045 * b)
                     opacity: lg.part(0.1, 0.8)
-                    Blob { id: halo; anchors.centerIn: parent; width: parent.width * 1.14; height: width; kind: Look.shape
+                    Blob { id: halo; visible: d.scene === "" || !sc.hugs; anchors.centerIn: parent; width: parent.width * 1.14; height: width; kind: Look.shape
                         color: d.phase === "wrong" ? "#ff8a80" : (d.pal ? d.pal.primary : "white"); opacity: d.phase === "checking" || d.phase === "wrong" || d.phase === "done" ? 1 : 0.35
                         Behavior on opacity { NumberAnimation { duration: 240 } } Behavior on color { ColorAnimation { duration: 220 } }
                         RotationAnimator on rotation { from: 0; to: 360; duration: 2600; loops: Animation.Infinite; running: d.phase === "checking" } }
                     ShapeImage { anchors.fill: parent; kind: Look.shape; source: face.faceSrc; empty: d.pal ? d.pal.container : "#333"; fallbackIcon: "person"; fallbackColor: d.pal ? d.pal.inkContainer : "white" }
                 }
             }
+            Item { visible: col.hugs; width: 1; height: Math.round(34 * d.k) }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: d.lv ? d.lv.greet : ""; visible: text !== "" && d.lv.v("greeting", true) !== false; color: "white"; opacity: lg.part(0.2, 0.9)
                 font.family: Fonts.main; font.pixelSize: Math.round(25 * d.k); font.weight: Font.DemiBold }
             // the field: it starts as a circle and opens to both sides

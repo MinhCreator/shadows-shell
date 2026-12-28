@@ -741,7 +741,7 @@ class Work(threading.Thread):
         if c.sddm and c.pc.can and os.path.exists(BIN + "/rice-sddm"):
             self.heard("▶ " + T("The login screen"))
             if self.run_one([BIN + "/rice-sddm", "install"]) != 0:
-                self.warn.append(T("The login screen") + ": Settings > Desktop > Idle & Lockscreen")
+                self.warn.append(T("The login screen") + ": Settings > Lock & login")
         if c.depth and os.path.exists(BIN + "/rice-depth"):
             self.heard("▶ " + T("Depth, in the background"))
             os.makedirs(HOME + "/.cache/rice", exist_ok=True)

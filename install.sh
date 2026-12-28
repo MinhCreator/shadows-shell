@@ -1268,7 +1268,7 @@ reimagined_cleanup() {
       [ -d "$HOME/.config/$x" ] && mkdir -p "$BK/.config" && rm -rf "$BK/.config/$x" && mv "$HOME/.config/$x" "$BK/.config/$x"
     done
   fi
-  for x in Services Colors Components Shapes Account Presets Explore Vibe Profiles ScreenTime Equalizer BarStyles BarLayout Security Infinite System; do
+  for x in Services Colors Components Shapes Account Presets Explore Vibe Profiles ScreenTime Equalizer BarStyles BarLayout Security Infinite System Idle; do
     rm -f "$HOME/.config/quickshell/rice-settings/${x}Page.qml"
   done
   for x in I18nData StarField PresetPreview PresetScene LiquidWave PassField WavyRing ShapeImage AutostartPage NcMini PanelMock PopupMock ZoneCard; do rm -f "$HOME/.config/quickshell/rice-settings/$x.qml"; done
@@ -1377,12 +1377,12 @@ step_finish() {
       # this needs the password: only in a terminal (an update from Settings leaves it to Settings' own card)
       if [ -t 0 ] && "$BIN/rice-sddm" state 2>/dev/null | grep -q '"outdated": true'; then
         info "The login screen has a new version: putting it in (it asks for your password)"
-        "$BIN/rice-sddm" install >/dev/null || warn "The new login screen was not put in (Settings > Desktop > Idle & Lockscreen can do it)"
+        "$BIN/rice-sddm" install >/dev/null || warn "The new login screen was not put in (Settings > Lock & login can do it)"
       fi
       task "Login screen (SDDM): your wallpaper and colors" t "$BIN/rice-sddm" sync
     elif [ "$MODE" != update ] && [ "$ASSUME_YES" != 1 ] && command -v sddm >/dev/null 2>&1 && [ ! -e /etc/NIXOS ] \
          && confirm "Use the shell's login screen for SDDM? (it asks for your password)"; then
-      "$BIN/rice-sddm" install || warn "The login screen was not put in (Settings > Desktop > Idle & Lockscreen can do it later)"
+      "$BIN/rice-sddm" install || warn "The login screen was not put in (Settings > Lock & login can do it later)"
     fi
   fi
   offer_depth
@@ -1412,7 +1412,7 @@ offer_depth() {
     note "Depth is downloading. The lock screen has it once it is there (its log: ~/.cache/rice/depth-setup.log)."
   else
     mkdir -p "$HOME/.config/rice"; : > "$HOME/.config/rice/no-depth"
-    note "No depth. You can get it any time: Settings > Desktop > Idle & Lockscreen."
+    note "No depth. You can get it any time: Settings > Lock & login."
   fi
   return 0
 }

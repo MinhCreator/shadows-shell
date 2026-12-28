@@ -532,7 +532,7 @@ def your_rules():
 
 # mango blurs behind a whole layer, wherever something is drawn in it. These draw over (nearly) all of the screen or are nothing
 # but a picture: no blur there. The others are cards on nothing, and the glass is exactly as big as the card
-CLEAR = ("catch|island-catch|desktop-click|backdrop|wallfx|widget|widget-editor|sky|snow|newyear|bye|arrive|theme-wave|welcome|tour-dim|snip|"
+CLEAR = ("catch|away|island-catch|desktop-click|backdrop|wallfx|widget|widget-editor|sky|snow|newyear|bye|arrive|theme-wave|welcome|tour-dim|snip|"
          "shot-editor|shot-pin|lens|hud|hud-move|dock-edge|dock-edit|rescue")
 
 

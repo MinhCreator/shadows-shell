@@ -44,3 +44,8 @@ hl.layer_rule({
     match = { namespace = "rice-sky" },
     no_anim = true,
 })
+hl.layer_rule({
+    name  = "rice-away-noanim",
+    match = { namespace = "rice-away" },
+    no_anim = true,
+})

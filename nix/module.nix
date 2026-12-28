@@ -111,7 +111,7 @@ in
       theme = pkgs.runCommand "darkshadow-shell-sddm-theme" { } ''
         d=$out/share/sddm/themes/darkshadow-shell
         mkdir -p $d
-        cp ${../sddm/darkshadow-shell}/*.qml ${../sddm/darkshadow-shell}/*.js ${../sddm/darkshadow-shell}/metadata.desktop ${../sddm/darkshadow-shell}/theme.conf $d/
+        cp ${../sddm/darkshadow-shell}/*.qml ${../sddm/darkshadow-shell}/*.js ${../sddm/darkshadow-shell}/*.qsb ${../sddm/darkshadow-shell}/metadata.desktop ${../sddm/darkshadow-shell}/theme.conf $d/
         ln -s /var/lib/darkshadow-shell-sddm/theme.conf.user $d/theme.conf.user
       '';
     in {

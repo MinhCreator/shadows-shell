@@ -47,7 +47,7 @@ has() {
   grep -qiE "(^|,)$1( |,|$)" <<<"$fams"
 }
 
-# lock screen clock fonts (Settings > Idle & Lockscreen > Clock font), all SIL Open Font License
+# lock screen clock fonts (Settings > Lock & login > Clock font), all SIL Open Font License
 GF="https://raw.githubusercontent.com/google/fonts/$GOOGLE_COMMIT/ofl"
 CLOCK_FONTS=(
   "Bebas Neue|$GF/bebasneue/BebasNeue-Regular.ttf|BebasNeue.ttf"

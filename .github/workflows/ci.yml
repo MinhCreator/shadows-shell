@@ -60,6 +60,7 @@ jobs:
           python3 tests/niri.py
           python3 tests/mango.py
           python3 tests/season.py
+          python3 tests/scenes.py
           python3 tests/snow.py
           python3 tests/viz.py
           python3 tests/search-index.py

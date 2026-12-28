@@ -765,7 +765,7 @@
  "Task view": "Widok zadań",
  "Color theme": "Motyw kolorów",
  "Glass & blur": "Szkło i blur",
- "Idle & Lockscreen": "Bezczynność i blokada",
+ "Lock & login": "Blokada i logowanie",
  "Motion": "Ruch",
  "Fonts": "Czcionki",
  "Keyboard": "Klawiatura",
@@ -923,5 +923,13 @@
  "Pin on every workspace": "Przypnij na każdym obszarze",
  "The next window of the stack": "Następne okno stosu",
  "Focus another screen": "Przejdź na inny ekran",
- "mango's own overview": "Własny przegląd mango"
+ "mango's own overview": "Własny przegląd mango",
+ "Battery, it was %1%": "Bateria, było %1%",
+ "Locked for %1 h %2 min": "Zablokowany od %1 godz. %2 min",
+ "Locked for %1 min": "Zablokowany od %1 min",
+ "Locked just now": "Zablokowany przed chwilą",
+ "Nothing new. All quiet.": "Nic nowego. Cisza.",
+ "Since you left": "Gdy Cię nie było",
+ "When you're away": "Gdy Cię nie ma",
+ "Login screen": "Ekran logowania"
 }

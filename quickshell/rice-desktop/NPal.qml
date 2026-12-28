@@ -12,7 +12,9 @@ QtObject {
     readonly property real hue: Look.accent.hslHue < 0 ? 0.55 : Look.accent.hslHue
     readonly property real sat: mono ? 0 : Math.max(0.35, Math.min(0.85, Look.accent.hslSaturation))
     // V9.2.2: every theme has a light side (rice-tone); "white" is light always
-    readonly property bool light: theme === "white" || Look.light
+    // (dark: dark in light mode too, for what is drawn over a dark picture)
+    property bool dark: false
+    readonly property bool light: !dark && (theme === "white" || Look.light)
     readonly property real a: Look.flat ? 1 : alpha
     // the key color (buttons that are on, sliders, the wave)
     readonly property color primary: light ? Look.deep(hue, sat) : Qt.hsla(hue, sat, 0.78, 1)

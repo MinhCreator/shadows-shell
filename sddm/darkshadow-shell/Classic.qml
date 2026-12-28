@@ -174,7 +174,7 @@ Rectangle {
     readonly property string hours: clock24 ? two(now.getHours()) : String(((now.getHours() + 11) % 12) + 1)
     readonly property string minutes: two(now.getMinutes())
 
-    // the clock's look (Settings > Desktop > Idle & Lockscreen > Login screen > Clock, rice-sddm clock):
+    // the clock's look (Settings > Lock & login > Login screen > Clock, rice-sddm clock):
     // classic (big, bottom left), stacked (hours over minutes, left), center (light and wide, in the middle),
     // pill (a Material 3 pill at the bottom), shapes (hours and minutes in two shapes, the seconds as a ring)
     readonly property string clockStyle: ["classic", "stacked", "center", "pill", "shapes"].indexOf(cfg("clockStyle", "stacked")) >= 0 ? cfg("clockStyle", "stacked") : "stacked"

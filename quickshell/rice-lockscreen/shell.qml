@@ -7,7 +7,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Pam
 import QtQuick
 
-// The lock screen of DarkShadow's Shell (Settings > Idle & Lockscreen), started by `rice-lock now`.
+// The lock screen of DarkShadow's Shell (Settings > Lock & login), started by `rice-lock now`.
 // It locks the session with the Wayland session-lock protocol (so nothing can be seen or clicked behind it) and
 // checks your password with PAM (the same rules hyprlock uses). rice-lock watches it: if it does not lock within a
 // few seconds, or quits without unlocking, hyprlock takes over, so you can never be locked out.
@@ -110,7 +110,7 @@ ShellRoot {
             lockShell.fail(lockShell.msg !== "" ? lockShell.msg : (result === PamResult.MaxTries ? Tr.t("Too many tries, wait a moment") : Tr.t("That is not the password")))
         }
     }
-    // ---------- V5.03: the finger (Settings > Idle & Lockscreen > Fingerprint; rice-lock wrote the PAM file) ----------
+    // ---------- V5.03: the finger (Settings > Lock & login > Fingerprint; rice-lock wrote the PAM file) ----------
     // A second, separate PAM check that waits for a finger the whole time the screen is locked, next to the
     // password: whichever is right first unlocks. A finger that is not recognized tries again (a few times).
     readonly property bool fpOn: !preview && cfg.fingerprint === true && cfg.fp_ok === true && (cfg.fp_dir || "") !== ""

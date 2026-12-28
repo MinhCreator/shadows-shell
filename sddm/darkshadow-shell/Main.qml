@@ -10,12 +10,14 @@ Rectangle {
     height: 1080
     color: "black"
     readonly property string style: { const v = config["clockStyle"]; return v !== undefined && v !== null && String(v).length > 0 ? String(v) : "depth" }
+    // V9.8.0: the scenes of the lock screen (Scene.qml); DepthFace.qml shows them
+    readonly property bool drawn: ["depth", "atom", "orbit", "horizon", "poster"].indexOf(style) >= 0
     property bool failed: false
     Loader {
         id: face
         anchors.fill: parent
         focus: true
-        source: main.style === "depth" && !main.failed ? "DepthFace.qml" : "Classic.qml"
+        source: main.drawn && !main.failed ? "DepthFace.qml" : "Classic.qml"
         onStatusChanged: if (status === Loader.Error && !main.failed) main.failed = true
         onLoaded: item.forceActiveFocus()
     }

@@ -28,6 +28,9 @@ Item {
     property real mx: 0                       // the pointer, -1..1: the clock moves a little against it
     property real my: 0
     property bool edit: false                 // in Edit mode: nothing here takes the pointer
+    // V9.8.0: a scene (Scene.qml) draws the picture and the time: only you and the power button stand here, and the side when there is room
+    property bool bare: false
+    property bool sided: true
     signal login()
     signal power(string kind)
 
@@ -37,7 +40,7 @@ Item {
     readonly property real k: Math.max(0.3, Math.min(2.6, height / 1000))
     readonly property bool sq: Look.sq
     // for Edit mode: where the parts are
-    readonly property bool ready: f.wall === "" || wallImg.status === Image.Ready || wallImg.status === Image.Error
+    readonly property bool ready: f.bare || f.wall === "" || wallImg.status === Image.Ready || wallImg.status === Image.Error
     readonly property alias clockItem: clockBox
     readonly property alias sideItem: side
     readonly property alias userItem: pill
@@ -47,11 +50,11 @@ Item {
     component Copy: Digits { layer.enabled: true; text: digits.text; look: digits.look; stack: digits.stack; size: digits.size; tall: digits.tall; draw: digits.draw }
 
     // ---------- the wallpaper ----------
-    Rectangle { anchors.fill: parent; color: f.pal ? Qt.darker(f.pal.container, 1.7) : "#0b0c0e" }
+    Rectangle { visible: !f.bare; anchors.fill: parent; color: f.pal ? Qt.darker(f.pal.container, 1.7) : "#0b0c0e" }
     Image {
         id: wallImg
         anchors.fill: parent
-        source: f.wall !== "" && f.v("background", "wallpaper") !== "color" ? "file://" + f.wall : ""
+        source: !f.bare && f.wall !== "" && f.v("background", "wallpaper") !== "color" ? "file://" + f.wall : ""
         fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: f.edit
         sourceSize.width: Math.round(f.width * (Screen.devicePixelRatio || 1))
         opacity: status === Image.Ready ? 1 : 0
@@ -59,12 +62,12 @@ Item {
         scale: 1.07 - 0.07 * f.part(0, 1) + 0.05 * f.q + 0.03 * f.gone
     }
     // V8.20: the picture again, small and soft: the glass of the cards is cut out of it (Frost.qml)
-    Image { id: frostImg; visible: false; width: 480; height: Math.round(480 * f.height / Math.max(1, f.width)); source: wallImg.source; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: f.edit; sourceSize.width: 480 }
+    Image { id: frostImg; visible: false; width: 480; height: Math.round(480 * f.height / Math.max(1, f.width)); source: f.bare && f.wall !== "" ? "file://" + f.wall : wallImg.source; fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: f.edit; sourceSize.width: 480 }
     MultiEffect { id: frostSoft; visible: false; width: frostImg.width; height: frostImg.height; source: frostImg; autoPaddingEnabled: false; blurEnabled: true; blurMax: 32; blur: 0.85; saturation: 0.25; layer.enabled: true }
     component Glass: Frost { soft: frostSoft; ready: frostImg.status === Image.Ready; whole: f.width; tint: f.pal ? f.pal.surface : "#222222" }
     // a little darker, more so at the top and the bottom, where the words are
-    Rectangle { anchors.fill: parent; color: "black"; opacity: f.v("d_dim", 0.08) }
-    Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.height * 0.4
+    Rectangle { visible: !f.bare; anchors.fill: parent; color: "black"; opacity: f.v("d_dim", 0.08) }
+    Rectangle { visible: !f.bare; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: parent.height * 0.4
         gradient: Gradient { GradientStop { position: 0; color: "transparent" } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.42) } } }
 
     // ---------- the clock ----------
@@ -79,6 +82,7 @@ Item {
     Digits { id: base; visible: false; live: false; points: 2; text: f.hh + f.mm; look: digits.look; stack: digits.stack; size: Math.round(f.height * f.v("d_size", 0.32)); tall: digits.tall }
     Item {
         id: clockBox
+        visible: !f.bare
         width: digits.implicitWidth; height: digits.implicitHeight
         x: Math.round(Math.max(0, Math.min(f.width - width, f.spot.x * f.width - width / 2)) - f.mx * 9 * f.k)
         y: Math.round(Math.max(0, Math.min(f.height - height, f.spot.y * f.height - height / 2)) - f.my * 6 * f.k)
@@ -139,7 +143,7 @@ Item {
     readonly property string temp: wparts.length > 1 ? wparts[wparts.length - 1] : ""
     Row {
         id: day
-        visible: f.v("date", true) !== false
+        visible: !f.bare && f.v("date", true) !== false
         spacing: Math.round(12 * f.k)
         x: Math.round(Math.max(24 * f.k, Math.min(f.width - width - 24 * f.k, clockBox.x + (clockBox.width - width) / 2)))
         y: clockBox.y > height + 34 * f.k ? clockBox.y - height - Math.round(22 * f.k) : clockBox.y + clockBox.height + Math.round(20 * f.k)
@@ -156,6 +160,7 @@ Item {
     readonly property bool atRight: v("d_side", "left") === "right"
     Column {
         id: side
+        visible: !f.bare || f.sided
         width: Math.round(372 * f.k)
         spacing: Math.round(10 * f.k)
         x: f.atRight ? f.width - width - Math.round(36 * f.k) : Math.round(36 * f.k)

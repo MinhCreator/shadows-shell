@@ -442,7 +442,7 @@ FloatingWindow {
         { name: "Color theme", icon: "\udb80\udfd8" },
         { name: "Cursors", icon: "\uf245" },
         { name: "Notifications", icon: "\uf0f3" },
-        { name: "Idle & Lockscreen", icon: "\uf023" },
+        { name: "Lock screen", icon: "\uf023" },
         { name: "Widgets", icon: "\uf26c" },
         { name: "Glass & blur", icon: "\uf043" },
         { name: "Dock", icon: "\uf2d0" },
@@ -495,7 +495,10 @@ FloatingWindow {
         { name: "Look of Settings", icon: "\uf1fc" },      // 60
         { name: "Report a problem", icon: "\uf188" },      // 61
         { name: "Versions and packages", icon: "\uf1da" },  // 62
-        { name: "Christmas", icon: "\uf2dc" }              // 63 (V9.3.0)
+        { name: "Christmas", icon: "\uf2dc" },             // 63 (V9.3.0)
+        // V9.8.0: the lock screen, the picture while you are away and the login screen: a group of their own (LockPage.qml)
+        { name: "When you're away", icon: "\uf017" },      // 64
+        { name: "Login screen", icon: "\uf090" }           // 65
     ]
 
 
@@ -503,7 +506,7 @@ FloatingWindow {
     readonly property var pageSubs: ({
         1: "Clicks, typing and the volume keys", 2: "Its style, its place and what is on it", 4: "Gaps, borders, blur and animations", 5: "Record the screen and find your videos",
         6: "What the pill in the middle shows", 7: "The look of the app launcher", 8: "Dark or light, and the colors of everything", 9: "The pointer and its size",
-        10: "Pop-ups, their place and their look", 11: "What happens when you are away", 12: "A clock, the weather, music and more on your wallpaper", 13: "How see-through things are",
+        10: "Pop-ups, their place and their look", 11: "Ten looks, each alive, and what stands on it", 12: "A clock, the weather, music and more on your wallpaper", 13: "How see-through things are",
         14: "The dock at the edge of the screen", 16: "Play without distractions", 18: "Click one to use it", 19: "The letters of the shell", 20: "How windows and menus move",
         23: "The language of your keys and how they repeat", 25: "Gaps, borders, corners and shadows", 26: "Dates, numbers and units", 28: "Size, place and refresh rate", 29: "Terminal, shell and your file manager",
         30: "Every key, and your own", 31: "The language of the shell", 34: "The whole desktop in one click", 36: "Where and how each app opens", 41: "Cleaning up, health and battery",
@@ -511,12 +514,12 @@ FloatingWindow {
         47: "See-through, letters and cursor, with a live preview", 48: "Another icon for any app, and apps of your own", 49: "What is all right, what is not, and a button for it", 50: "Hyprland, niri, MangoWM and what else is here",
         51: "Videos as your wallpaper", 52: "Where your pictures come from", 53: "How a new wallpaper comes in", 54: "Who sets the wallpaper, SUPER + W and the login",
         55: "How this window moves", 56: "Stiffness and damping, the way things bounce", 57: "For changes with a fixed duration", 58: "From a quick tap to a whole screen", 59: "Throw the shape and let go",
-        60: "Blur, color and the card on top", 61: "One click writes the report", 62: "Copies, packages and the way back", 63: "Lights, snow and a wallpaper for the season" })
+        60: "Blur, color and the card on top", 61: "One click writes the report", 62: "Copies, packages and the way back", 63: "Lights, snow and a wallpaper for the season", 64: "A moving picture first, then the lock, then sleep", 65: "The first thing you see when the computer starts" })
     function subOf(i) { return pageSubs[i] ? I18n.t(pageSubs[i]) : (rail[railOf(i)].caption || "") }
     readonly property var pageSyms: ({ 0: "home", 1: "volume_up", 2: "toolbar", 4: "select_window", 5: "videocam", 6: "smart_display", 7: "apps", 8: "palette", 9: "arrow_selector_tool", 10: "notifications", 11: "lock", 12: "widgets",
         13: "blur_on", 14: "dock_to_bottom", 16: "sports_esports", 17: "info", 18: "wallpaper", 19: "text_fields", 20: "animation", 23: "keyboard", 25: "web_asset", 26: "public", 28: "monitor", 29: "tune", 30: "keyboard_command_key",
         31: "translate", 34: "style", 35: "system_update_alt", 36: "rule", 41: "health_and_safety", 42: "open_with", 43: "speed", 44: "keyboard", 45: "hourglass", 46: "extension", 47: "terminal", 48: "apps", 49: "stethoscope", 50: "devices",
-        51: "movie", 52: "folder", 53: "animation", 54: "tune", 55: "tune", 56: "vital_signs", 57: "show_chart", 58: "timer", 59: "pan_tool", 60: "format_paint", 61: "bug_report", 62: "history", 63: "ac_unit" })
+        51: "movie", 52: "folder", 53: "animation", 54: "tune", 55: "tune", 56: "vital_signs", 57: "show_chart", 58: "timer", 59: "pan_tool", 60: "format_paint", 61: "bug_report", 62: "history", 63: "ac_unit", 64: "hourglass", 65: "login" })
     function symOf(i) { return pageSyms[i] || rail[railOf(i)].sym }
 
     // the sidebar: Home, then groups with an arrow (touch one to see its pages)
@@ -526,7 +529,8 @@ FloatingWindow {
         { group: "wall", name: "Wallpaper", icon: "\uf03e", sym: "wallpaper", pages: [18, 51, 52, 53, 54], caption: I18n.t("Wallpaper and the colors it gives") },
         { group: "look", name: "Appearance", icon: "\udb80\udfd8", sym: "palette", pages: [34, 63, 8, 13, 60, 19, 47, 9, 14], caption: I18n.t("Themes, colors, glass and blur, fonts, cursors and the dock") },
         { group: "motion", name: "Motion", icon: "\uf1e6", sym: "animation", pages: [20, 55, 56, 57, 58, 59], caption: I18n.t("How windows and Settings move") },
-        { group: "desk", name: "Desktop", icon: "\uf108", sym: "desktop_windows", pages: [29, 12, 25, 36, 4, 42, 11], caption: I18n.t("Look & feel, widgets, windows, window rules, %1 and the lock screen", wmLabel) },
+        { group: "desk", name: "Desktop", icon: "\uf108", sym: "desktop_windows", pages: [29, 12, 25, 36, 4, 42], caption: I18n.t("Look & feel, widgets, windows, window rules and %1", wmLabel) },
+        { group: "lock", name: "Lock & login", icon: "\uf023", sym: "lock", pages: [11, 64, 65], caption: I18n.t("The lock screen, the picture while you're away and the login screen") },
         { group: "bar", name: "Bar & launcher", icon: "\uf0c9", sym: "toolbar", pages: [2, 6, 7, 48], caption: I18n.t("The bar, the dynamic island and the launcher") },
         { group: "snd", name: "Sound & language", icon: "\uf028", sym: "graphic_eq", pages: [1, 10, 26], caption: I18n.t("Sounds, notifications, language and region") },
         { group: "sys", name: "System", icon: "\uf013", sym: "settings", pages: [41, 49, 46, 45, 30, 31, 28, 5, 23, 50], caption: I18n.t("Care, keybinds, languages, monitors, recording and keyboard") },
@@ -976,7 +980,9 @@ FloatingWindow {
             PageSlot { nav: win; idx: 8; cur: win.page; file: "ThemePage.qml" }
             PageSlot { nav: win; idx: 9; cur: win.page; file: "CursorsPage.qml" }
             PageSlot { nav: win; idx: 10; cur: win.page; file: "NotificationsPage.qml" }
-            PageSlot { nav: win; idx: 11; cur: win.page; file: "IdlePage.qml" }
+            PageSlot { nav: win; idx: 11; cur: win.page; file: "LockPage.qml"; part: "lock" }
+            PageSlot { nav: win; idx: 64; cur: win.page; file: "LockPage.qml"; part: "away" }
+            PageSlot { nav: win; idx: 65; cur: win.page; file: "LockPage.qml"; part: "login" }
             PageSlot { nav: win; idx: 12; cur: win.page; file: "DesktopPage.qml" }
             PageSlot { nav: win; idx: 13; cur: win.page; file: "BlurPage.qml" }
             PageSlot { nav: win; idx: 60; cur: win.page; file: "SettingsLookPage.qml" }

@@ -14,6 +14,15 @@ Singleton {
     property string why: ""                  // setup | nothing | video | none
     property real ratio: 16 / 9              // of the picture
     property var grid: []                    // 27 rows of 48 digits: how much of the subject is there (0-9)
+    // what is above and left of every digit, added up (28 rows of 49)
+    property var sums: []
+    onGridChanged: {
+        const t = []
+        for (let i = 0; i < 49; i++) t.push(0)
+        for (let j = 0; j < 27; j++) { const r = grid[j] || ""; let a = 0; t.push(0)
+            for (let i = 0; i < 48; i++) { a += Number(r.charAt(i)) || 0; t.push(t[j * 49 + i + 1] + a) } }
+        sums = t
+    }
     // the wallpaper now
     property string current: ""
     readonly property bool on: ok && cut !== "" && wall === current
@@ -36,9 +45,9 @@ Singleton {
         const gx = function(v) { return ((v - 0.5) * fx + 0.5) * 48 }, gy = function(v) { return ((v - 0.5) * fy + 0.5) * 27 }
         const x0 = Math.max(0, Math.min(47, Math.floor(gx(x)))), x1 = Math.max(x0, Math.min(47, Math.ceil(gx(x + w)) - 1))
         const y0 = Math.max(0, Math.min(26, Math.floor(gy(y)))), y1 = Math.max(y0, Math.min(26, Math.ceil(gy(y + h)) - 1))
-        let a = 0, n = 0
-        for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) { a += Number(grid[j].charAt(i)); n++ }
-        return n > 0 ? a / (9 * n) : 0
+        // (V9.8.0: from the sums, so a box costs the same however big it is. place() asks some twenty thousand times)
+        const t = sums, n = (y1 - y0 + 1) * (x1 - x0 + 1)
+        return (t[(y1 + 1) * 49 + x1 + 1] - t[y0 * 49 + x1 + 1] - t[(y1 + 1) * 49 + x0] + t[y0 * 49 + x0]) / (9 * n)
     }
     // a good place for a clock w x h (parts of the screen): the subject may cross it, but every digit can still be
     // read. digits: their boxes inside the clock, each { x, y, w, h } as parts of it. Returns its centre and f, how much

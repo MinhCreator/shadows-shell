@@ -2,8 +2,12 @@
 # files that live in two of the shell's programs must be the same (they cannot import from each other)
 cd "$(dirname "$0")/.." || exit 1
 bad=0
-for f in Fest.qml FairyLights.qml SnowCap.qml Snowfall.qml Hat.qml HudPerf.qml HudKeys.qml KeyFind.js wallfx.frag.qsb BattIcon.qml Sky.qml sky.frag sky.frag.qsb; do
+for f in Scene.qml SceneBack.qml SceneAtom.qml SceneOrbit.qml SceneHorizon.qml ScenePoster.qml SceneStage.qml SceneRecap.qml SceneShapes.qml SceneSlides.qml SRoll.qml SPic.qml SGlyph.qml horizon.frag.qsb Depth.qml Fest.qml FairyLights.qml SnowCap.qml Snowfall.qml Hat.qml HudPerf.qml HudKeys.qml KeyFind.js wallfx.frag.qsb BattIcon.qml Sky.qml sky.frag sky.frag.qsb; do
   cmp -s "quickshell/rice-desktop/$f" "quickshell/rice-settings/$f" || { echo "not the same in rice-desktop and rice-settings: $f"; bad=1; }
+done
+# V9.8.0: the scenes stand in the SDDM theme too
+for f in Scene.qml SceneBack.qml SceneAtom.qml SceneOrbit.qml SceneHorizon.qml ScenePoster.qml SRoll.qml SPic.qml horizon.frag.qsb; do
+  cmp -s "quickshell/rice-desktop/$f" "sddm/darkshadow-shell/$f" || { echo "not the same in rice-desktop and the SDDM theme: $f"; bad=1; }
 done
 # the installer takes away files of older versions: a new file must not have one of those names (it would be gone right after installing)
 clean="$(sed -n '/^reimagined_cleanup()/,/^}/p; /^remove_old_parts()/,/^}/p' install.sh | tr '\n' ' ' | sed 's/\\ */ /g')"

@@ -40,11 +40,16 @@ rice-notify test             # send a test notification
 rice-notify restore          # give back your original swaync files
 ```
 
-## Idle & Lockscreen (hypridle + hyprlock)
+## Lock & login (hypridle + hyprlock)
 ```bash
 rice-lock set lock_after 5          # minutes, 0 = never
 rice-lock set suspend_after 30
 rice-lock set clock big|stacked|minimal
+rice-lock set style atom             # depth, atom, orbit, horizon, poster, stage, recap, cards, glance, classic
+rice-lock set away orbit            # the picture while you are away: also shapes and slides (your wallpapers)
+rice-lock set away_after 3          # minutes, 0 = none; it has to be sooner than the lock
+rice-lock away try shapes           # see it now
+rice-sddm clock horizon             # the login screen: depth, atom, orbit, horizon, poster ...
 rice-lock set background screenshot|wallpaper|color
 rice-lock restore                   # give back your original hyprlock.conf and hypridle.conf
 ```

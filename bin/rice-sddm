@@ -10,7 +10,7 @@
 #   rice-sddm sync-soon      the same, a few seconds after the last change (the lock screen's clock, a new cutout)
 #   rice-sddm fresh          the newest login screen in its place (asks for your password), or its preview when it is there already
 #   rice-sddm face           only your picture (Settings runs it when you pick one)
-#   rice-sddm clock STYLE    depth (the lock screen's look, with your clock behind the person in the wallpaper; the default since
+#   rice-sddm clock STYLE    atom, orbit, horizon or poster (the scenes of the lock screen), depth (the lock screen's look, with your clock behind the person in the wallpaper; the default since
 #                            V8.40), or the look before it with one of its clocks: classic, stacked, center, pill or shapes
 #   rice-sddm preview        show the login screen in a window (sddm-greeter test mode)
 #
@@ -74,7 +74,7 @@ state() {
   local r out=false f; r="$(repo)"
   if [ "$inst" = true ] && [ -n "$r" ] && [ "$U" != "$NIXU" ]; then
     # every file root-install puts in, not only the .qml ones: a new clock in theme.conf is a new theme too
-    for f in "$r/sddm/$NAME"/*.qml "$r/sddm/$NAME"/*.desktop "$r/sddm/$NAME"/theme.conf "$r/sddm/$NAME"/*.png "$r/sddm/$NAME"/*.js; do
+    for f in "$r/sddm/$NAME"/*.qml "$r/sddm/$NAME"/*.desktop "$r/sddm/$NAME"/theme.conf "$r/sddm/$NAME"/*.png "$r/sddm/$NAME"/*.js "$r/sddm/$NAME"/*.qsb; do
       [ -f "$f" ] || continue
       cmp -s "$f" "$THEME/${f##*/}" || out=true
     done
@@ -93,7 +93,7 @@ root_install() {   # root-install SRC USER [use-sddm]
   grp="$(id -gn "$user")"
   mkdir -p "$THEME"
   # the theme files are root's; user/ (wallpaper, colors, font) is yours
-  find "$src" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.desktop' -o -name 'theme.conf' -o -name '*.png' -o -name '*.js' \) -exec install -m 644 {} "$THEME/" \;
+  find "$src" -maxdepth 1 -type f \( -name '*.qml' -o -name '*.desktop' -o -name 'theme.conf' -o -name '*.png' -o -name '*.js' -o -name '*.qsb' \) -exec install -m 644 {} "$THEME/" \;
   mkdir -p "$U"
   chown "$user:$grp" "$U"; chmod 755 "$U"
   [ -e "$U/theme.conf.user" ] || { printf '[General]\n' >"$U/theme.conf.user"; chown "$user:$grp" "$U/theme.conf.user"; }
@@ -189,7 +189,7 @@ clock_now() {
   local f="$HOME/.config/rice/sddm-clock" m="$HOME/.config/rice/.sddm-depth" v
   if [ ! -e "$m" ]; then mkdir -p "$HOME/.config/rice"; rm -f "$f"; : >"$m"; fi
   v="$(cat "$f" 2>/dev/null)"
-  case "$v" in classic|stacked|center|pill|shapes) echo "$v" ;; *) echo depth ;; esac
+  case "$v" in atom|orbit|horizon|poster|classic|stacked|center|pill|shapes) echo "$v" ;; *) echo depth ;; esac
 }
 
 sync() {
@@ -328,9 +328,9 @@ case "${1:-state}" in
   use-sddm) install use-sddm ;;
   remove) sudo_run "$(readlink -f "$0")" root-remove ;;
   sync) sync ;;
-  clock)   # clock STYLE: depth|classic|stacked|center|pill|shapes
+  clock)   # clock STYLE: depth|atom|orbit|horizon|poster|classic|stacked|center|pill|shapes
     case "${2:-}" in
-      depth|classic|stacked|center|pill|shapes) clock_now >/dev/null; printf '%s\n' "$2" >"$HOME/.config/rice/sddm-clock"
+      depth|atom|orbit|horizon|poster|classic|stacked|center|pill|shapes) clock_now >/dev/null; printf '%s\n' "$2" >"$HOME/.config/rice/sddm-clock"
         if [ -d "$U" ] && [ -w "$U" ]; then sync >/dev/null; echo "clock: $2"; else echo "clock: $2 (the login screen is not installed yet)"; fi ;;
       *) clock_now ;;
     esac ;;

@@ -286,7 +286,7 @@ def dock_blur(c):
     # the widgets have their own way in and out (Desk.qml): Hyprland's layer animation on top of it looked like a blink
     text += ('hl.layer_rule({\n    name  = "rice-widget-noanim",\n    match = { namespace = "rice-widget" },\n    no_anim = true,\n})\n')
     # V9.6.1: whole-screen effects that come and go by themselves (the black hole, New Year, the weather)
-    for n in ("rice-bye", "rice-newyear", "rice-sky"):
+    for n in ("rice-bye", "rice-newyear", "rice-sky", "rice-away"):
         text += ('hl.layer_rule({\n    name  = "%s-noanim",\n    match = { namespace = "%s" },\n    no_anim = true,\n})\n' % (n, n))
     os.makedirs(hypr, exist_ok=True)
     open(lua, "w").write(text)
