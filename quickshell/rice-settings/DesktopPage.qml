@@ -26,7 +26,9 @@ Item {
         { key: "photo", label: I18n.t("Photo"), icon: "\uf03e", desc: I18n.t("Your pictures in a soft shape") },
         { key: "world", label: I18n.t("World clock"), icon: "\uf0ac", desc: I18n.t("The time in up to four cities") },
         { key: "net", label: I18n.t("Internet"), icon: "\uf1eb", desc: I18n.t("How fast data comes and goes, drawn") },
-        { key: "words", label: I18n.t("Big words"), icon: "\uf001", desc: I18n.t("The line being sung, big on the wallpaper") }
+        { key: "words", label: I18n.t("Big words"), icon: "\uf001", desc: I18n.t("The line being sung, big on the wallpaper") },
+        { key: "solar", label: I18n.t("Solar system"), icon: "\uf185", desc: I18n.t("The planets where they are today") },
+        { key: "cradle", label: I18n.t("Newton's cradle"), icon: "\uf0ec", desc: I18n.t("Five balls that click with the seconds") }
     ]
 
     // widget styles (Settings > Widgets > Theme)

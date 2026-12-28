@@ -101,9 +101,13 @@ Item {
         columns: width > 760 ? 4 : 3
         spacing: 10
         Repeater {
-            model: grid.list.slice(0, page.cap)
+            // V9.6.1 (#89): numbers, not the wallpapers themselves: every new preview made all sixty of them again, every three seconds,
+            // and with thousands of pictures Settings stood still most of the time
+            model: Math.min(grid.list.length, page.cap)
             delegate: Item {
                 id: wt
+                required property int index
+                readonly property var modelData: grid.list[index] || ({ path: "", thumb: "", live: false })
                 readonly property bool on: page.mine === modelData.path
                 width: (grid.width - (grid.columns - 1) * 10) / grid.columns
                 height: width * 0.62
@@ -229,9 +233,9 @@ Item {
                 Grid {
                     id: skyG
                     width: parent.width; spacing: 8
-                    columns: width > 860 ? 7 : 4
+                    columns: width > 860 ? 8 : 4
                     Repeater {
-                        model: [["off", "Nothing", "block"], ["stars", "Shooting stars", "auto_awesome"], ["rain", "Rain", "rainy"], ["storm", "Storm", "thunderstorm"], ["snow", "Snow", "ac_unit"], ["petals", "Petals", "local_florist"], ["fireflies", "Fireflies", "flare"]]
+                        model: [["off", "Nothing", "block"], ["stars", "Shooting stars", "auto_awesome"], ["rain", "Rain", "rainy"], ["storm", "Storm", "thunderstorm"], ["snow", "Snow", "ac_unit"], ["petals", "Petals", "local_florist"], ["fireflies", "Fireflies", "flare"], ["fireworks", "Fireworks", "celebration"]]
                         delegate: SkyTile {
                             required property var modelData
                             width: (skyG.width - (skyG.columns - 1) * skyG.spacing) / skyG.columns

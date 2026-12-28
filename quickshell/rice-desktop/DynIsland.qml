@@ -266,6 +266,12 @@ Item {
                         font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.Medium }
                 }
                 Eq { visible: Player.playing; anchors.verticalCenter: parent.verticalCenter; h: 14; go: isl.pillMode === "idle" }
+                // V9.6.1: the last hour of the year
+                Rectangle { visible: Moments.soon; anchors.verticalCenter: parent.verticalCenter; width: nyR.implicitWidth + 18; height: isl.bh - 14; radius: Look.sq ? 0 : height / 2; color: isl.pal ? isl.pal.container : "#333"
+                    Row { id: nyR; anchors.centerIn: parent; spacing: 5
+                        MIcon { anchors.verticalCenter: parent.verticalCenter; size: 14; filled: true; name: "celebration"; glyph: String.fromCodePoint(0xF0590); color: isl.pal ? isl.pal.inkContainer : "white" }
+                        Text { anchors.verticalCenter: parent.verticalCenter; width: Math.ceil(nyM.advanceWidth); text: Moments.clock; color: isl.pal ? isl.pal.inkContainer : "white"; font: nyM.font }
+                        TextMetrics { id: nyM; text: "00:00"; font.family: Fonts.numbers; font.pixelSize: 13; font.weight: Font.Bold } } }
             }
         }
 

@@ -177,11 +177,10 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Wallpaper picker** | SUPER + W: the wallpaper over the whole screen as it would be, a grid, a carousel or coverflow; search, by color, favourites, live ones and the internet; colors follow (a black, white or grey wallpaper gives grey colors) |
 | **Dark or light** | the whole desktop: bar, cards, launcher, control center, widgets, Settings, our apps, terminals, GTK and Qt; or by the clock (Settings > Color theme, `rice-tone toggle`) |
 | **Your apps** | another icon for any app, websites and commands as apps of their own (Settings > Apps, `rice-entries`) |
-| **The day and the Shadow Monitor** | SUPER + ALT + D: time, month, holidays and weather in one panel; Tab: processor, memory, graphics, network and what takes the most |
 | **Hotspot** | share your internet over Wi-Fi with a code for a phone's camera (the Wi-Fi card, `rice-hotspot`) |
 | **Terminal** | see-through, size, room, cursor and history for kitty, foot, Alacritty and Ghostty, with a live preview (Settings > Terminal) |
 | **Volume pop-up** | on the island, a pill, or columns with liquid for speakers, microphone, brightness and every app that plays |
-| **Wallpapers** | a different one on each screen; shooting stars, rain, a storm, snow, petals or fireflies over it (off until you turn it on); animations when one comes in: seven of our own (Atom, Drops, Water, Curtain, Clock hand, Blades, Ink) and awww's (Ripple from your pointer, Wave, Wipe, Portal, Fade, Slide, Dissolve), **live wallpapers** (videos, with mpvpaper), your Waypaper folders, space wallpapers in the Material style |
+| **Wallpapers** | a different one on each screen; shooting stars, rain, a storm, snow, petals, fireflies or fireworks over it (off until you turn it on); animations when one comes in: seven of our own (Atom, Drops, Water, Curtain, Clock hand, Blades, Ink) and awww's (Ripple from your pointer, Wave, Wipe, Portal, Fade, Slide, Dissolve), **live wallpapers** (videos, with mpvpaper), your Waypaper folders, space wallpapers in the Material style |
 | **Performance overlay** | `SUPER + SHIFT + G`: FPS and frame times (MangoHud), use, heat, clock and power of CPU and GPU, memory, network, disk; you pick the parts, their order and the place |
 | **Keys on the screen** | osu!, 4K, 7K, WASD or your own, with trails and counters; reads only the keys you picked (needs the `input` group) |
 | **Emoji** | `SUPER + .`: groups, recent ones, skin tones, a search in English and Polish |
@@ -191,7 +190,6 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Themes** | a whole look in one click (DarkShadow, Terminal, Glass, Neon, Ember, Frost), and your colors in VSCodium / VS Code and Discord (Vesktop, Vencord, Equicord, BetterDiscord) |
 | **Care** | Settings > System > Care: what the shell uses part by part with one-click fixes, updates for the whole system (a snapshot first with snapper or timeshift), cleaning up, and **your whole setup in one backup file** to put back anywhere |
 | **Styles** | Settings > Appearance > Themes: 16 styles, among them Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Everforest, Kanagawa, Luxe, OLED, Brutal and Sakura. One click sets the colors, shapes, bar, fonts, notifications and lock screen together |
-| **The day and the Shadow Monitor** | `SUPER + ALT + D`: a panel in the middle with the time, a month, holidays and the weather; Tab turns it to what your computer does |
 | **Look of Settings** | Settings > Appearance: how see-through Settings is, how much blur and color, five ready looks; sections fold with an arrow |
 | **System check** | Settings > System: what is all right with the shell and the computer, what is not, and a button that puts it right (`rice-check`) |
 | **Other desktops** | Settings > System: which desktop comes at the next login, and the shell on Hyprland and niri side by side |
@@ -218,6 +216,9 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Idle & Lockscreen** | lock, screen-off and sleep timers; the shell's own Material 3 lock screen: your wallpaper (or the screen) blurred, the clock big, stacked, minimal or inside your shape, a greeting with your picture in your shape, chips for weather, battery, notifications, CPU and RAM (wavy rings), the music with a wavy line, the password as shapes, power buttons (Shut down in red), a Preview button; hyprlock is the fallback and still one switch away |
 | **Launcher** | the built-in DarkShadow Launcher: 5 themes (Shadow, Graphite, Midnight, Rose, Paper), layouts list / grid / full-width bar / split (wallpaper on the left), position top, center or bottom, width, rows, corner radius, transparency, blur, font size, icons |
 | **Cursors** | Bibata and every cursor theme you have (XCursor and Hyprcursor), size and live preview |
+| **New Year's Eve** | the last hour counts down on the island, the last ten seconds big, then fireworks in your colors (`rice-moments try newyear` shows it) |
+| **The way out** | shut down, restart or log out, and a black hole pulls the desktop in (Settings > Motion turns it off) |
+| **Solar system, Newton's cradle** | widgets: the planets where they are today; five balls that click with the seconds, take them and let go |
 | **Christmas** | Settings > Appearance > Christmas (`rice-season on`): lights on the bar, falling snow, snow on the cards, red hats, snow that gathers on windows and widgets until you sweep it off, four wallpapers and color sets, in the launcher, Settings and the lock screen too; your own look comes back after it |
 | **Appearance** | Colors (every color role of your theme), Fonts (typography: text size, heavier headings, rounded letters, the Material 3 type scale), Components (switch icons, corner shape, slider thickness, wavy progress) |
 | **Motion** | six motion styles for windows, workspaces and the shell's cards (Stream, Drop, Bloom, Comet, Jelly, Feather), each with a small desktop that plays it, their speed, spring and easing graphs, durations, a shape you can throw |
@@ -275,7 +276,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `SUPER + G` | game hub |
 | `SUPER + N` | control center (notifications) |
 | `SUPER + ALT + W` | edit desktop widgets (add, move, resize, style) |
-| `SUPER + ALT + D` | the day: time, month, weather; Tab: the Shadow Monitor |
+| `SUPER + ALT + D` | the calendar |
 | `SUPER + W` | wallpaper picker |
 
 ## Layout

@@ -55,6 +55,8 @@ ShellRoot {
         { id: "world", name: "World clock", icon: "\uf0ac", card: true },
         { id: "net", name: "Internet", icon: "\uf1eb", card: true },
         { id: "words", name: "Big words", icon: "\uf001", styles: [["left", "Left"], ["middle", "Middle"]] },
+        { id: "solar", name: "Solar system", icon: "\uf185", card: true },
+        { id: "cradle", name: "Newton's cradle", icon: "\uf0ec", card: true },
         { id: "date", name: "Date", icon: "\uf073", card: true,
           styles: [["flower", "Flower"], ["cookie", "Cookie"], ["clover", "Clover"], ["sun", "Sun"], ["square", "Square"], ["circle", "Circle"]] }
     ]
@@ -73,7 +75,7 @@ ShellRoot {
     // what the editor's list offers (a family is one entry)
     readonly property var catalog: [rawInfo("visualizer"), rawInfo("clock"), famEntry("media", "Music", "\uf001"),
         famEntry("weather", "Weather", "\uf0c2"), famEntry("date", "Date", "\uf073"), famEntry("resources", "System", "\uf2db"),
-        rawInfo("week"), rawInfo("month"), rawInfo("count"), rawInfo("photo"), rawInfo("world"), rawInfo("net"), rawInfo("words"),
+        rawInfo("week"), rawInfo("month"), rawInfo("count"), rawInfo("photo"), rawInfo("world"), rawInfo("net"), rawInfo("words"), rawInfo("solar"), rawInfo("cradle"),
         rawInfo("storage"), rawInfo("battery"), rawInfo("focus")]
     // what a widget is in the editor (a member of a family: the family, with its styles)
     function infoOf(id) { const f = famOf(id); if (f !== "") return catalog.filter(function(c) { return c.id === f })[0]; return rawInfo(id) }
@@ -566,6 +568,29 @@ ShellRoot {
             WordsWidget { anchors.fill: parent; pal: wordsWin.pal; bg: wordsWin.bgv; running: root.on("words") && Desk.awake; middle: (wordsWin.sty !== "" ? wordsWin.sty : (root.wc("words").style || "left")) === "middle" }
         }
     }
+    // ---------- V9.6.1: the planets today, and Newton's cradle ----------
+    LazyLoader { active: root.on("solar")
+        WidgetWindow {
+            id: solarWin
+            wid: "solar"; wc: root.wc("solar"); active: root.on("solar"); editing: root.editing
+            bw: root.sw; bh: root.sh; cw: 320; ch: 372; defX: root.sw - 380; defY: 90
+            onMoved: function(id, x, y) { root.savePos(id, x, y) }
+            Component.onCompleted: root.reg(wid, solarWin)
+            Component.onDestruction: root.unreg(wid)
+            SolarWidget { anchors.fill: parent; pal: solarWin.pal; bg: solarWin.bgv; running: root.on("solar") && Desk.awake }
+        }
+    }
+    LazyLoader { active: root.on("cradle")
+        WidgetWindow {
+            id: cradleWin
+            wid: "cradle"; wc: root.wc("cradle"); active: root.on("cradle"); editing: root.editing
+            bw: root.sw; bh: root.sh; cw: 380; ch: 236; defX: root.sw - 440; defY: root.sh - 320
+            onMoved: function(id, x, y) { root.savePos(id, x, y) }
+            Component.onCompleted: root.reg(wid, cradleWin)
+            Component.onDestruction: root.unreg(wid)
+            CradleWidget { anchors.fill: parent; pal: cradleWin.pal; bg: cradleWin.bgv; running: root.on("cradle") && Desk.awake }
+        }
+    }
     // audio visualizer: see-through, at the bottom of the screen by default, never takes clicks
     // made only while it is on (an off widget takes no memory)
     LazyLoader { active: root.on("date")
@@ -778,13 +803,15 @@ ShellRoot {
     LazyPanel { name: "shot-edit"; ShotEditor { } }
     LazyPanel { name: "shot-pin"; keep: 600000; ShotPin { } }
     LazyPanel { name: "theme-wave"; keep: 20000; ThemeWave { } }
+    // V9.6.1: the black hole on the way out, and New Year's Eve (never over a game or a film on the whole screen)
+    LazyPanel { name: "bye"; keep: 20000; Bye { } }
+    readonly property bool wholeScreen: !!ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.fullscreen
+    LazyLoader { active: (Moments.close || Moments.show) && !root.wholeScreen && !Look.flat && !root.locked; NewYear { } }
     LazyPanel { name: "rec-card"; RecCard { } }
     // SUPER + /: every key on one sheet
     LazyPanel { name: "keys-open"; Cheatsheet { } }
     // SUPER + .: every emoji by kind
     LazyPanel { name: "emoji-open"; EmojiPanel { } }
-    // V9.2.4 SUPER + ALT + D: the day, and the Shadow Monitor on its other side
-    LazyPanel { name: "hub-open"; keep: 600000; Hub { } }
     VolumeOsd { islandTakes: mainBar.islandVolume || Vol.look !== "pill" }
     LazyLoader { active: Vol.look === "columns"; VolumeColumns { } }
     // V9.00: numbers and keys over your games (Settings > Gaming); two small files are watched, nothing else while off

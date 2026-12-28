@@ -607,6 +607,13 @@ Item {
             }
         }
         ToggleRow {
+            visible: page.v("logo", "auto") === "atom"
+            label: I18n.t("The atom lives with your computer")
+            desc: I18n.t("Its electrons run faster when the processor works, and its nucleus beats with your music")
+            dflt: true; checked: page.v("logo_live", true) !== false
+            onToggled: function(x) { page.setv("logo_live", x ? "on" : "off") }
+        }
+        ToggleRow {
             visible: ["atom", "moon"].indexOf(page.v("logo", "auto")) >= 0
             label: I18n.t("The logo moves all the time")
             desc: I18n.t("Off: the atom and the moon move while the pointer is on them. On, the bar is drawn again every frame of the screen")

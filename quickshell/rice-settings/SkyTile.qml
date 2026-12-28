@@ -24,7 +24,7 @@ Rectangle {
         // (dark enough to see white on a white wallpaper)
         Rectangle { anchors.fill: parent; radius: M3.sq ? 0 : 12; color: Qt.rgba(0, 0, 0, st.kind === "off" ? 0.15 : 0.34) }
         Loader { anchors.fill: parent; anchors.margins: 3; active: st.kind !== "off"
-            sourceComponent: Sky { id: sky; clip: true; kind: st.kind; low: true; near: ({ fireflies: 0.7, snow: 0.2, petals: 0.28 })[st.kind] || 0.4; t: st.rest; amount: st.amount; glow: M3.primary; dpr: 2; running: ma.containsMouse && Prefs.plays } }
+            sourceComponent: Sky { id: sky; clip: true; kind: st.kind; low: true; near: ({ fireflies: 0.7, fireworks: 0.8, snow: 0.2, petals: 0.28 })[st.kind] || 0.4; t: st.rest; amount: st.amount; glow: M3.primary; dpr: 2; running: ma.containsMouse && Prefs.plays } }
         Icon { visible: st.kind === "off"; anchors.centerIn: parent; name: st.sym; glyph: ""; size: 26; color: "white" }
     }
     Row {

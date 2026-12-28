@@ -372,7 +372,7 @@ PanelWindow {
         ["screenshot_region", "Take a screenshot", "print zrzut ekranu screen snip", "rice-hotcorner shot region"], ["videocam", "Record the screen", "video nagraj nagrywanie ekranu", "rice-hotcorner record region"],
         ["translate", "Translate the screen", "przetlumacz ekran tlumaczenie lens", "rice-lens"], ["vpn_key", "VPN on or off", "siec polaczenie wlacz wylacz", "rice-vpn toggle"],
         ["brightness_5", "Soft white", "flashbang miekka biel jasnosc oczy", "hypr-set soft toggle"], ["wallpaper", "Change the wallpaper", "background tapeta tapety", "rice-dashboard wallpaper"],
-        ["calendar_month", "The day", "calendar weather month kalendarz pogoda miesiac dzien", "rice-dashboard day"], ["monitoring", "Shadow Monitor", "system cpu ram task manager procesy zuzycie menedzer zadan", "rice-dashboard monitor"],
+        ["calendar_month", "Calendar", "the day month holidays kalendarz miesiac dzien swieta", "rice-dashboard day"], ["monitoring", "System", "system cpu ram task manager procesy zuzycie menedzer zadan", "rice-dashboard monitor"],
         ["light_mode", "Dark or light", "theme mode tryb ciemny jasny motyw", "rice-tone toggle"], ["shuffle", "Next wallpaper", "random nastepna tapeta losowa", "rice-walls next"],
         ["widgets", "Edit the desktop", "widgets edit mode widzety edytuj pulpit", "desktop-set edit on"], ["sports_esports", "Gaming mode", "game tryb gry", "rice-effects gaming toggle"],
         ["speed", "Performance overlay", "fps hud nakladka wydajnosc", "rice-hud toggle perf"], ["dock_to_right", "Game panel", "gaming hub pasek panel gier", "rice-gamebar"],

@@ -1,56 +1,56 @@
 {
- "version": "9.5.0",
+ "version": "9.6.1",
  "slides": [
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "Weather for your wallpaper",
-   "body": "Shooting stars, rain, a storm, snow, petals or fireflies over your wallpaper. They rest while windows cover the desktop.",
+   "title": "A happy New Year",
+   "body": "The last hour counts down on the island, the last ten seconds are big, and at midnight there are fireworks in your colors.",
    "points": [
-    "Off until you turn it on",
-    "Point at one to see it move"
+    "See it now: Appearance, Christmas",
+    "A game or a film is left alone"
    ],
-   "page": 18
+   "page": 63
   },
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "A wallpaper for each screen",
-   "body": "With two screens, choose one in Settings or in SUPER + W, then its wallpaper. It comes back when you plug the screen in.",
+   "title": "Planets and a cradle",
+   "body": "Two new widgets: the solar system with every planet where it really is today, and Newton's cradle that clicks with the seconds.",
    "points": [
-    "Live wallpapers too",
-    "The colors follow the main screen"
+    "Click the planets: a year goes by",
+    "Take the balls and let go"
    ],
-   "page": 18
+   "page": 12
   },
   {
    "kind": "New look",
    "art": "scroll",
-   "title": "Falling stars in Settings",
-   "body": "A quiet sky behind the pages, with shooting stars in the color of your theme.",
+   "title": "A black hole goodbye",
+   "body": "When you shut down, restart or log out, a black hole pulls your desktop in.",
    "points": [
-    "It rests when you do nothing",
-    "Its switch: Appearance, Look of Settings"
+    "Two seconds, and it never holds anything up",
+    "Its switch: Motion"
    ],
-   "page": 60
+   "page": 20
   },
   {
-   "kind": "New features",
+   "kind": "New look",
    "art": "scroll",
-   "title": "Music in the game hub",
-   "body": "SUPER + G shows the song that plays, with its buttons, over your game.",
+   "title": "The atom is alive",
+   "body": "On the bar its electrons run faster when the processor works, and its nucleus beats with your music.",
    "points": [
-    "Fixed: dragging windows between workspaces in SUPER + Tab"
-   ]
+    "Pick it: Bar, Launcher icon"
+   ],
+   "page": 2
   },
   {
    "kind": "Better",
    "art": "scroll",
-   "title": "Light Settings",
-   "body": "Searching in Settings no longer freezes the window or takes half a gigabyte of memory, and the window rests when you do.",
+   "title": "Lighter and tidier",
+   "body": "Previews of large wallpaper collections come sooner, the stars and the fireflies take much less work.",
    "points": [
-    "The decorations move while you use it, then rest",
-    "The control center keeps its order"
+    "The big day panel is gone, the calendar card took its key"
    ]
   }
  ]

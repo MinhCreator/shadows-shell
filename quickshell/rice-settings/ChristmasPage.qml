@@ -9,6 +9,8 @@ Item {
     id: page
     property var ctl: Prefs.win
     readonly property string home: Quickshell.env("HOME")
+    property bool nyOn: true
+    Process { running: true; command: [page.home + "/.local/bin/rice-moments", "state"]; stdout: StdioCollector { onStreamFinished: { try { page.nyOn = JSON.parse(text).newyear !== false } catch (e) { } } } }
     // what is set (rice-season gives the defaults too); clicks show at once
     property var c: ({ on: false, lights: "twinkle", bulbs: "classic", snow: "light", caps: true, hats: true, launcher: true, settings: true, lock: true, dress: true, auto_off: true, colors: "christmas", wall: "christmas-village", until: "" })
     Process { id: stP; running: true; command: [page.home + "/.local/bin/rice-season", "state"]; stdout: StdioCollector { onStreamFinished: { try { page.c = JSON.parse(text) } catch (e) { } } } }
@@ -73,6 +75,12 @@ Item {
         }
 
         ToggleRow { sym: "event_available"; label: I18n.t("Takes itself down after the 6th of January"); desc: I18n.t("Then everything is as it was before"); checked: page.c.auto_off; dflt: true; onToggled: function(v) { page.put("auto_off", v) } }
+
+        // ---------- V9.6.1: New Year's Eve (Moments.qml in the desktop shell; it does not need the Christmas switch) ----------
+        SectionTitle { text: I18n.t("New Year's Eve"); sym: "celebration"; sub: I18n.t("Without the switch above too. A game or a film on the whole screen is left alone.") }
+        ToggleRow { sym: "timer"; label: I18n.t("Count down to midnight"); desc: I18n.t("The last hour on the island, the last ten seconds big, then fireworks"); checked: page.nyOn; dflt: true
+            onToggled: function(v) { page.nyOn = v; Quickshell.execDetached([page.home + "/.local/bin/rice-moments", "set", "newyear", v ? "on" : "off"]) } }
+        Btn { text: I18n.t("See it now"); sym: "play_arrow"; icon: "\uf04b"; onClicked: { Quickshell.execDetached([page.home + "/.local/bin/rice-moments", "try", "newyear"]); if (page.ctl) page.ctl.status = I18n.t("Thirteen seconds to go") } }
 
         // ---------- colors and wallpaper ----------
         SectionTitle { text: I18n.t("Colors and wallpaper"); sym: "palette"; sub: I18n.t("Yours are kept, and they come back.") }
@@ -155,5 +163,6 @@ Item {
         ToggleRow { sym: "settings"; label: I18n.t("In Settings"); checked: page.c.settings; dflt: true; onToggled: function(v) { page.put("settings", v) } }
         ToggleRow { sym: "lock"; label: I18n.t("On the lock screen"); checked: page.c.lock; dflt: true; onToggled: function(v) { page.put("lock", v) } }
         ToggleRow { sym: "face"; label: I18n.t("Red hats"); desc: I18n.t("On the logo of the bar, the search and your picture"); checked: page.c.hats; dflt: true; onToggled: function(v) { page.put("hats", v) } }
+
     }
 }

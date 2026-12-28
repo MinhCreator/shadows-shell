@@ -1227,6 +1227,8 @@ reimagined_cleanup() {
   # V9.4.0: the glowing strings of the visualizer and the Focus module of the bar with its program (the Focus widget stays)
   rm -f "$HOME/.config/quickshell/rice-desktop/strings.frag" "$HOME/.config/quickshell/rice-desktop/strings.frag.qsb" "$HOME/.config/quickshell/rice-lockscreen/strings.frag.qsb" \
     "$HOME/.local/bin/rice-focus" "$HOME/.cache/rice/focus.json"
+  # V9.6.1: the big panel with the day and the Shadow Monitor (the cards of the bar show both)
+  rm -f "$HOME/.config/quickshell/rice-desktop/Hub.qml" "$HOME/.cache/rice/hub-open"
   rm -f "$HOME/.config/quickshell/rice-desktop/HubControls.qml" "$HOME/.config/rice/quick-place" "$HOME/.config/quickshell/rice-settings/MoonLogo.qml" "$HOME/.config/quickshell/rice-welcome/MoonLogo.qml"
   for x in LockBeat CavaFeed CavaUser LiquidWave LiquidRing Strings; do rm -f "$HOME/.config/quickshell/rice-lockscreen/$x.qml"; done
   return 0

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# rice-moments: the two big moments of the desktop (V9.6.1).
+#   rice-moments state                      {"newyear": true, "bye": true}
+#   rice-moments set newyear|bye on|off     the countdown to the New Year with its fireworks; the black hole when you shut down,
+#                                           restart or log out (Settings > Appearance > Christmas, Settings > Motion)
+#   rice-moments try newyear|bye            see it now (nothing is shut down)
+#   rice-moments bye poweroff|reboot|logout the black hole, then it returns (rice-sys and logout wait for it, a few seconds at most)
+conf="$HOME/.config/rice/moments.json"; cache="$HOME/.cache/rice"
+is_on() { ! grep -q "\"$1\": *false" "$conf" 2>/dev/null; }
+word() { if is_on "$1"; then echo true; else echo false; fi; }
+now() { date +%s.%N; }
+case "${1:-}:${2:-}" in
+  state:*) echo "{\"newyear\": $(word newyear), \"bye\": $(word bye)}" ;;
+  set:newyear|set:bye)
+    case "${3:-}" in on) v=true ;; off) v=false ;; *) echo "on or off" >&2; exit 2 ;; esac
+    n="$(word newyear)"; b="$(word bye)"
+    [ "$2" = newyear ] && n="$v" || b="$v"
+    mkdir -p "${conf%/*}"
+    printf '{"newyear": %s, "bye": %s}\n' "$n" "$b" >"$conf.tmp" && mv "$conf.tmp" "$conf" ;;
+  try:newyear) mkdir -p "$cache"; echo "$(now) try" >"$cache/newyear" ;;
+  try:bye) mkdir -p "$cache"; echo "$(now) try 0" >"$cache/bye" ;;
+  bye:poweroff|bye:reboot|bye:logout)
+    # nothing here may hold up the way out: off, a locked screen, or no shell that answers: on with it
+    is_on bye || exit 0
+    [ -e "$cache/lock-active" ] || pgrep -x hyprlock >/dev/null 2>&1 && exit 0
+    "$HOME/.local/bin/rice-running" rice-desktop >/dev/null 2>&1 || exit 0
+    id="$$-${RANDOM}"
+    rm -f "$cache/bye-ack"
+    echo "$(now) $2 $id" >"$cache/bye"
+    for _ in $(seq 1 24); do grep -q "$id" "$cache/bye-ack" 2>/dev/null && break; sleep 0.05; done
+    grep -q "$id" "$cache/bye-ack" 2>/dev/null || exit 0
+    for _ in $(seq 1 76); do grep -q "$id done" "$cache/bye-ack" 2>/dev/null && break; sleep 0.05; done
+    exit 0 ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

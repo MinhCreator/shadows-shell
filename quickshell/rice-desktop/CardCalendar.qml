@@ -34,7 +34,6 @@ Item {
                 Text { text: ca.off === 0 ? Tr.day(ca.now.getDay()) + "  ·  " + Tr.t("week") + " " + ca.weekNo(ca.now) : Tr.t("Back to today"); color: ca.off === 0 ? ca.bp.dim : ca.bp.acc; font.family: Fonts.main; font.pixelSize: 12; font.weight: Font.Medium
                     MouseArea { anchors.fill: parent; anchors.margins: -5; enabled: ca.off !== 0; cursorShape: Qt.PointingHandCursor; onClicked: ca.off = 0 } } }
             Row { anchors.right: parent.right; anchors.verticalCenter: dayBlob.verticalCenter; spacing: 6
-                Arrow { name: "open_in_full"; onHit: { ca.bp.close(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-dashboard", "day"]) } }
                 Arrow { name: "chevron_left"; onHit: ca.off-- }
                 Arrow { name: "chevron_right"; onHit: ca.off++ } }
         }

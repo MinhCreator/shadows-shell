@@ -104,7 +104,7 @@ Scope {
         Loader {
             anchors.fill: parent
             active: Walls.sky !== ""
-            sourceComponent: Sky { kind: Walls.sky || "stars"; amount: Walls.amount; glow: Look.accent; light: Look.eco; dpr: Mon.screen ? Math.max(1, Mon.screen.devicePixelRatio || 1) : 1
+            sourceComponent: Sky { kind: Walls.sky || "stars"; amount: Walls.much; glow: Look.accent; light: Look.eco; dpr: Mon.screen ? Math.max(1, Mon.screen.devicePixelRatio || 1) : 1
                 opacity: Desk.shown ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
         }
         // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper

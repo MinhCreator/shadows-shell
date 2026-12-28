@@ -111,6 +111,7 @@ PanelWindow {
         command: ["bash", "-c", ". /etc/os-release 2>/dev/null; echo \"$ID $ID_LIKE\""]
         stdout: StdioCollector { onStreamFinished: vb.osIds = text.trim().toLowerCase().split(/\s+/) }
     }
+    readonly property bool logoLive: vb.bc.logo_live !== false && vb.bc.logo_move !== true && !Look.flat
     readonly property string logoKey: {
         const k = bc.logo || "auto"
         if (k === "apps" || k === "atom" || k === "moon") return k
@@ -316,7 +317,9 @@ PanelWindow {
             AtomMark { visible: vb.logoKey === "atom"; anchors.centerIn: parent; size: vb.goo ? parent.width - 12 : parent.width; extras: false
                 readonly property color ink: gp.mono ? gp.inkContainer : gp.inkPrimary
                 readonly property var pl: vb.goo && (vb.bc.logo_color || "default") === "default" ? [ink, ink, ink, ink] : vb.logoPal("atom"); hot: pl[0]; warm: pl[1]; cool: pl[2]; glowColor: pl[3]
-                running: visible && (bc.logo_move === true) }
+                live: vb.logoLive; load: AtomLife.load; beat: AtomLife.beat
+                running: visible && (vb.logoLive || bc.logo_move === true) }
+            AtomHold { on: vb.logoKey === "atom" && vb.logoLive && vb.visible }
             MoonMark { visible: vb.logoKey === "moon"; anchors.centerIn: parent; size: parent.width - 8; extras: false
                 readonly property var pl: vb.logoPal("moon"); moonTop: pl[0]; moonBottom: pl[1]; glowColor: pl[3]
                 running: visible && (bc.logo_move === true) }

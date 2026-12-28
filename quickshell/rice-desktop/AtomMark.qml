@@ -8,6 +8,8 @@ import QtQuick.Shapes
 //   running  play the animations (pause them when the logo is not on screen)
 //   intro    draw itself in when it appears (the nucleus pops up, the orbits are drawn, the electrons start)
 //   extras   the wave and the glow around it, and the pointer (off for small places, like the bar)
+//   live     V9.6.1, the bar: it lives with the computer: the busier the processor (load, 0 .. 1), the faster the electrons, and the
+//            nucleus beats with the music (beat, 0 .. 1)
 Item {
     id: logo
     property real size: 140
@@ -42,10 +44,19 @@ Item {
     // ---- the clock of it all: one step a frame, faster while the pointer is on it or after a click
     property real t: 0
     property real burst: 0
+    property bool live: false
+    property real load: 0
+    property real beat: 0
+    property real pace: 0.3 + 3.9 * Math.pow(Math.max(0, Math.min(1, load)), 1.25)
+    Behavior on pace { NumberAnimation { duration: 1500; easing.type: Easing.InOutSine } }
+    // no more pictures than the movement needs: at rest it creeps, about ten a second are smooth; at work thirty
+    readonly property real go_: pace + 2.4 * beat
+    Timer { interval: Math.max(Look.eco ? 60 : 33, Math.min(110, 1400 / Math.max(1, logo.rx * 2.2 * logo.go_))); repeat: true; running: logo.live && logo.running && logo.visible
+        onTriggered: logo.t += interval / 1000 * logo.go_ }
     property real speed: (extras && hover.hovered ? 1.9 : 1) + 4 * burst
     Behavior on speed { enabled: logo.burst === 0; NumberAnimation { duration: 500; easing.type: Easing.InOutSine } }
     NumberAnimation { id: burstA; target: logo; property: "burst"; from: 1; to: 0; duration: 1500; easing.type: Easing.OutCubic }
-    FrameAnimation { running: logo.running && logo.visible; onTriggered: logo.t += Math.min(0.05, frameTime) * logo.speed }
+    FrameAnimation { running: logo.running && logo.visible && !logo.live; onTriggered: logo.t += Math.min(0.05, frameTime) * logo.speed }
     HoverHandler { id: hover; enabled: logo.extras }
     TapHandler { enabled: logo.extras; onTapped: { burstA.restart(); wave.restart() } }
 
@@ -124,7 +135,7 @@ Item {
         anchors.centerIn: parent
         width: logo.size * 0.2; height: width
         rotation: -logo.t * 22
-        scale: logo.ease(0, 0.3) * (1 + 0.045 * Math.sin(logo.t * 3) + 0.22 * logo.burst)
+        scale: logo.ease(0, 0.3) * (1 + 0.045 * Math.sin(logo.t * 3) + 0.22 * logo.burst + 0.62 * logo.beat)
         // small (the bar): one ball reads better than seven
         Rectangle { visible: logo.size < 60; anchors.centerIn: parent; width: parent.width * 1.15; height: width; radius: width / 2; color: logo.hot }
         Repeater {

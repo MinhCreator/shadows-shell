@@ -123,7 +123,7 @@ def scan(src, out, part=None, want=None, depth=0):
 
 # settings whose names come from a list in the code (page, section: names). The test looks that each name is still in the code
 EXTRA = [
-    (18, "Over your wallpaper", ["Shooting stars", "Rain", "Storm", "Snow", "Petals", "Fireflies"]),
+    (18, "Over your wallpaper", ["Shooting stars", "Rain", "Storm", "Snow", "Petals", "Fireflies", "Fireworks"]),
     (2, "Launcher icon", ["Logo color"]),
     (4, "", ["Inner gaps", "Outer gaps", "Workspace gaps"]),
     (11, "Lock screen", ["Clock font"]),
@@ -133,7 +133,7 @@ EXTRA = [
     (28, "Arrange your screens", ["Its name", "Main screen", "Desktop widgets"]),
     (30, "", ["Launcher: find and open apps", "Files", "Settings (this window)", "Wallpapers",
           "Control center and notifications", "Game bar", "Translate everything on the screen", "Emoji",
-          "The day: month and weather; the Shadow Monitor", "Lock the screen", "Clipboard: everything you copied",
+          "The calendar", "Lock the screen", "Clipboard: everything you copied",
           "Close the window", "Float / tile the window", "Split the other way", "Pseudo-tile (keep its own size)",
           "Focus the window next to it", "Minimize the window", "Bring back the last minimized window",
           "The next window of the stack", "The previous window of the stack",

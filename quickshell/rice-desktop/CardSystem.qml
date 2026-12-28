@@ -31,10 +31,6 @@ Item {
             Blob { anchors.fill: parent; kind: Look.shape; color: sy.bp.cont
                 // it turns faster when the processor is busy
                 SlowSpin { turn: 360; period: Math.round(60000 - 480 * Math.min(100, sy.st.cpu || 0)); running: sy.bp.open && now.on } }
-            // V9.2.4: the Shadow Monitor (Hub.qml)
-            Rectangle { x: parent.width - 34; y: 0; z: 2; width: 34; height: 34; radius: Look.sq ? 0 : 17; color: bigM.containsMouse ? sy.bp.acc : sy.bp.chip; Behavior on color { ColorAnimation { duration: 140 } }
-                MIcon { anchors.centerIn: parent; size: 16; name: "open_in_full"; glyph: ""; color: bigM.containsMouse ? sy.bp.ink : sy.bp.fg } }
-            MouseArea { id: bigM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { sy.bp.close(); Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-dashboard", "monitor"]) } }
             Column { anchors.centerIn: parent; spacing: -4
                 Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 1
                     property real shown: sy.st.cpu || 0

@@ -54,12 +54,6 @@ hl.layer_rule({
     ignore_alpha = 0.4,
 })
 hl.layer_rule({
-    name  = "rice-hub-blur",
-    match = { namespace = "rice-hub" },
-    blur = true,
-    ignore_alpha = 0.4,
-})
-hl.layer_rule({
     name  = "rice-dock-apps-blur",
     match = { namespace = "rice-dock-apps" },
     blur = true,

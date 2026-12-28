@@ -28,6 +28,9 @@ Item {
     property bool eco: false
     Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-performance", "state"]
         stdout: StdioCollector { onStreamFinished: { try { page.eco = JSON.parse(text).eco === true } catch (e) { } } } }
+    property bool byeOn: true
+    Process { running: true; command: [Quickshell.env("HOME") + "/.local/bin/rice-moments", "state"]
+        stdout: StdioCollector { onStreamFinished: { try { page.byeOn = JSON.parse(text).bye !== false } catch (e) { } } } }
     property string wall: ""
     Process { running: true; command: ["bash", "-c", "\"$HOME/.local/bin/rice-walls\" state 2>/dev/null"]
         stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text), w = j.still || j.current || ""; page.wall = /\.(png|jpe?g|webp)$/i.test(w) ? "file://" + w : "" } catch (e) { } } } }
@@ -169,6 +172,15 @@ Item {
                     value: page.ha.speed !== undefined ? page.ha.speed : 100
                     onCommitted: function(v) { page.ctl.setAnim("speed", Math.round(v)) }
                 }
+                // ---------- V9.6.1: the way out ----------
+                SectionTitle { text: I18n.t("Goodbye"); sym: "logout" }
+                ToggleRow {
+                    label: I18n.t("A black hole when you shut down")
+                    desc: I18n.t("It pulls the desktop in when you shut down, restart or log out. Two seconds, then it goes on")
+                    checked: page.byeOn; dflt: true
+                    onToggled: function(v) { page.byeOn = v; Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-moments", "set", "bye", v ? "on" : "off"]) }
+                }
+                Btn { text: I18n.t("See it now"); sym: "play_arrow"; icon: "\uf04b"; onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-moments", "try", "bye"]) }
         } } }
         Part { of: "feel"; sourceComponent: Component { FoldColumn { foldId: "motion-" + page.part
                 // ---------- spring physics ----------

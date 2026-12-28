@@ -29,7 +29,7 @@ no = re.search(r'exclude namespace="([^"]*)"', rules).group(1)
 names = set()
 for p in glob.glob(qml + "/*.qml"):
     names.update(re.findall(r'WlrLayershell\.namespace: "([^"]+)"', open(p).read()))
-assert "rice-hub" in names and "rice-widget" in names
+assert "rice-taskview" in names and "rice-widget" in names
 for n in names:
     over = bool(re.search(yes, n)) and not re.search(no, n)
     assert over == (n not in ("rice-widget", "rice-widget-editor", "rice-backdrop", "rice-desktop-click", "rice-wallfx")), n

@@ -6,7 +6,7 @@
   rice-walls set FILE             a picture or a video (live wallpaper) as your wallpaper, with its colors
   rice-walls set FILE --on SCREEN  only on that screen (DP-1, HDMI-A-1 ...); --on all: on every screen again
   rice-walls screens              the screens and what each one shows (JSON); screens fix: every screen shows its own again
-  rice-walls over KIND            off|stars|rain|storm|snow|petals|fireflies: what moves over your wallpaper
+  rice-walls over KIND            off|stars|rain|storm|snow|petals|fireflies|fireworks: what moves over your wallpaper
   rice-walls over amount N        how much of it (0 .. 100)
   rice-walls folder add|remove DIR
   rice-walls waypaper on|off      Waypaper's folder in the list (on by default when Waypaper is set up)
@@ -355,7 +355,7 @@ def live_now():
     return v if v and os.path.isfile(v) else ""
 
 
-OVER = ("off", "stars", "rain", "storm", "snow", "petals", "fireflies")
+OVER = ("off", "stars", "rain", "storm", "snow", "petals", "fireflies", "fireworks")
 STYLES = ("ripple", "wave", "wipe", "portal", "fade", "slide", "pixel", "random", "none",
           "blades", "curtain", "clock", "drops", "water", "atom", "ink")
 # the shell draws these (WallFx.qml); awww only changes the picture underneath. Seconds at speed 1
@@ -612,6 +612,11 @@ def cmd_list():
     # small previews for the grid, made in the background (ImageMagick, ffmpeg for videos)
     # (and after them the size and the colors of the new ones)
     if need or (plain and magick):
+        # the first ones (Settings), and the ones around the wallpaper you have (SUPER + W opens there), before the others
+        here = files.index(cur) if cur in files else 0
+        place = {f: min(i, abs(i - here)) for i, f in enumerate(files)}
+        need.sort(key=lambda ft: place[ft[0]])
+        plain.sort(key=lambda ft: place[ft[0]])
         os.makedirs(CACHE, exist_ok=True)
         lk = open(CACHE + "/thumbs.lock", "w")
         try:
@@ -621,12 +626,14 @@ def cmd_list():
                 os.nice(12)
                 nul = os.open(os.devnull, os.O_RDWR)       # whoever reads this list does not wait for the previews
                 os.dup2(nul, 1)
-                for f, t in need:
+                # V9.6.1: a few at a time, and a JPEG is read small right away (a tenth of the work)
+                def one(ft):
+                    f, t = ft
                     try:
                         if is_video(f):
                             frame(f, t, 480, 300)
                         elif magick:
-                            subprocess.run([magick, f + "[0]", "-thumbnail", "480x300^", "-gravity", "center", "-extent",
+                            subprocess.run([magick, "-define", "jpeg:size=960x600", f + "[0]", "-thumbnail", "480x300^", "-gravity", "center", "-extent",
                                             "480x300", "-quality", "82", t], stdout=subprocess.DEVNULL,
                                            stderr=subprocess.DEVNULL, timeout=30)
                     except Exception:
@@ -634,6 +641,9 @@ def cmd_list():
                     if not os.path.isfile(t):
                         open(t + ".none", "w").close()
                 try:
+                    from concurrent.futures import ThreadPoolExecutor
+                    with ThreadPoolExecutor(max(1, min(4, (os.cpu_count() or 2) - 1))) as ex:
+                        list(ex.map(one, need))
                     keys = {key(f) for f in files}
                     meta = {k: v for k, v in meta.items() if k in keys}
                     for i, (f, t) in enumerate(plain):

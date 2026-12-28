@@ -22,7 +22,7 @@ Variants {
         readonly property bool free: !Wm.taken(modelData.name)
         Sky {
             anchors.fill: parent
-            kind: Walls.sky || "stars"; amount: Walls.amount; glow: Look.accent; light: Look.eco; dpr: Math.max(1, w.modelData.devicePixelRatio || 1)
+            kind: Walls.sky || "stars"; amount: Walls.much; glow: Look.accent; light: Look.eco; dpr: Math.max(1, w.modelData.devicePixelRatio || 1)
             opacity: w.free ? 1 : 0; visible: opacity > 0.01; running: w.free
             Behavior on opacity { NumberAnimation { duration: 500 } }
         }

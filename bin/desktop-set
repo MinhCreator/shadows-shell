@@ -15,7 +15,8 @@ HYPRLOCK = HOME + "/.config/hypr/hyprlock.conf"
 SOURCE_LINE = "source = ~/.config/hypr/rice-lock.conf"
 
 WIDGETS = ["media", "resources", "visualizer", "battery", "focus", "date", "sky", "player", "storage", "trio",
-           "forecast", "music", "datepill", "week", "month", "count", "photo", "world", "net", "words"]
+           "forecast", "music", "datepill", "week", "month", "count", "photo", "world", "net", "words",
+           "solar", "cradle"]
 # widgets that are gone since REIMAGINED, and the one that does their job now ("migrate" swaps one that was on)
 MERGED = {"weather": "sky", "wpills": "sky", "nowring": "player", "playpill": "player", "lyrics": "player"}
 FAMILY = {"sky": ("sky", "forecast"), "player": ("media", "music", "player")}
@@ -284,6 +285,9 @@ def dock_blur(c):
                  '    blur = true,\n    ignore_alpha = 0.2,\n})\n')
     # the widgets have their own way in and out (Desk.qml): Hyprland's layer animation on top of it looked like a blink
     text += ('hl.layer_rule({\n    name  = "rice-widget-noanim",\n    match = { namespace = "rice-widget" },\n    no_anim = true,\n})\n')
+    # V9.6.1: whole-screen effects that come and go by themselves (the black hole, New Year, the weather)
+    for n in ("rice-bye", "rice-newyear", "rice-sky"):
+        text += ('hl.layer_rule({\n    name  = "%s-noanim",\n    match = { namespace = "%s" },\n    no_anim = true,\n})\n' % (n, n))
     os.makedirs(hypr, exist_ok=True)
     open(lua, "w").write(text)
     try:

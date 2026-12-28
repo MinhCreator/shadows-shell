@@ -1,5 +1,16 @@
 # Changelog
 
+## V9.6.1: atoms, planets and a happy New Year
+- **New Year's Eve.** In the last hour of the year the island counts down. The last ten seconds are big on the screen, and at midnight there are fireworks in the colors of your theme and the new year, then ten more minutes of them over your wallpaper. A game or a film on the whole screen is left alone, and every click goes through. Settings > Appearance > Christmas turns it off, and shows it to you now.
+- **Fireworks** stay as a kind of their own under Settings > Wallpaper > Over your wallpaper.
+- **A living atom on the bar** (Settings > Bar > Launcher icon > Atom): its electrons run faster the busier the processor is, and its nucleus beats with your music. At rest it only creeps, about nine pictures a second.
+- **New widget: Solar system.** The planets stand where they really are today, worked out on your computer from the orbits of the Jet Propulsion Laboratory; the Moon goes round the Earth. Point at a planet for its name and how far from the Sun it is; a click runs a year ahead and comes back.
+- **New widget: Newton's cradle.** Five balls that click with the seconds. Take one, two or three and let go. Both widgets work on the lock screen too.
+- **A black hole when you shut down**, restart or log out: it pulls the whole desktop in, on every screen, then the computer goes off. It takes about two seconds and can never hold a shutdown up; if a program refuses, your desktop is back after a moment or at a click. Settings > Motion > Goodbye turns it off, or shows it.
+- **Tidied up**: the big panel with the day and the Shadow Monitor is gone; the cards of the bar show the same. SUPER + ALT + D opens the calendar card now.
+- **Large collections of wallpapers** (#78, #89): tried with 3000 pictures. Previews are made several at a time, from a small reading of each picture, and first the ones around the wallpaper you have.
+- **The weather and the stars of V9.5.0 are lighter**: shooting stars take half the work, fireflies less than a third, and no effect draws more than about 70 pictures a second on a fast screen.
+
 ## V9.5.0: weather, stars and a wallpaper for each screen
 Four things you asked for.
 - **Rain, snow and shooting stars over your wallpaper** (Settings > Wallpaper > Over your wallpaper). They are back, and made anew: Shooting stars, Rain, Storm (with far lightning), Snow, Petals and Fireflies, each with a slider for how much. They move behind your widgets and rest while windows cover the desktop. The graphics card draws them from one small program, without pictures in memory. On battery they go on, a little lighter. **Nothing is on until you turn it on, and then nothing of it is loaded.** Also `rice-walls over rain`.

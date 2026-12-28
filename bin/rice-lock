@@ -68,7 +68,7 @@ CHOICES = {"d_look": DIGITS, "d_color": ["accent", "full", "white"], "d_side": [
 
 # V9.1.7: the desktop's widgets on the lock screen, each with a place and a look of its own (LockWidgets.qml)
 LOCK_WIDGETS = ("visualizer", "media", "resources", "battery", "focus", "date", "sky", "player", "storage", "trio", "forecast", "music",
-                "datepill", "week", "month", "count", "photo", "world", "net", "words")
+                "datepill", "week", "month", "count", "photo", "world", "net", "words", "solar", "cradle")
 W_NUM = {"x": (-4000, 16000), "y": (-4000, 16000), "w": (40, 16000), "h": (20, 16000), "scale": (0.2, 4), "opacity": (0.05, 1), "bg": (0, 1),
          "focus": (1, 240), "every": (0, 1440)}
 W_BOOL = ("enabled", "flip", "words")
@@ -611,7 +611,8 @@ SHARED_WIDGETS = ["LockWidgets", "LockWidget", "WidgetBody", "WPal", "LumGrid", 
                   "LyricLine", "Lyrics", "LyricsUser", "Player", "Sfx", "SfxBank", "SlowSpin", "SmoothWheel", "Sparkline", "Stats", "StatsHold",
                   "WxIcon", "MediaWidget", "ResourcesWidget", "BatteryWidget", "FocusWidget", "SkyWidget", "PlayerWidget", "StorageWidget",
                   "TrioWidget", "ForecastWidget", "MusicCardWidget", "DatePillWidget", "WeekWidget", "MonthWidget", "PhotoPic", "CountWidget", "PhotoWidget", "WorldWidget",
-                  "NetWidget", "WordsWidget", "DateWidget", "VizWidget"]
+                  "NetWidget", "WordsWidget", "DateWidget", "VizWidget", "SolarWidget", "CradleWidget"]
+SHARED_JS = ["solar.js"]                 # what those import
 
 
 def sync_shared(widgets=False):
@@ -623,7 +624,7 @@ def sync_shared(widgets=False):
                 os.remove(LOCKQS + "/%s.qml" % n)
             except OSError:
                 pass
-    for n in [x + ".qml" for x in SHARED + (SHARED_WIDGETS if widgets else [])]:
+    for n in [x + ".qml" for x in SHARED + (SHARED_WIDGETS if widgets else [])] + (SHARED_JS if widgets else []):
         src, dst = QS + "/rice-desktop/" + n, LOCKQS + "/" + n
         try:
             if os.path.exists(src) and (not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read()):

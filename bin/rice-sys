@@ -77,7 +77,10 @@ power() {
   esac
 }
 case "${1:-}" in
-  suspend|reboot|poweroff) power "$1" ;;
+  suspend|reboot|poweroff)
+    # V9.6.1: the black hole takes the desktop first (Settings > Motion). It never holds this up for more than a few seconds
+    [ "$1" != suspend ] && [ "$(id -u)" != 0 ] && [ -x "$HOME/.local/bin/rice-moments" ] && timeout -k 1 6 "$HOME/.local/bin/rice-moments" bye "$1" 2>/dev/null
+    power "$1" ;;
   lock)
     if command -v loginctl >/dev/null 2>&1 && loginctl lock-session 2>/dev/null; then exit 0; fi
     exec "$HOME/.local/bin/rice-power" lock ;;

@@ -29,3 +29,18 @@ hl.layer_rule({
     match = { namespace = "rice-widget" },
     no_anim = true,
 })
+hl.layer_rule({
+    name  = "rice-bye-noanim",
+    match = { namespace = "rice-bye" },
+    no_anim = true,
+})
+hl.layer_rule({
+    name  = "rice-newyear-noanim",
+    match = { namespace = "rice-newyear" },
+    no_anim = true,
+})
+hl.layer_rule({
+    name  = "rice-sky-noanim",
+    match = { namespace = "rice-sky" },
+    no_anim = true,
+})

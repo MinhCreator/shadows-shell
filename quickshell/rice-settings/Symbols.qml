@@ -17,7 +17,7 @@ QtObject {
         [/shape|corner/, "interests"], [/motion|anim|spring|bounce/, "animation"], [/window|tile|float/, "select_window"],
         [/keybind|shortcut|\bkeys?\b|keyboard/, "keyboard"], [/language|region|translat/, "translate"],
         [/monitor|screen|display|resolution/, "monitor"], [/\bidle|sleep|suspend/, "bedtime"], [/\block/, "lock"],
-        [/world clock/, "public"], [/countdown/, "hourglass_top"], [/photo/, "image"], [/fine controls|glass/, "blur_on"], [/clock|time|date/, "schedule"], [/weather/, "partly_cloudy_day"], [/music|media|player|song/, "music_note"],
+        [/world clock/, "public"], [/solar system/, "planet"], [/newton/, "sync_alt"], [/new year/, "celebration"], [/goodbye/, "logout"], [/countdown/, "hourglass_top"], [/photo/, "image"], [/fine controls|glass/, "blur_on"], [/clock|time|date/, "schedule"], [/weather/, "partly_cloudy_day"], [/music|media|player|song/, "music_note"],
         [/gam(e|ing)/, "sports_esports"], [/perform|light mode|speed|lighter/, "speed"], [/update|version/, "system_update"],
         [/secur|scan|virus|harden/, "shield"], [/privacy|hidden|hide/, "visibility_off"], [/record|capture/, "videocam"],
         [/launcher|search|rofi/, "search"], [/island/, "pill"], [/widget/, "widgets"], [/cursor|pointer|mouse/, "mouse"],

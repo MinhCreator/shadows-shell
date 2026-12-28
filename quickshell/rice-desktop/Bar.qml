@@ -75,6 +75,8 @@ PanelWindow {
     // the atom and the moon logo move while the pointer is on them (Settings > Bar > Logo moves all the time:
     // on, as before; it redraws the bar every frame of the screen)
     readonly property bool logoMove: bc.logo_move === true
+    // V9.6.1: the atom lives with the computer (AtomLife.qml): on unless you turned it off
+    readonly property bool logoLive: bc.logo_live !== false && !Look.flat
     // floating = the Flow bar as a rounded card below the edge (V9.1.7: without darker pills on it)
     readonly property bool card: sty === "floating"
     // flow: the colors and the state layers of the Dynamic style on one solid bar without pills
@@ -419,7 +421,10 @@ PanelWindow {
                 // on the launcher's circle it takes the ink of the circle, unless you picked colors for it
                 readonly property color ink: gp.mono ? gp.inkContainer : gp.inkPrimary
                 readonly property var pl: bar.goo && bar.logoColor === "default" ? [ink, ink, ink, ink] : bar.logoPal("atom"); hot: pl[0]; warm: pl[1]; cool: pl[2]; glowColor: pl[3]
-                running: visible && (lm.containsMouse || bar.logoMove); scale: lm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } } }
+                // (pointed at, it runs as before)
+                live: bar.logoLive && !lm.containsMouse && !bar.logoMove; load: AtomLife.load; beat: AtomLife.beat
+                running: visible && (lm.containsMouse || bar.logoMove || bar.logoLive); scale: lm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } } }
+            AtomHold { on: bar.logoKey === "atom" && bar.logoLive && !bar.logoMove && bar.visible }
             MoonMark { visible: bar.logoKey === "moon"; anchors.centerIn: parent; size: bar.goo ? bar.barH - 8 : 28; extras: false
                 readonly property var pl: bar.logoPal("moon"); moonTop: pl[0]; moonBottom: pl[1]; glowColor: pl[3]
                 running: visible && (lm.containsMouse || bar.logoMove); scale: lm.containsMouse ? 1.15 : 1; Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } } }
