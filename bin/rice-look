@@ -264,9 +264,8 @@ def version_of(prog):
 
 
 def wallpaper():
-    out = run(["awww", "query"], 3)
-    m = re.search(r"image: (.+)", out)
-    w = m.group(1).strip() if m else read(HOME + "/.cache/hyprquickpaper-current").strip()
+    out = set(re.findall(r"image: (.+)", run(["awww", "query"], 3)))
+    w = out.pop().strip() if len(out) == 1 else read(HOME + "/.cache/hyprquickpaper-current").strip()
     return w if w and os.path.exists(w) else ""
 
 

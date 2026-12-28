@@ -1,5 +1,14 @@
 # Changelog
 
+## V9.5.0: weather, stars and a wallpaper for each screen
+Four things you asked for.
+- **Rain, snow and shooting stars over your wallpaper** (Settings > Wallpaper > Over your wallpaper). They are back, and made anew: Shooting stars, Rain, Storm (with far lightning), Snow, Petals and Fireflies, each with a slider for how much. They move behind your widgets and rest while windows cover the desktop. The graphics card draws them from one small program, without pictures in memory. On battery they go on, a little lighter. **Nothing is on until you turn it on, and then nothing of it is loaded.** Also `rice-walls over rain`.
+- **Falling stars in Settings.** A quiet sky behind the pages with stars that twinkle, and shooting stars with a tail in the color of your theme; a bright one breaks up at the end. It rests when you do nothing (no star stops half way), and a switch turns it off: Settings > Appearance > Look of Settings. Only on the dark desktop.
+- **A different wallpaper on each screen.** With two screens or more, Settings > Wallpaper shows them as small monitors, and SUPER + W has a button for them: choose one, then the wallpaper. Live wallpapers too, each on its own screen. The other screens stay as they are; your colors come from the main screen. After a login, or when you plug the screen in again, it has its own back. "All screens" puts the same one everywhere again. In a terminal: `rice-walls set FILE --on HDMI-A-1`.
+- **Your music in the game hub** (SUPER + G): the cover, the song, where it is and the buttons, without leaving the game. It is there while a player is open.
+- **Fixed: windows can be dragged to another workspace in SUPER + Tab** (#103). On Hyprland a window that was not on the workspace in front of you jumped back.
+- The brightness slider of the game hub no longer comes and goes on a computer without a screen to dim.
+
 ## V9.4.1: light Settings
 Thank you to everybody who said that Settings froze and that the shell takes more memory than before. Both were true.
 - **Searching in Settings does not stop it any more.** The first letter you typed made all sixty pages at once to look into them: 167 MB of memory became 677, the window stuttered for about nine seconds, and again some twenty seconds later when they were thrown away, often just as you turned something on. What can be found is written down now (`search.json`): the same search takes a tenth of a second and hardly any memory. A hit still takes you to the setting and lights it up. It reads what you type without accents too ("glosnosc" finds "Głośność"), and the English names work in every language.

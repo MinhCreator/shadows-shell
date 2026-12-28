@@ -784,6 +784,19 @@ FloatingWindow {
             Behavior on color { ColorAnimation { duration: 300 } }
         }
 
+        // V9.5.0: a sky behind the pages, with shooting stars in your color (Appearance > Look of Settings). It stands still when
+        // nobody does anything: no star stops half way, the last ones fade first
+        Loader {
+            anchors.fill: parent
+            active: Prefs.stars && !M3.light && !M3.sq && !win.flat
+            sourceComponent: Sky {
+                kind: "stars"; low: true; amount: 0.3; glow: M3.primary; opacity: 0.72; dpr: win.screen ? Math.max(1, win.screen.devicePixelRatio || 1) : 1
+                property bool go: Prefs.plays && !Fest.settings
+                fall: go ? 1 : 0
+                Behavior on fall { NumberAnimation { duration: 1100; easing.type: Easing.InOutSine } }
+                running: Prefs.shown && (go || fall > 0.004)
+            }
+        }
         // you: your picture and your name (a click changes the picture)
         Item {
             id: profile

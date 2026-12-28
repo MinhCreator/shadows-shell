@@ -123,6 +123,7 @@ def scan(src, out, part=None, want=None, depth=0):
 
 # settings whose names come from a list in the code (page, section: names). The test looks that each name is still in the code
 EXTRA = [
+    (18, "Over your wallpaper", ["Shooting stars", "Rain", "Storm", "Snow", "Petals", "Fireflies"]),
     (2, "Launcher icon", ["Logo color"]),
     (4, "", ["Inner gaps", "Outer gaps", "Workspace gaps"]),
     (11, "Lock screen", ["Clock font"]),

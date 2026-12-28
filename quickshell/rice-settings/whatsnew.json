@@ -1,6 +1,48 @@
 {
- "version": "9.4.1",
+ "version": "9.5.0",
  "slides": [
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Weather for your wallpaper",
+   "body": "Shooting stars, rain, a storm, snow, petals or fireflies over your wallpaper. They rest while windows cover the desktop.",
+   "points": [
+    "Off until you turn it on",
+    "Point at one to see it move"
+   ],
+   "page": 18
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "A wallpaper for each screen",
+   "body": "With two screens, choose one in Settings or in SUPER + W, then its wallpaper. It comes back when you plug the screen in.",
+   "points": [
+    "Live wallpapers too",
+    "The colors follow the main screen"
+   ],
+   "page": 18
+  },
+  {
+   "kind": "New look",
+   "art": "scroll",
+   "title": "Falling stars in Settings",
+   "body": "A quiet sky behind the pages, with shooting stars in the color of your theme.",
+   "points": [
+    "It rests when you do nothing",
+    "Its switch: Appearance, Look of Settings"
+   ],
+   "page": 60
+  },
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "Music in the game hub",
+   "body": "SUPER + G shows the song that plays, with its buttons, over your game.",
+   "points": [
+    "Fixed: dragging windows between workspaces in SUPER + Tab"
+   ]
+  },
   {
    "kind": "Better",
    "art": "scroll",
@@ -10,51 +52,6 @@
     "The decorations move while you use it, then rest",
     "The control center keeps its order"
    ]
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "A visualizer in Material 3",
-   "body": "Soft, flat pills in your colors on the bar, and new styles on the desktop: Rounded, Pills, Blocks, Peaks and Echo.",
-   "points": [
-    "It moves on battery too",
-    "Turn it on in Settings: Desktop, Widgets"
-   ],
-   "page": 12
-  },
-  {
-   "kind": "Fixed",
-   "art": "scroll",
-   "title": "One card at a time",
-   "body": "With music on, a click on the clock opened two cards over each other. Now one goes in before the other comes out.",
-   "points": [
-    "The second Music module and the Focus module left the bar"
-   ]
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "Snow you can sweep",
-   "body": "Snow can gather on your windows and widgets. Sweep it off with the mouse, or drag a floating window and it falls down.",
-   "points": [
-    "Off until you turn it on: Christmas, Snow",
-    "It never takes a click from a window",
-    "It falls on battery too now",
-    "\"A lot\" covers a window in seconds"
-   ],
-   "page": 63
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "Colors with pictures",
-   "body": "Every color scheme has a small 3D scene in its own colors. Point at one to see it big before you pick it.",
-   "points": [
-    "The lights hang closer to the bar",
-    "Real snow on the control center",
-    "Three new wallpapers: a quiet river"
-   ],
-   "page": 8
   }
  ]
 }

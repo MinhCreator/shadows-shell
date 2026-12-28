@@ -54,13 +54,37 @@ Item {
     readonly property bool missing: (w.walls || []).slice(0, cap).some(function(x) { return !x.thumb })
     Timer { interval: 3000; repeat: true; running: page.visible && page.missing; onTriggered: if (!wallsProc.running) wallsProc.running = true }
     onVisibleChanged: if (visible) { wallsProc.running = true; stProc.running = true }
+    // V9.5.0: two screens or more: which one the next wallpaper is for ("" = all of them)
+    readonly property var screens: w.screens || []
+    property string target: ""
+    property bool aimed: false
+    onScreensChanged: {
+        const l = screens
+        if (!aimed && l.length > 0) { aimed = true; const m = l.find(function(x) { return x.main }); if (m && l.some(function(x) { return x.own })) target = m.name }
+        if (target !== "" && !l.some(function(x) { return x.name === target })) target = ""
+    }
+    // the one that is marked in the list
+    readonly property string mine: {
+        if (target === "") return screens.some(function(x) { return x.own }) ? "" : (w.current || "")
+        const s = screens.find(function(x) { return x.name === target }); return s ? s.current : ""
+    }
+    function thumbOf(p) { const x = (w.walls || []).find(function(y) { return y.path === p }), f = x && x.thumb ? x.thumb : (/\.(png|jpe?g|webp)$/i.test(p) ? p : ""); return f ? "file://" + f.split("/").map(encodeURIComponent).join("/") : "" }
     function setWall(p) {
-        const n = Object.assign({}, w); n.current = p; w = n; wText = ""
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-dashboard\" wall \"$1\"", "_", p])
-        page.ctl.status = I18n.t("Wallpaper set, colors follow in a moment")
+        const n = Object.assign({}, w); wText = ""
+        const many = screens.length > 1
+        if (many) n.screens = screens.map(function(x) { return page.target === "" ? Object.assign({}, x, { current: p, own: false }) : x.name === page.target ? Object.assign({}, x, { current: p, own: !x.main }) : Object.assign({}, x, { own: !x.main }) })
+        const main = many && target !== "" ? screens.find(function(x) { return x.main }) : null
+        if (!main || main.name === target) n.current = p
+        w = n
+        Quickshell.execDetached(many ? [Quickshell.env("HOME") + "/.local/bin/rice-walls", "set", p, "--on", target === "" ? "all" : target]
+            : ["bash", "-c", "\"$HOME/.local/bin/rice-dashboard\" wall \"$1\"", "_", p])
+        page.ctl.status = main && main.name !== target ? I18n.t("Wallpaper set on ") + target : I18n.t("Wallpaper set, colors follow in a moment")
         again.restart()
         stAgain.restart()
     }
+    readonly property string over: (st.over || {}).style || "off"
+    readonly property real overAmount: (st.over || {}).amount === undefined ? 60 : Number(st.over.amount)
+    function setOver(o) { const n = Object.assign({}, st); n.over = Object.assign({}, st.over || {}, o); st = n }
     Timer { id: stAgain; interval: 3000; onTriggered: stProc.running = true }
     function randomWall() { const l = (w.walls || []).filter(function(x) { return !x.live }); if (l.length) setWall(l[Math.floor(Math.random() * l.length)].path) }
     function themeName() {
@@ -80,7 +104,7 @@ Item {
             model: grid.list.slice(0, page.cap)
             delegate: Item {
                 id: wt
-                readonly property bool on: page.w.current === modelData.path
+                readonly property bool on: page.mine === modelData.path
                 width: (grid.width - (grid.columns - 1) * 10) / grid.columns
                 height: width * 0.62
                 Rectangle {
@@ -188,6 +212,42 @@ Item {
                         Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: M3.sq ? 0 : (4); color: "#ff5a5a" }
                         T { id: lvn; x: 23; anchors.verticalCenter: parent.verticalCenter; text: "LIVE"; font.pixelSize: 11; font.weight: Font.Bold; color: "#ffffff" }
                     }
+                }
+                // ---------- your screens ----------
+                SectionTitle { visible: page.screens.length > 1; topPadding: 14; sym: "monitor"; text: I18n.t("Your screens"); sub: I18n.t("Choose where the next wallpaper goes. The colors come from the main screen.") }
+                Flow {
+                    visible: page.screens.length > 1
+                    width: parent.width; spacing: 10
+                    ScreenTile { name: I18n.t("All screens"); what: I18n.t("The same on each"); on: page.target === ""
+                        pics: page.screens.slice(0, 2).reverse().map(function(x) { return page.thumbOf(x.current) }); onPicked: page.target = "" }
+                    Repeater { model: page.screens
+                        ScreenTile { required property var modelData; name: modelData.label || modelData.name; what: modelData.main ? I18n.t("Main screen") : modelData.own ? I18n.t("Its own wallpaper") : I18n.t("Like the main screen")
+                            on: page.target === modelData.name; pics: [page.thumbOf(modelData.current)]; onPicked: page.target = modelData.name } }
+                }
+                // ---------- what moves over it ----------
+                SectionTitle { topPadding: 14; sym: "rainy"; text: I18n.t("Over your wallpaper"); sub: I18n.t("Rain, snow or shooting stars on the empty desktop. Off, it costs nothing.") }
+                Grid {
+                    id: skyG
+                    width: parent.width; spacing: 8
+                    columns: width > 860 ? 7 : 4
+                    Repeater {
+                        model: [["off", "Nothing", "block"], ["stars", "Shooting stars", "auto_awesome"], ["rain", "Rain", "rainy"], ["storm", "Storm", "thunderstorm"], ["snow", "Snow", "ac_unit"], ["petals", "Petals", "local_florist"], ["fireflies", "Fireflies", "flare"]]
+                        delegate: SkyTile {
+                            required property var modelData
+                            width: (skyG.width - (skyG.columns - 1) * skyG.spacing) / skyG.columns
+                            kind: modelData[0]; name: I18n.t(modelData[1]); sym: modelData[2]
+                            pic: page.thumbOf(page.w.still || page.w.current || "")
+                            amount: page.overAmount / 100
+                            on: page.over === modelData[0]
+                            onPicked: { page.setOver({ style: modelData[0] }); page.walls(["over", modelData[0]], modelData[0] === "off" ? I18n.t("Nothing moves over it") : I18n.t(modelData[1])) }
+                        }
+                    }
+                }
+                SliderRow {
+                    visible: page.over !== "off"
+                    label: I18n.t("How much"); desc: I18n.t("It rests while windows cover the desktop")
+                    from: 0; to: 100; step: 5; unit: "%"; dflt: 60; value: page.overAmount
+                    onCommitted: function(x) { page.setOver({ amount: x }); page.walls(["over", "amount", String(Math.round(x))], I18n.t("Saved")) }
                 }
                 // ---------- all wallpapers ----------
                 SectionTitle { topPadding: 14; sym: "grid_view"

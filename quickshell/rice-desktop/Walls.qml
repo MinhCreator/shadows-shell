@@ -1,0 +1,31 @@
+pragma Singleton
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// V9.5.0: what rice-walls keeps about your wallpapers that the desktop needs (~/.config/rice/wallpapers.json): what moves over
+// the wallpaper (Sky.qml) and the screens that have a wallpaper of their own.
+Singleton {
+    id: ws
+    readonly property var kinds: ["stars", "rain", "storm", "snow", "petals", "fireflies"]
+    property string over: ""                  // "" = nothing: nothing is loaded then
+    property real amount: 0.6
+    property var own: ({})
+    // over everything: not in gaming mode, not in Minimal mode (like the falling snow of Christmas)
+    readonly property string sky: Look.flat ? "" : over
+    function of(name) { const p = own[name]; return typeof p === "string" && /\.(png|jpe?g|webp|gif|bmp)$/i.test(p) ? p : "" }
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/rice/wallpapers.json"
+        watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let j = {}
+            try { j = JSON.parse(text()) || {} } catch (e) { return }
+            const o = j.over || {}
+            ws.over = ws.kinds.indexOf(o.style) >= 0 ? o.style : ""
+            ws.amount = Math.max(0, Math.min(100, isNaN(Number(o.amount)) ? 60 : Number(o.amount))) / 100
+            ws.own = j.screens || {}
+        }
+        onLoadFailed: { ws.over = ""; ws.own = {} }
+    }
+}

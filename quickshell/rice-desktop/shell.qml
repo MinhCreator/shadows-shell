@@ -343,7 +343,7 @@ ShellRoot {
         onContent: function(t) { const w = t.trim(); if (w !== "" && w !== root.wallpaper) root.wallpaper = w } }
     Process {
         id: wpProc
-        command: ["bash", "-c", "w=$(awww query 2>/dev/null | grep -o 'image: .*' | head -1 | sed 's/^image: //'); [ -z \"$w\" ] && w=$(cat \"$HOME/.cache/hyprquickpaper-current\" 2>/dev/null); echo \"$w\""]
+        command: ["bash", "-c", "w=$(awww query 2>/dev/null | grep -o 'image: .*' | sort -u | sed 's/^image: //'); [ \"$(echo \"$w\" | wc -l)\" -gt 1 ] && w=; [ -z \"$w\" ] && w=$(cat \"$HOME/.cache/hyprquickpaper-current\" 2>/dev/null); echo \"$w\""]
         stdout: StdioCollector { onStreamFinished: root.wallpaper = text.trim() }
     }
     Timer {
@@ -390,7 +390,12 @@ ShellRoot {
     Timer { id: watchT; interval: 3000; onTriggered: busyProc.running = true }
 
     // ---- the desktop menu (right-click the desktop). Made before the widgets, so they stay on top of its catcher
-    DeskMenu { editing: root.editing; wallpaper: root.wallpaper; holes: Object.keys(root.wins).map(function(k) { return root.wins[k] }).filter(function(w) { return w && w.passive !== true }) }
+    DeskMenu { editing: root.editing; wallpaper: (Mon.widgetScreen ? Walls.of(Mon.widgetScreen.name) : "") || root.wallpaper; holes: Object.keys(root.wins).map(function(k) { return root.wins[k] }).filter(function(w) { return w && w.passive !== true }) }
+
+    LazyLoader { active: Walls.sky !== "" && Mon.others.length > 0; SkyOther { } }
+    // a screen that is plugged in gets its wallpaper back
+    Connections { target: Quickshell; function onScreensChanged() { if (Quickshell.screens.length > 1) plugT.restart() } }
+    Timer { id: plugT; interval: 2500; onTriggered: Quickshell.execDetached([root.home + "/.local/bin/rice-walls", "screens", "fix"]) }
 
     // ---- clock
     // made only while it is on (an off widget takes no memory)

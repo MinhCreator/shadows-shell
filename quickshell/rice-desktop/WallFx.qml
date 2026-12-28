@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import QtQuick
 
 // The shell's own ways a new wallpaper comes in (Settings > Wallpaper > Animation: Blades, Curtain, Clock, Drops,
-// Water, Atom, Ink). rice-walls asks (wall-fx: time, number, style, seconds, x, y, picture); the new picture is drawn here,
+// Water, Atom, Ink). rice-walls asks (wall-fx: time, number, style[@screens], seconds, x, y, picture); the new picture is drawn here,
 // right above the old wallpaper and below the widgets (wallfx.frag). When it covers everything, awww shows the same
 // picture underneath, says so (wall-fx-done) and this goes away: nothing of it stays in memory.
 Scope {
@@ -13,6 +13,8 @@ Scope {
     readonly property bool visible: open
     property string num: ""
     property string file: ""
+    property var only: []
+    readonly property var screens: { const l = Quickshell.screens; if (only.length === 0) return l; const o = []; for (let i = 0; i < l.length; i++) if (only.indexOf(l[i].name) >= 0) o.push(l[i]); return o }
     property string old: ""                 // a second wallpaper while the first still came in: that one stays below
     property int style: 5
     property real secs: 1.6
@@ -27,11 +29,15 @@ Scope {
         name: "wall-fx"; fresh: true
         onFired: function(o) {
             const w = o.split(" ")
-            if (w.length < 7 || fx.names[w[2]] === undefined) return
+            // V9.5.0: "atom@DP-1,HDMI-A-1": only on these screens
+            const at = w[2] ? w[2].split("@") : [""]
+            if (w.length < 7 || fx.names[at[0]] === undefined) return
             run.stop(); bye.stop()
-            fx.old = fx.open && fx.started ? fx.file : ""
+            const only = at[1] ? at[1].split(",") : []
+            fx.old = fx.open && fx.started && only.join() === fx.only.join() ? fx.file : ""
+            fx.only = only
             fx.started = false; fx.t = 0; fx.ready = 0
-            fx.num = w[1]; fx.style = fx.names[w[2]]
+            fx.num = w[1]; fx.style = fx.names[at[0]]
             fx.secs = Math.max(0.3, Math.min(6, Number(w[3]) || 1.6))
             fx.at = Qt.point(Number(w[4]), Number(w[5]))
             fx.seed = (Number(w[1]) % 97) / 97 + 0.03
@@ -58,7 +64,7 @@ Scope {
     function off() { last.stop(); open = false; started = false; t = 0; file = ""; old = "" }
 
     Variants {
-        model: fx.open ? Quickshell.screens : []
+        model: fx.open ? fx.screens : []
         PanelWindow {
             id: w
             required property var modelData
@@ -104,5 +110,5 @@ Scope {
     }
     function enc(p) { return p.split("/").map(encodeURIComponent).join("/") }
     // every screen has the picture: only then it starts (one that is slow to read holds up the others for a moment)
-    function count() { ready++; if (ready >= Quickshell.screens.length) go() }
+    function count() { ready++; if (ready >= fx.screens.length) go() }
 }

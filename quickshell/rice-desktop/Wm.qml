@@ -110,6 +110,13 @@ Singleton {
         for (const k in nWin) if (nWin[k].workspace_id === a.id && !nWin[k].is_floating) return true
         return false
     }
+    // V9.5.0: are there windows on the workspace that this screen shows? (for a screen that is not the widgets')
+    function taken(out) {
+        if (niri) return busyOn(out)
+        const m = Hyprland.monitors.values.find(function(x) { return x.name === out })
+        const ws = m ? m.activeWorkspace : null
+        return !!(ws && ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0)
+    }
     function turned(next) {
         for (const w of next) if (w.is_active) { const old = nWs.find(x => x.id === w.id); if (!old || !old.is_active) { turnAt = Date.now(); return } }
     }

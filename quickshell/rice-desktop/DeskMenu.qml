@@ -97,8 +97,15 @@ Scope {
         // Christmas: it snows on the empty desktop, under the widgets, and stops while windows cover it (Fest.qml)
         Loader {
             anchors.fill: parent
-            active: Fest.snow !== "" && !Look.flat
+            active: Fest.snow !== "" && !Look.flat && Walls.sky !== "snow"      // (never two snowfalls)
             sourceComponent: Snowfall { opacity: Desk.shown && !Fest.calm ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
+        }
+        // V9.5.0: rain, snow, shooting stars ... over the wallpaper (Settings > Wallpaper). Off: nothing of it is loaded
+        Loader {
+            anchors.fill: parent
+            active: Walls.sky !== ""
+            sourceComponent: Sky { kind: Walls.sky || "stars"; amount: Walls.amount; glow: Look.accent; light: Look.eco; dpr: Mon.screen ? Math.max(1, Mon.screen.devicePixelRatio || 1) : 1
+                opacity: Desk.shown ? 1 : 0; visible: opacity > 0.01; running: Desk.shown; Behavior on opacity { NumberAnimation { duration: 500 } } }
         }
         // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper
         Rectangle {

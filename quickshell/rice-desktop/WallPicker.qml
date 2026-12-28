@@ -90,6 +90,18 @@ PanelWindow {
         } }
     }
     readonly property int nLive: all.filter(function(w) { return w.live === true }).length
+    // V9.5.0: your screens [{name, label, main, own, current}], and the one the next wallpaper is for ("" = all of them)
+    property var screens: []
+    readonly property bool many: screens.length > 1
+    property string target: ""
+    function aim(n) { target = n; mark(); setB.pop() }
+    // the wallpaper that counts as "In use" (the check): the one of the screen you chose
+    function mark() {
+        const s = screens.find(function(x) { return x.name === wp.target })
+        current = !many ? mainNow : s ? s.current : screens.some(function(x) { return x.own }) ? "" : mainNow
+    }
+    property string mainNow: ""
+    readonly property string targetName: { const s = screens.find(function(x) { return x.name === wp.target }); return s ? s.label || s.name : "" }
     // V9.1.8: the tab Internet (rice-wallnet): what you type is asked there, a found one is fetched when you set it
     readonly property bool net: kind === "net"
     property string netSrc: "wallhaven"
@@ -194,7 +206,11 @@ PanelWindow {
                 try {
                     const j = JSON.parse(text)
                     wp.listText = text
-                    wp.all = j.walls || []; wp.current = j.current || ""; wp.now = j.still || ""; wp.dirs = (j.dirs || []).length
+                    wp.all = j.walls || []; wp.mainNow = j.current || ""; wp.screens = j.screens || []
+                    // some screen has its own: the main one is chosen, so nothing changes on the others by mistake
+                    if (!wp.centered) { const m = wp.screens.find(function(x) { return x.main }); wp.target = wp.many && m && wp.screens.some(function(x) { return x.own }) ? m.name : "" }
+                    if (!wp.screens.some(function(x) { return x.name === wp.target })) wp.target = ""
+                    wp.mark(); wp.now = j.still || ""; wp.dirs = (j.dirs || []).length
                 } catch (e) { }
             }
             wp.loaded = true
@@ -209,7 +225,14 @@ PanelWindow {
         current = path
         Sfx.play("click")
         pulse.restart()
-        Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-dashboard\" wall \"$1\"", "_", path])
+        if (many) {
+            // what is on which screen now, told right away (the list is read again when the picker opens)
+            const all_ = target === ""
+            screens = screens.map(function(x) { return all_ ? Object.assign({}, x, { current: path, own: false }) : Object.assign({}, x, { own: !x.main, current: x.name === wp.target ? path : x.current }) })
+            const m = screens.find(function(x) { return x.main }); if (m) mainNow = m.current
+            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-walls", "set", path, "--on", all_ ? "all" : target])
+        } else Quickshell.execDetached(["bash", "-c", "\"$HOME/.local/bin/rice-dashboard\" wall \"$1\"", "_", path])
+        listText = ""
     }
     function shuffle() { if (shown.length > 1) { let i = sel; while (i === sel) i = Math.floor(Math.random() * shown.length); go(i); take(shown[i]) } }
     Timer { id: focusT; interval: 60; onTriggered: search.forceActiveFocus() }
@@ -548,6 +571,8 @@ PanelWindow {
                 MouseArea { id: srcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); const l = wp.netSrcs; let i = 0; for (let k = 0; k < l.length; k++) if (l[k].id === wp.netSrc) i = k; wp.netSrc = l[(i + 1) % l.length].id } } }
             IconBtn { visible: !wp.net; icon: "palette"; on: wp.more === "hue" || wp.hue !== ""; dot: wp.hue !== "" ? wp.hueColor[wp.hue] : ""; onHit: wp.more = wp.more === "hue" ? "" : "hue" }
             IconBtn { icon: wp.viewIcon(wp.view); on: wp.more === "view"; onHit: wp.more = wp.more === "view" ? "" : "view" }
+            // V9.5.0: with two screens or more: which one it is for
+            IconBtn { visible: wp.many; icon: wp.target === "" ? "devices" : "monitor"; on: wp.more === "screen" || wp.target !== ""; onHit: wp.more = wp.more === "screen" ? "" : "screen" }
             IconBtn { icon: "shuffle"; onHit: wp.shuffle() }
             IconBtn { icon: "close"; onHit: wp.open = false }
         }
@@ -564,7 +589,7 @@ PanelWindow {
         Connections { target: wp; function onMoreChanged() { if (wp.more !== "") sub.what = wp.more } }
         Behavior on o { NumberAnimation { duration: Look.ms(260); easing.type: Easing.OutCubic } }
         visible: o > 0.01
-        width: (what === "hue" ? hueRow.implicitWidth : viewRow.implicitWidth) + 16; height: 56
+        width: (what === "hue" ? hueRow.implicitWidth : what === "screen" ? scrRow.implicitWidth : viewRow.implicitWidth) + 16; height: 56
         Behavior on width { enabled: sub.o > 0.9; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         anchors.horizontalCenter: parent.horizontalCenter
         y: bar.y + bar.height + 10 - (1 - o) * 26
@@ -594,6 +619,27 @@ PanelWindow {
                 }
             }
             Text { visible: Object.keys(wp.hueHave).length === 0; anchors.verticalCenter: parent.verticalCenter; leftPadding: 14; rightPadding: 14; text: Tr.t("The colors are being read ..."); color: pal.dim; font.family: Fonts.main; font.pixelSize: 13 }
+        }
+        Row {
+            id: scrRow
+            visible: sub.what === "screen"
+            anchors.centerIn: parent; spacing: 4
+            Repeater {
+                model: [{ name: "", label: Tr.t("All screens") }].concat(wp.screens)
+                delegate: Rectangle {
+                    id: si
+                    required property var modelData
+                    readonly property bool on: wp.target === modelData.name
+                    width: siR.implicitWidth + 28; height: 40; radius: Look.sq ? 0 : on ? 20 : 12
+                    color: on ? pal.primary : siM.containsMouse ? pal.cardHi : pal.card
+                    Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Row { id: siR; anchors.centerIn: parent; spacing: 7
+                        MIcon { anchors.verticalCenter: parent.verticalCenter; size: 18; filled: si.on; name: si.modelData.name === "" ? "devices" : "monitor"; glyph: "\uf108"; color: si.on ? pal.inkPrimary : pal.fg }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: (si.modelData.label || si.modelData.name) + (si.modelData.main ? " · " + Tr.t("main") : ""); color: si.on ? pal.inkPrimary : pal.fg; font.family: Fonts.main; font.pixelSize: 13; font.weight: Font.DemiBold } }
+                    MouseArea { id: siM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Sfx.play("click"); wp.aim(si.modelData.name) } }
+                }
+            }
         }
         Row {
             id: viewRow
@@ -698,6 +744,8 @@ PanelWindow {
         // Set as wallpaper, or "In use" when it is the one you have (the button turns into a pill with a check)
         Rectangle {
             id: setB
+            function pop() { popA.restart() }
+            SequentialAnimation { id: popA; NumberAnimation { target: setB; property: "scale"; to: 1.05; duration: 110; easing.type: Easing.OutCubic } NumberAnimation { target: setB; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack } }
             readonly property bool inUse: wp.shown[wp.sel] !== undefined && wp.isNow(wp.shown[wp.sel])
             anchors.right: parent.right; y: wp.stage ? parent.height - height : (parent.height - height) / 2
             width: setRow.implicitWidth + 40; height: 52
@@ -712,7 +760,7 @@ PanelWindow {
                 spacing: 8
                 MIcon { anchors.verticalCenter: parent.verticalCenter; size: 20; filled: true; name: setB.inUse ? "check_circle" : "wallpaper"; glyph: ""
                     color: setB.inUse ? pal.inkContainer : pal.inkPrimary }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: setB.inUse ? Tr.t("In use") : (wp.net ? (wp.netKey !== "" ? Tr.t("Fetching ...") + " " + Math.round(wp.netPart * 100) + "%" : Tr.t("Fetch and set")) : Tr.t("Set as wallpaper"))
+                Text { anchors.verticalCenter: parent.verticalCenter; text: setB.inUse ? Tr.t("In use") : (wp.net ? (wp.netKey !== "" ? Tr.t("Fetching ...") + " " + Math.round(wp.netPart * 100) + "%" : Tr.t("Fetch and set")) : wp.many && wp.target !== "" ? Tr.t("Set on") + " " + wp.targetName : Tr.t("Set as wallpaper"))
                     color: setB.inUse ? pal.inkContainer : pal.inkPrimary; font.family: Fonts.main; font.pixelSize: 14; font.weight: Font.DemiBold }
             }
             MouseArea { id: setM; anchors.fill: parent; cursorShape: Qt.PointingHandCursor

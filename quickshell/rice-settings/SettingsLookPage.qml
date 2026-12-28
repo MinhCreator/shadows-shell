@@ -91,5 +91,9 @@ Item {
         SegRow { label: I18n.t("Its look"); options: [{ label: I18n.t("Soft"), value: "soft" }, { label: I18n.t("Filled"), value: "color" }, { label: I18n.t("Only the words"), value: "plain" }]; current: Prefs.hero; dflt: "soft"
             onChosen: function(v) { Prefs.setHero(v) } }
         ToggleRow { label: I18n.t("Shapes that float in it"); checked: Prefs.shapes; dflt: true; onToggled: function(v) { Prefs.setShapes(v) } }
+
+        SectionTitle { text: I18n.t("Behind the pages"); sym: "auto_awesome" }
+        ToggleRow { label: I18n.t("Falling stars"); desc: M3.light ? I18n.t("Stars need the dark: you see them with the dark desktop") : I18n.t("A quiet sky with shooting stars in your color. It rests when you do nothing"); checked: Prefs.stars; dflt: true
+            onToggled: function(v) { Prefs.setStars(v) } }
     }
 }

@@ -12,7 +12,9 @@ Pour {
     id: gp
     WlrLayershell.namespace: "rice-gamebar"
     pal: np
-    onOpenChanged: if (open) lateT.restart()
+    onOpenChanged: { if (open) { lateT.restart(); Bright.read(); Player.hold() } else Player.release() }
+    // V9.5.0: what plays, with its buttons: you change the song without leaving the game
+    readonly property bool song: Player.has
     Timer { id: lateT; interval: 520; onTriggered: gp.refresh() }          // after its way in, not in the middle of it
 
     // Settings > Gaming > Game bar: how see-through it is and the blur behind it (desktop.json "gamebar")
@@ -49,7 +51,7 @@ Pour {
     property bool recording: false
     property real recStart: 0
     property bool micMuted: false
-    property int bright: -1
+    readonly property int bright: Bright.pct
     property int notifCount: 0
     property var now: new Date()
     readonly property var sink: Pipewire.defaultAudioSink
@@ -80,8 +82,7 @@ Pour {
             "echo \"mic $(wpctl get-volume @DEFAULT_AUDIO_SOURCE@ 2>/dev/null)\"",
             "echo \"dnd $(\"$HOME/.local/bin/rice-cc\" dnd state 2>/dev/null)\"",
             "grep -q '\"engine\": *\"shell\"' \"$HOME/.config/rice/cc.json\" 2>/dev/null || { command -v swaync-client >/dev/null && echo \"nc $(timeout 2 swaync-client -c -sw 2>/dev/null)\"; }",
-            "echo \"fpson $(\"$HOME/.local/bin/rice-fps\" state 2>/dev/null)\"",
-            "command -v brightnessctl >/dev/null && echo \"br $(brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d %)\""
+            "echo \"fpson $(\"$HOME/.local/bin/rice-fps\" state 2>/dev/null)\""
         ].join("; ")]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -95,7 +96,6 @@ Pour {
                     else if (k === "dnd") gp.dnd = v === "on"
                     else if (k === "nc") { const n = parseInt(v); gp.notifCount = isNaN(n) ? 0 : n }
                     else if (k === "fpson") gp.fpsOn = v === "on"
-                    else if (k === "br") { const n = parseInt(v); gp.bright = isNaN(n) ? -1 : n }
                 })
             }
         }
@@ -154,8 +154,8 @@ Pour {
     readonly property int pad: 18
     readonly property int gap: 12
     cardW: Math.min(920, (screen ? screen.width : 1920) - 80)
-    room: pad + 54 + gap + mid.height + gap + 3 * 50 + 2 * gap + gap + 92 + pad
-    cardH: pad + 54 + gap + mid.height + gap + mixer.height + (showGames ? gap + 92 : 0) + pad
+    room: pad + 54 + gap + mid.height + gap + 80 + gap + 3 * 50 + 2 * gap + gap + 92 + pad
+    cardH: pad + 54 + gap + mid.height + gap + (song ? 80 + gap : 0) + mixer.height + (showGames ? gap + 92 : 0) + pad
 
     // ---------- pieces ----------
     // a number with its last two minutes behind it
@@ -258,14 +258,42 @@ Pour {
         Timer { id: recT; interval: 450; onTriggered: gp.bin(["rice-hotcorner", "record", "full"]) }
     }
 
+    // ---------- the song ----------
+    Rectangle {
+        id: tune
+        visible: gp.song
+        x: gp.pad; y: mid.y + mid.height + gp.gap; width: parent.width - 2 * gp.pad; height: 80; radius: Look.sq ? 0 : 28; color: gp.cards
+        Rectangle { x: 12; y: 12; width: 56; height: 56; radius: Look.sq ? 0 : 18; color: gp.container
+            MIcon { anchors.centerIn: parent; size: 26; name: "music_note"; glyph: "\uf001"; color: gp.inkContainer }
+            RoundImage { anchors.fill: parent; cornerRadius: Look.sq ? 0 : 18; source: gp.pre || gp.open ? Player.art : "" } }
+        Column { id: tuneT; x: 84; anchors.verticalCenter: parent.verticalCenter; width: Math.round((parent.width - 84) * 0.34); spacing: 2
+            Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: Player.title; color: gp.fg; font.family: Fonts.main; font.pixelSize: 15; font.weight: Font.Bold }
+            Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; visible: text !== ""; text: Player.artist; color: gp.dim; font.family: Fonts.main; font.pixelSize: 12 } }
+        Text { id: tuneA; visible: Player.length > 0; x: tuneT.x + tuneT.width + 16; anchors.verticalCenter: parent.verticalCenter; width: 40; horizontalAlignment: Text.AlignRight; text: Player.clock(Player.pos); color: gp.dim; font.family: Fonts.numbers; font.pixelSize: 12 }
+        WavyLine { visible: Player.length > 0 && gp.open; anchors.left: tuneA.right; anchors.leftMargin: 10; anchors.right: tuneB.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter
+            value: Player.frac; moving: Player.playing; color: gp.primary; track: Qt.alpha(gp.fg, 0.14); seekable: true; onMoved: function(v) { Player.seekTo(v) } }
+        Text { id: tuneB; visible: Player.length > 0; anchors.right: tuneR.left; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; width: 40; text: Player.clock(Player.length); color: gp.dim; font.family: Fonts.numbers; font.pixelSize: 12 }
+        Row { id: tuneR; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; spacing: 6
+            Repeater { model: [["skip_previous", "\uf048"], ["play", "\uf04b"], ["skip_next", "\uf051"]]
+                delegate: Rectangle { id: tb; required property var modelData; required property int index
+                    readonly property bool big: index === 1
+                    anchors.verticalCenter: parent.verticalCenter; width: big ? 60 : 44; height: big ? 52 : 44
+                    // the big one: round while it is paused, squarer while it plays
+                    radius: Look.sq ? 0 : (tbm.pressed ? 10 : big ? (Player.playing ? 17 : 26) : 22); color: big ? gp.primary : tbm.containsMouse ? gp.cardHi : "transparent"
+                    Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutBack } } Behavior on color { ColorAnimation { duration: 160 } }
+                    MIcon { anchors.centerIn: parent; size: tb.big ? 28 : 24; filled: true; name: tb.big ? (Player.playing ? "pause" : "play_arrow") : tb.modelData[0]; glyph: tb.big && Player.playing ? "\uf04c" : tb.modelData[1]; color: tb.big ? gp.inkPrimary : gp.fg }
+                    MouseArea { id: tbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: { if (tb.index === 0) Player.prev(); else if (tb.index === 1) Player.toggle(); else Player.next() } } } } }
+    }
+
     // ---------- the sound of the game, of the others, the brightness ----------
     Grid {
         id: mixer
-        x: gp.pad; y: mid.y + mid.height + gp.gap; width: parent.width - 2 * gp.pad; columns: 2; spacing: gp.gap
+        x: gp.pad; y: mid.y + mid.height + gp.gap + (gp.song ? 80 + gp.gap : 0); width: parent.width - 2 * gp.pad; columns: 2; spacing: gp.gap
         readonly property real cw: (width - gp.gap) / 2
         CardVol { width: mixer.cw; height: 50; bp: gp.bp; main: true; name: Tr.t("Volume"); v: Vol.of(gp.sink); off: !!(gp.sink && gp.sink.audio && gp.sink.audio.muted); onMoved: function(x) { Vol.set(gp.sink, x) } onHit: if (gp.sink && gp.sink.audio) gp.sink.audio.muted = !gp.sink.audio.muted; onNudged: function(d) { Vol.nudge(gp.sink, d) } }
         CardVol { visible: gp.bright >= 0; width: mixer.cw; height: 50; bp: gp.bp; name: Tr.t("Brightness"); icon: "brightness_6"; v: gp.bright / 100
-            function put(x) { const p = Math.max(1, Math.min(100, Math.round(x * 100))); gp.bright = p; gp.sh("brightnessctl -q set " + p + "%") }
+            function put(x) { Bright.put(x * 100) }
             onMoved: function(x) { put(x) } onNudged: function(d) { put(v + d) } }
         Repeater { model: gp.apps.slice(0, 4)
             delegate: CardVol { required property var modelData; width: mixer.cw; height: 50; bp: gp.bp; name: gp.label(modelData); icon: "graphic_eq"; v: Vol.of(modelData); off: !!modelData.audio && modelData.audio.muted

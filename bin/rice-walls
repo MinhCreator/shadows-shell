@@ -4,6 +4,10 @@
   rice-walls list                 every wallpaper of your folders (JSON: dirs, current, walls)
   rice-walls state                folders and live wallpaper settings (JSON, for Settings)
   rice-walls set FILE             a picture or a video (live wallpaper) as your wallpaper, with its colors
+  rice-walls set FILE --on SCREEN  only on that screen (DP-1, HDMI-A-1 ...); --on all: on every screen again
+  rice-walls screens              the screens and what each one shows (JSON); screens fix: every screen shows its own again
+  rice-walls over KIND            off|stars|rain|storm|snow|petals|fireflies: what moves over your wallpaper
+  rice-walls over amount N        how much of it (0 .. 100)
   rice-walls folder add|remove DIR
   rice-walls waypaper on|off      Waypaper's folder in the list (on by default when Waypaper is set up)
   rice-walls waypaper-hook on|off Waypaper also changes the colors when you pick a wallpaper there
@@ -55,7 +59,11 @@ DEFAULTS = {"folders": [], "waypaper": True, "waypaper_post": "", "manage": True
             # V5.06: a different wallpaper (and its colors) every time you log in
             "login_random": True,
             # how a new wallpaper comes in (Settings > Wallpaper > Animation)
-            "transition": {"style": "ripple", "speed": 1.0}}
+            "transition": {"style": "ripple", "speed": 1.0},
+            # V9.5.0: screens with a wallpaper of their own: {"HDMI-A-1": "/path"}. The others show the wallpaper (CURRENT)
+            "screens": {},
+            # what moves over the wallpaper (Sky.qml): off, or one of OVER; amount 0 .. 100
+            "over": {"style": "off", "amount": 60}}
 
 
 def load():
@@ -347,6 +355,7 @@ def live_now():
     return v if v and os.path.isfile(v) else ""
 
 
+OVER = ("off", "stars", "rain", "storm", "snow", "petals", "fireflies")
 STYLES = ("ripple", "wave", "wipe", "portal", "fade", "slide", "pixel", "random", "none",
           "blades", "curtain", "clock", "drops", "water", "atom", "ink")
 # the shell draws these (WallFx.qml); awww only changes the picture underneath. Seconds at speed 1
@@ -415,11 +424,102 @@ def awww_args(c=None):
     return a
 
 
-def awww_img(p, args):
+# ---------- a wallpaper for each screen (V9.5.0) ----------
+def shows():
+    """{screen: the picture awww shows there ("" = none yet)}; {} when awww is not running"""
+    for t in ("awww", "swww"):
+        if not shutil.which(t):
+            continue
+        try:
+            r = subprocess.run([t, "query"], capture_output=True, text=True, timeout=5)
+        except (OSError, subprocess.TimeoutExpired):
+            return {}
+        out = {}
+        for l in r.stdout.splitlines():
+            m = re.search(r"([\w.-]+): \d+x\d+", l)
+            if m:
+                i = re.search(r"image: (.+)", l)
+                out[m.group(1)] = i.group(1).strip() if i else ""
+        return out
+    return {}
+
+
+def main_screen(outs):
+    """the screen the shell lives on: it has the wallpaper the colors come from (the same choice as Mon.qml)"""
+    try:
+        want = json.load(open(DIR + "/screens.json")).get("main") or ""
+    except Exception:
+        want = ""
+    return want if want in outs else (min(outs) if outs else "")
+
+
+def own(c, outs):
+    """the plugged in screens that have a wallpaper of their own"""
+    m = main_screen(outs)
+    return {n: f for n, f in (c.get("screens") or {}).items() if n in outs and n != m and isinstance(f, str) and os.path.isfile(f)}
+
+
+def rest(c, outs=None):
+    """the screens that show the wallpaper, when some have their own; [] = all of them"""
+    if not c.get("screens"):
+        return []
+    outs = shows() if outs is None else outs
+    o = own(c, outs)
+    return [n for n in outs if n not in o] if o else []
+
+
+def set_own(n, f):
+    """one screen's own wallpaper. The colors stay with the main screen's"""
+    stop_own(n)
+    if is_video(f):
+        still = still_of(f)
+        if still:
+            awww_img(still, ["--transition-type", "none"], [n])
+        play(n, f, own_=True)
+    else:
+        cmd_show(f, [n])
+
+
+def fix_screens():
+    """after a login, or when a screen is plugged in: it shows its own again, and none stays empty"""
+    c = load()
+    if not managed(c):
+        return
+    outs = shows()
+    if len(outs) < 2:
+        return
+    o = own(c, outs)
+    cur = read(CURRENT).strip()
+    for n, now in outs.items():
+        f = o.get(n, "")
+        if f and is_video(f):
+            if not mpv_pids(n):
+                set_own(n, f)
+        elif f and now != f:
+            awww_img(f, ["--transition-type", "none"], [n])
+        elif not f and not now and os.path.isfile(cur):
+            awww_img(cur, ["--transition-type", "none"], [n])
+    if live_now() and o and len(mpv_pids(False)) != len(rest(c, outs)):
+        start_live(live_now(), c)
+
+
+def screens_of(c, outs=None):
+    """for the pickers: [{name, main, own, current}], the main screen first"""
+    outs = shows() if outs is None else outs
+    m, o, cur = main_screen(outs), own(c, outs), live_now() or read(CURRENT).strip()
+    try:                                          # your names for them (Settings > System > Monitors)
+        names = json.load(open(DIR + "/screens.json")).get("names") or {}
+    except Exception:
+        names = {}
+    return [{"name": n, "label": str(names.get(n) or ""), "main": n == m, "own": n in o, "current": o.get(n, cur)} for n in sorted(outs, key=lambda n: (n != m, n))]
+
+
+def awww_img(p, args, on=()):
+    where = ["--outputs", ",".join(on)] if on else []
     for t in ("awww", "swww"):
         if shutil.which(t):
             for a in (args, []):
-                r = subprocess.run([t, "img", p] + a, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=30)
+                r = subprocess.run([t, "img", p] + where + a, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=30)
                 if r.returncode == 0:
                     return True
             sys.stderr.write(r.stderr or "")
@@ -436,16 +536,17 @@ def fx_style(c):
     return s if s in OWN else ""
 
 
-def cmd_show(p):
-    """the picture on the desktop, coming in the way you chose. Always ends with awww showing it"""
+def cmd_show(p, on=None):
+    """the picture on the desktop, coming in the way you chose. Always ends with awww showing it. on: only these screens"""
     c = load()
+    on = rest(c) if on is None else on
     s = fx_style(c)
     live = os.environ.get("RICE_LIVE") == "1"
     ok = s and not live and os.path.splitext(p)[1].lower() not in (".jxl", ".avif") and "\n" not in p
     if ok and subprocess.run([HOME + "/.local/bin/rice-running", "rice-desktop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
         ok = False
     if not ok:
-        return awww_img(p, awww_args(c))
+        return awww_img(p, awww_args(c), on)
     k = max(0.4, min(2.5, float((c.get("transition") or {}).get("speed", 1.0) or 1.0)))
     sec = OWN[s] * k
     x, y = (float(v) for v in (cursor_spot() or "0.5,0.5").split(","))
@@ -453,7 +554,7 @@ def cmd_show(p):
     ask, ack, done = CACHE + "/wall-fx", CACHE + "/wall-fx-ack", CACHE + "/wall-fx-done"
     os.makedirs(CACHE, exist_ok=True)
     with open(ask, "w") as f:
-        f.write("%.3f %s %s %.2f %.3f %.3f %s\n" % (time.time(), num, s, sec, x, 1 - y, p))
+        f.write("%.3f %s %s %.2f %.3f %.3f %s\n" % (time.time(), num, s + ("@" + ",".join(on) if on else ""), sec, x, 1 - y, p))
 
     def first(f, n=0):
         try:
@@ -465,11 +566,13 @@ def cmd_show(p):
     while time.time() < end and first(ack) != num:
         time.sleep(0.03)
     if first(ack) != num:                  # the shell did not answer: the plain way
-        return awww_img(p, awww_args(c))
+        return awww_img(p, awww_args(c), on)
     time.sleep(sec + 0.05)
     if first(ask, 1) != num:               # you picked another one meanwhile: that one goes on
+        if first(ask, 2).partition("@")[2] != ",".join(on):       # (but for other screens: this one is still needed)
+            awww_img(p, ["--transition-type", "none"], on)
         return True
-    r = awww_img(p, ["--transition-type", "none"])
+    r = awww_img(p, ["--transition-type", "none"], on)
     time.sleep(0.12)
     with open(done, "w") as f:
         f.write("%.3f %s\n" % (time.time(), num))
@@ -543,7 +646,7 @@ def cmd_list():
         except OSError:
             pass
     print(json.dumps({"manage": managed(c), "picker": c.get("picker") is not False, "dir": ds[0][0] if ds else "", "dirs": [{"path": d, "from": w} for d, w in ds],
-                      "current": cur, "still": read(CURRENT), "walls": out}))
+                      "current": cur, "still": read(CURRENT), "screens": screens_of(c), "walls": out}))
 
 
 def notify(title, body):
@@ -557,33 +660,78 @@ def notify(title, body):
 MPV_PAT = r"^([^ ]*/)?\.?mpvpaper(-wrapped)?( |$)"     # mpvpaper, /usr/bin/mpvpaper, NixOS's .mpvpaper-wrapped
 
 
-def stop_live():
+OWN_TAG = "title=rice-own-"             # the videos on screens with a wallpaper of their own carry this name
+
+
+def mpv_pids(which=None):
+    """the mpvpaper that run: all, only the wallpaper's (False), only those of single screens (True), or one screen's"""
+    out = []
+    for l in subprocess.run(["pgrep", "-af", MPV_PAT], capture_output=True, text=True).stdout.splitlines():
+        pid, _, line = l.partition(" ")
+        m = re.search(re.escape(OWN_TAG) + r"(\S+)", line)
+        if which is None or (which is False and not m) or (which is True and m) or (m and which == m.group(1)):
+            out.append(int(pid))
+    return out
+
+
+def stop_mpv(which):
     """mpvpaper away for good: it can miss SIGTERM (paused while hidden, -p), so it gets SIGKILL when it stays"""
-    q = dict(stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run(["pkill", "-f", MPV_PAT], **q)
+    def tell(sig):
+        for p in mpv_pids(which):
+            try:
+                os.kill(p, sig)
+            except OSError:
+                pass
+    tell(15)
     for _ in range(15):
-        if subprocess.run(["pgrep", "-f", MPV_PAT], **q).returncode != 0:
+        if not mpv_pids(which):
             return
         time.sleep(0.1)
-    subprocess.run(["pkill", "-9", "-f", MPV_PAT], **q)
+    tell(9)
     time.sleep(0.2)
 
 
-def start_live(v, c=None):
+def stop_live():
+    stop_mpv(False)
+
+
+def stop_own(n=True):
+    stop_mpv(n)
+
+
+def play(n, v, c=None, own_=False):
     c = c or load()
     mpv = shutil.which("mpvpaper")
     if not mpv:
         return False
-    stop_live()
     # profile=fast: cheaper scaling (a wallpaper needs no film-grade filters); hwdec: the graphics card decodes;
     # framedrop: a busy frame is skipped instead of piling up
     # load-scripts=no: mpv's scripts stay out, above all mpv-mpris: the wallpaper showed up as a player in the bar,
     # the island, the lock screen and the media widgets (V6.80)
-    opts = "loop panscan=1.0 hwdec=auto-safe profile=fast framedrop=vo load-scripts=no config=no" + ("" if c["live"].get("sound") else " no-audio")
+    # (only the main one has its sound: two at once are noise)
+    opts = "loop panscan=1.0 hwdec=auto-safe profile=fast framedrop=vo load-scripts=no config=no" + \
+        ("" if c["live"].get("sound") and not own_ else " no-audio") + (" " + OWN_TAG + n if own_ else "")
     # -p: pauses while a full-screen window hides it (no work for nothing, e.g. in games)
-    subprocess.Popen([mpv, "-p", "-o", opts, "ALL", v], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    subprocess.Popen([mpv, "-p", "-o", opts, n, v], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      stdin=subprocess.DEVNULL, start_new_session=True)
     return True
+
+
+def start_live(v, c=None):
+    c = c or load()
+    if not shutil.which("mpvpaper"):
+        return False
+    stop_live()
+    for n in rest(c) or ["ALL"]:
+        play(n, v, c)
+    return True
+
+
+def still_of(f):
+    """one frame of a video ("" when none could be made)"""
+    os.makedirs(LIVE_DIR, exist_ok=True)
+    still = LIVE_DIR + "/" + key(f) + ".jpg"
+    return still if os.path.isfile(still) or frame(f, still) else ""
 
 
 def pictures_dir():
@@ -627,7 +775,7 @@ def off_note():
     notify("Wallpapers are off", "The shell does not set wallpapers (Settings > Wallpaper > Wallpapers from the shell).")
 
 
-def cmd_set(f):
+def cmd_set(f, on=""):
     if not managed():
         off_note()
         sys.exit("rice-walls: wallpapers are off (rice-walls manage on)")
@@ -635,14 +783,39 @@ def cmd_set(f):
     if not os.path.isfile(f):
         sys.exit("rice-walls: not a file: " + f)
     os.makedirs(CACHE, exist_ok=True)
+    if is_video(f) and not shutil.which("mpvpaper"):
+        notify("Live wallpapers need mpvpaper", "Install the mpvpaper package, then pick the video again.")
+        sys.exit("rice-walls: live wallpapers need mpvpaper")
+    if on:
+        c = load()
+        outs = shows()
+        m = main_screen(outs)
+        have = dict(c.get("screens") or {})
+        if on == "all":
+            have = {}
+            stop_own()
+        elif on not in outs:
+            sys.exit("rice-walls: no screen " + on + " (there are: " + (", ".join(sorted(outs)) or "none, awww is not running") + ")")
+        elif on == m:
+            # only the main one changes: what the others show now becomes their own
+            have.pop(m, None)
+            now = live_now() or read(CURRENT).strip()
+            new = [n for n in outs if n != m and n not in own(c, outs) and (now or outs[n])]
+            have.update({n: now or outs[n] for n in new})
+        else:
+            have[on] = f
+        c["screens"] = have
+        save(c)
+        if on == m and on != "all" and is_video(now):
+            for n in new:
+                play(n, now, c, own_=True)
+        if on not in ("all", m):
+            set_own(on, f)
+            if live_now():                        # the live wallpaper leaves this screen
+                start_live(live_now(), c)
+            return
     if is_video(f):
-        if not shutil.which("mpvpaper"):
-            notify("Live wallpapers need mpvpaper", "Install the mpvpaper package, then pick the video again.")
-            sys.exit("rice-walls: live wallpapers need mpvpaper")
-        os.makedirs(LIVE_DIR, exist_ok=True)
-        still = LIVE_DIR + "/" + key(f) + ".jpg"
-        if not os.path.isfile(still) and not frame(f, still):
-            still = ""
+        still = still_of(f)
         open(LIVE, "w").write(f)
         start_live(f)
         # one frame of it under the video: the lock screen, the blur and the colors use it
@@ -734,7 +907,7 @@ def manage(on):
         cmd_start()
     else:
         # everything the shell put on the desktop goes: the live wallpaper and awww
-        stop_live()
+        stop_mpv(None)
         subprocess.run(["pkill", "-x", "awww-daemon"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["pkill", "-x", "swww-daemon"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -774,8 +947,10 @@ def cmd_start(login=False):
         return
     if not (login and login_random(c)):
         ensure_wallpaper()
+    fix_screens()
     v = live_now()
     running = subprocess.run(["pgrep", "-af", MPV_PAT], capture_output=True, text=True).stdout
+    running = "\n".join(l for l in running.splitlines() if OWN_TAG not in l)
     # V6.80: a live wallpaper started by an older version (with mpv's scripts, so it showed as a player) starts again
     if v and (not running.strip() or "load-scripts=no" not in running):
         start_live(v, c)
@@ -823,11 +998,11 @@ def state():
     if os.path.isfile(WAYPAPER):
         hook = "rice-walls" in open(WAYPAPER).read()
     print(json.dumps({"dirs": [{"path": d, "from": w} for d, w in dirs(c)], "folders": c["folders"],
-                      "still": read(CURRENT), "current": live_now() or read(CURRENT),
+                      "still": read(CURRENT), "current": live_now() or read(CURRENT), "screens": screens_of(c),
                       "waypaper": c["waypaper"], "waypaper_found": bool(waypaper_dirs()), "waypaper_hook": hook,
                       "live": dict(c["live"], now=live_now()),
                       "manage": managed(c), "picker": c.get("picker") is not False,
-                      "transition": c.get("transition") or {}, "login_random": c.get("login_random") is not False,
+                      "transition": c.get("transition") or {}, "over": c["over"], "login_random": c.get("login_random") is not False,
                       "have": {t: shutil.which(t) is not None for t in ("mpvpaper", "ffmpeg", "matugen", "awww")}
                       | {"magick": bool(shutil.which("magick") or shutil.which("convert"))}}))
 
@@ -840,7 +1015,14 @@ def main(a):
     elif cmd == "state":
         state()
     elif cmd == "set" and arg:
-        cmd_set(arg)
+        if len(a) > 3 and (a[3] != "--on" or len(a) != 5 or not a[4]):
+            sys.exit("rice-walls set FILE [--on SCREEN|all]")
+        cmd_set(arg, a[4] if len(a) > 4 else "")
+    elif cmd == "screens":
+        if arg == "fix":
+            fix_screens()
+        else:
+            print(json.dumps(screens_of(load())))
     elif cmd == "colors" and arg:
         # Waypaper set this wallpaper itself: only the colors (and what the shell remembers)
         p = os.path.abspath(os.path.expanduser(arg))
@@ -899,6 +1081,15 @@ def main(a):
         else:
             sys.exit("transition " + "|".join(STYLES) + " | transition speed X")
         c["transition"] = t
+        save(c)
+    elif cmd == "over" and arg:
+        c = load()
+        if arg == "amount" and len(a) > 3:
+            c["over"]["amount"] = round(max(0, min(100, float(a[3]))))
+        elif arg in OVER:
+            c["over"]["style"] = arg
+        else:
+            sys.exit("over " + "|".join(OVER) + " | over amount N")
         save(c)
     elif cmd == "live" and arg == "sound" and len(a) > 3 and a[3] in ("on", "off"):
         c = load()
