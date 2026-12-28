@@ -89,7 +89,7 @@ Item {
                         property real h: 0.3
                         height: 10 + 40 * h
                         SequentialAnimation on h {
-                            running: page.visible && page.v("enabled", true); loops: Animation.Infinite
+                            running: page.visible && Prefs.moves && page.v("enabled", true); loops: Animation.Infinite
                             NumberAnimation { to: 0.35 + 0.65 * ((index * 37) % 10) / 10; duration: 300 + index * 70; easing.type: Easing.InOutSine }
                             NumberAnimation { to: 0.15; duration: 360 + index * 50; easing.type: Easing.InOutSine }
                         }
@@ -139,7 +139,7 @@ Item {
                     // it plays while you point at it, and once in a while on the one you use
                     property real v: 0.42
                     Behavior on v { NumberAnimation { duration: 620; easing.type: Easing.InOutCubic } }
-                    Timer { interval: 900; repeat: true; running: page.visible && Prefs.shown && (otm.containsMouse || ot.on); onTriggered: ot.v = 0.25 + Math.random() * 0.7 }
+                    Timer { interval: 900; repeat: true; running: page.visible && Prefs.moves && (otm.containsMouse || ot.on); onTriggered: ot.v = 0.25 + Math.random() * 0.7 }
                     Rectangle {
                         id: scr
                         x: 10; y: 10; width: parent.width - 20; height: 118; radius: M3.sq ? 0 : 14; clip: true

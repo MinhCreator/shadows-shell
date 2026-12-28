@@ -14,7 +14,7 @@ Item {
     property real phase: 0
     implicitWidth: 200
     implicitHeight: 18
-    NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 1400; loops: Animation.Infinite; running: wb.running && wb.wavy }
+    NumberAnimation on phase { from: 0; to: Math.PI * 2; duration: 1400; loops: Animation.Infinite; running: wb.running && wb.wavy && Prefs.plays }
     Behavior on value { NumberAnimation { duration: M3.d(420); easing.type: Easing.OutCubic } }
     onPhaseChanged: cv.requestPaint()
     onValueChanged: cv.requestPaint()

@@ -19,7 +19,7 @@ Item {
     function put(v) {
         v = Math.max(0, Math.min(1, v))
         if (k === "volume") Vol.set(cc.sink, v)
-        else if (k === "bright") { const p = Math.max(1, Math.round(v * 100)); cc.bright = p; cc.sh("brightnessctl -q set " + p + "%") }
+        else if (k === "bright") { Bright.put(v * 100) }
         else if (cc.source && cc.source.audio) { cc.source.audio.muted = false; cc.source.audio.volume = v }
     }
     readonly property bool on: {

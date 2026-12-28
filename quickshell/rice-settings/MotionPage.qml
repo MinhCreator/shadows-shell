@@ -113,7 +113,7 @@ Item {
                             height: Math.round(width * 0.575); width: Math.min(420, stage.wide ? stage.width * 0.52 : stage.width - 52)
                             style: page.style; wall: page.wall; pct: page.ha.speed !== undefined ? page.ha.speed : 100
                             pose: 5000
-                            playing: page.moves && page.visible && Prefs.shown !== false && scroll.body.contentY < stage.height
+                            playing: page.moves && page.visible && Prefs.plays && scroll.body.contentY < stage.height
                         }
                         // the edge of the screen lies over its corners
                         Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 6; border.color: M3.surfaceLowest }

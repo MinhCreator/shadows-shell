@@ -52,7 +52,7 @@ Item {
     property int beat: 0
     Timer {
         // it plays a little by itself, so you see what it does
-        running: page.visible && (page.c.keys || []).length > 0; interval: 170; repeat: true
+        running: page.visible && Prefs.plays && (page.c.keys || []).length > 0; interval: 170; repeat: true
         onTriggered: {
             const l = page.c.keys, k = l[(page.beat * 7 + Math.floor(page.beat / 3)) % l.length]; page.beat++
             if (page.beat % 14 > 9) return

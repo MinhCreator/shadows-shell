@@ -55,6 +55,7 @@ jobs:
           python3 tests/season.py
           python3 tests/snow.py
           python3 tests/viz.py
+          python3 tests/search-index.py
           python3 tests/update.py
       - name: Widgets and workspaces
         run: |

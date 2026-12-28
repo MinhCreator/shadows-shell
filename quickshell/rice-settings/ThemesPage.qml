@@ -132,8 +132,8 @@ Item {
                 anchors.fill: parent; radius: M3.sq ? 0 : 28 * M3.shapeK; color: "#8c0f1c"
                 Image { anchors.fill: parent; source: Qt.resolvedUrl("themes/christmas.jpg"); fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 1100; horizontalAlignment: Image.AlignRight }
                 Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#e0400810" } GradientStop { position: 0.42; color: "#b05a0c16" } GradientStop { position: 0.75; color: "transparent" } } }
-                Snowfall { anchors.fill: parent; running: page.visible && Prefs.shown }
-                FairyLights { x: -8; y: -3; width: parent.width + 16; bulbs: "classic"; still: false }
+                Snowfall { anchors.fill: parent; running: page.visible && Prefs.moves; speed: Prefs.flow }
+                FairyLights { x: -8; y: -3; width: parent.width + 16; bulbs: "classic"; still: !Prefs.moves }
             }
             Column { x: 28; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 8; width: parent.width * 0.55; spacing: 3
                 T { kind: "title"; text: I18n.t("Christmas"); font.pixelSize: 24; font.weight: Font.Bold; color: "white" }

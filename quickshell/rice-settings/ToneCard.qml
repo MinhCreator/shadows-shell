@@ -20,7 +20,7 @@ Rectangle {
     Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     // 0 night .. 1 day
     property real turn: k === "light" ? 0.5 : 0
-    Timer { interval: 40; repeat: true; running: tc.running && tc.k === "auto" && Prefs.shown && (tm.containsMouse || tc.on); onTriggered: tc.turn = (tc.turn + 0.0045) % 1 }
+    Timer { interval: 40; repeat: true; running: tc.running && tc.k === "auto" && Prefs.moves && (tm.containsMouse || tc.on); onTriggered: tc.turn = (tc.turn + 0.0045) % 1 }
     readonly property real day: k === "auto" ? Math.max(0, Math.min(1, 0.5 - 1.3 * Math.cos(turn * Math.PI * 2))) : (k === "light" ? 1 : 0)
     function c(sd, ld, sl, ll) { return M3.hsl(M3.hue, (sd + (sl - sd) * day) * M3.sat, ld + (ll - ld) * day) }
 

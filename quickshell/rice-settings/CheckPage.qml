@@ -47,7 +47,7 @@ Item {
                 Blob { anchors.fill: parent; kind: page.busy ? "cookie" : page.bad.length ? "burst" : page.warn.length ? "clover8" : "flower"
                     color: page.busy ? M3.secondaryContainer : page.tone(page.bad.length ? "bad" : page.warn.length ? "warn" : "ok")
                     Behavior on color { ColorAnimation { duration: 400 } }
-                    RotationAnimation on rotation { from: 0; to: 360; duration: page.busy ? 5000 : 60000; loops: Animation.Infinite; running: page.visible } }
+                    RotationAnimation on rotation { from: 0; to: 360; duration: page.busy ? 5000 : 60000; loops: Animation.Infinite; running: page.visible && (page.busy || Prefs.moves) } }
                 T { visible: page.busy; anchors.centerIn: parent; text: Math.round(dial.part * 100) + "%"; font.pixelSize: 26; font.weight: Font.Bold; color: M3.inkSecondaryC }
                 Icon { visible: !page.busy; anchors.centerIn: parent; name: page.bad.length ? "healing" : page.warn.length ? "priority_high" : "check"; glyph: "\uf00c"; size: 50; color: M3.surface }
                 scale: page.busy ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: 500; easing.type: Easing.OutBack } }

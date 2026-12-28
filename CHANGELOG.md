@@ -1,5 +1,12 @@
 # Changelog
 
+## V9.4.1: light Settings
+Thank you to everybody who said that Settings froze and that the shell takes more memory than before. Both were true.
+- **Searching in Settings does not stop it any more.** The first letter you typed made all sixty pages at once to look into them: 167 MB of memory became 677, the window stuttered for about nine seconds, and again some twenty seconds later when they were thrown away, often just as you turned something on. What can be found is written down now (`search.json`): the same search takes a tenth of a second and hardly any memory. A hit still takes you to the setting and lights it up. It reads what you type without accents too ("glosnosc" finds "Głośność"), and the English names work in every language.
+- **Settings stand still when you do.** The shapes on the cards, the atom and the previews were drawn 30 to 57 times a second for as long as the window was open, with the blur behind it every time. They move while you use the window; seven seconds after your last move they slow down and rest, and the next move wakes them. Measured at rest: no frames and no processor time.
+- **The control center keeps its order** (#100). On a computer without a screen to dim, the brightness slider came and went and moved the tiles.
+- For everyone who adds a setting: `python3 tests/search-index.py --write` writes the search anew, and a test looks after it.
+
 ## V9.4.0: a visualizer in Material 3
 - **The visualizer on the bar** is a row of soft pills in your theme's color again, flat and without a glow. Without music they rest as dots.
 - **The visualizer on the desktop has new styles**: Rounded (round tops, the new default), Pills (around the middle), Blocks, Peaks (caps that stay up for a moment and fall) and Echo (a slower shadow behind the bars). Bars stays. Strings, Mirror, Wave, Dots, Liquid and Orb are gone; whoever had one of them has Rounded now.

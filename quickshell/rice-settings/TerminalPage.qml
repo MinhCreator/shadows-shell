@@ -11,7 +11,7 @@ Item {
     property var st: ({ term: {}, term_set: [], palette: {}, terminal: { list: [] }, shell: {} })
     readonly property var t: st.term || {}
     readonly property var pal: st.palette || {}
-    readonly property bool live: page.visible && Prefs.shown
+    readonly property bool live: page.visible && Prefs.plays
     readonly property string home: Quickshell.env("HOME")
     readonly property real solid: page.ctl.dst.terminalOpacity !== undefined ? Number(page.ctl.dst.terminalOpacity) : 0.6
     readonly property var info: { const l = st.terminal && st.terminal.list ? st.terminal.list : []; for (const x of l) if (x.id === st.terminal.current) return x; return null }

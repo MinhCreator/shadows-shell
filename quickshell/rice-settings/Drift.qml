@@ -16,7 +16,7 @@ Item {
     property real push: 0
     function kick() { pushA.restart() }
     NumberAnimation { id: pushA; target: dr; property: "push"; from: 1; to: 0; duration: 2400; easing.type: Easing.OutCubic }
-    Timer { interval: 33; repeat: true; running: dr.running && dr.visible && Prefs.shown && !M3.sq; onTriggered: dr.t += 0.033 * (1 + 7 * dr.push) }
+    Timer { interval: 33; repeat: true; running: dr.running && dr.visible && Prefs.moves && !M3.sq; onTriggered: dr.t += 0.033 * (Prefs.flow + 7 * dr.push) }
     TapHandler { onTapped: dr.kick() }
     HoverHandler { id: hv }
     function rnd(i, k) { const v = Math.sin((i + 1) * 12.9898 + (k + 1) * 78.233 + dr.seed * 37.719) * 43758.5453; return v - Math.floor(v) }

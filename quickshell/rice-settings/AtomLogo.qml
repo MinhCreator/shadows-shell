@@ -45,7 +45,7 @@ Item {
     property real speed: (extras && hover.hovered ? 1.9 : 1) + 4 * burst
     Behavior on speed { enabled: logo.burst === 0; NumberAnimation { duration: 500; easing.type: Easing.InOutSine } }
     NumberAnimation { id: burstA; target: logo; property: "burst"; from: 1; to: 0; duration: 1500; easing.type: Easing.OutCubic }
-    FrameAnimation { running: logo.running && logo.visible; onTriggered: logo.t += Math.min(0.05, frameTime) * logo.speed }
+    FrameAnimation { running: logo.running && logo.visible && Prefs.moves; onTriggered: logo.t += Math.min(0.05, frameTime) * logo.speed * Prefs.flow }
     HoverHandler { id: hover; enabled: logo.extras }
     TapHandler { enabled: logo.extras; onTapped: { burstA.restart(); wave.restart() } }
 
@@ -73,7 +73,7 @@ Item {
         border.width: Math.max(1, logo.thick * 1.4 * (1 - k)); border.color: logo.warm
         opacity: 0.6 * (1 - k)
         NumberAnimation { id: wave; target: ring; property: "k"; from: 0; to: 1; duration: 1500; easing.type: Easing.OutCubic }
-        Timer { interval: 4600; repeat: true; running: logo.running && logo.extras && logo.visible; onTriggered: wave.restart() }
+        Timer { interval: 4600; repeat: true; running: logo.running && logo.extras && logo.visible && Prefs.moves; onTriggered: wave.restart() }
     }
 
     // ---- the orbits and their electrons; the whole of them turns very slowly

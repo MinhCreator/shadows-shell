@@ -1,6 +1,16 @@
 {
- "version": "9.4.0",
+ "version": "9.4.1",
  "slides": [
+  {
+   "kind": "Better",
+   "art": "scroll",
+   "title": "Light Settings",
+   "body": "Searching in Settings no longer freezes the window or takes half a gigabyte of memory, and the window rests when you do.",
+   "points": [
+    "The decorations move while you use it, then rest",
+    "The control center keeps its order"
+   ]
+  },
   {
    "kind": "New look",
    "art": "scroll",
@@ -45,18 +55,6 @@
     "Three new wallpapers: a quiet river"
    ],
    "page": 8
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "Merry Christmas!",
-   "body": "Lights on the bar, falling snow, snow on the cards and red hats, in the launcher, Settings and the lock screen too. One switch turns it on.",
-   "points": [
-    "Four new wallpapers and four color sets",
-    "Your own look comes back when you turn it off",
-    "It takes itself down after the 6th of January"
-   ],
-   "page": 63
   }
  ]
 }

@@ -17,7 +17,7 @@ Item {
     property real push: 0
     NumberAnimation { id: pushA; target: rs; property: "push"; from: 1; to: 0; duration: 2600; easing.type: Easing.OutCubic }
     function kick() { pushA.restart() }
-    FrameAnimation { running: rs.running && rs.visible && Prefs.shown && !M3.sq; onTriggered: rs.t += Math.min(0.05, frameTime) * (1 + 7 * rs.push) }
+    FrameAnimation { running: rs.running && rs.visible && Prefs.moves && !M3.sq; onTriggered: rs.t += Math.min(0.05, frameTime) * (Prefs.flow + 7 * rs.push) }
     TapHandler { onTapped: rs.kick() }
 
     component Roller: Item {

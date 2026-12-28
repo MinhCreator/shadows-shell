@@ -22,9 +22,7 @@ Item {
     // by its file name, so the code of a page is read only when you go there (all thirty at the start made Settings
     // open twice as slow)
     property string file: ""
-    // made when you first go there, or when you search (search looks inside every page); never all at once at the
-    // start (that made Settings slow to open, most of all on laptops)
-    readonly property bool warm: !!(nav && nav.searchWanted)
+    // made when you first go there, never all at once (not for a search either: search.json knows what is on them)
     property bool seen: false
     // a page you left is let go after a while (its pictures, lists and helpers), and right away when Settings is
     // closed; it is made again when you come back. Not while something it started still runs. All the pages you had
@@ -42,7 +40,7 @@ Item {
     function letGo() {
         if (on && nav && nav.visible) return
         if (home || !ld.active) return
-        if (warm || working()) { goT.restart(); return }
+        if (working()) { goT.restart(); return }
         seen = false
         if (nav && nav.freed) nav.freed()
     }
@@ -51,7 +49,6 @@ Item {
         target: slot.nav
         ignoreUnknownSignals: true
         function onVisibleChanged() { if (slot.nav.visible) { if (slot.on) { goT.stop(); slot.seen = true } } else { goT.interval = 8000; goT.restart() } }
-        function onSearchWantedChanged() { if (!slot.nav.searchWanted && !slot.on) goT.restart() }
     }
 
     width: parent ? parent.width : 0
@@ -105,11 +102,10 @@ Item {
         Loader {
             id: ld
             anchors.fill: parent
-            active: slot.made && slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen || slot.warm)
+            active: slot.made && slot.file !== "" && ((slot.on && slot.nav.visible) || slot.seen)
             asynchronous: !slot.on
             onActiveChanged: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav }); else source = ""
             Component.onCompleted: if (active) setSource(slot.file, slot.part !== "" ? { ctl: slot.nav, part: slot.part } : { ctl: slot.nav })
-            onLoaded: if (slot.nav && slot.nav.pageLoaded) slot.nav.pageLoaded()
         }
     }
 }

@@ -66,7 +66,7 @@ Item {
 
     // the active workspace of every little picture walks along by itself, so you see the styles move
     property int tick: 0
-    Timer { interval: 1300; running: page.visible; repeat: true; onTriggered: page.tick = (page.tick + 1) % 4 }
+    Timer { interval: 1300; running: page.visible && Prefs.moves; repeat: true; onTriggered: page.tick = (page.tick + 1) % 4 }
 
     readonly property var logos: [
         ["auto", "Auto", 0], ["apps", "Apps", 0xF003B], ["atom", "Atom", -1], ["moon", "Moon", -2], ["tux", "Linux", 0xF17C], ["arch", "Arch", 0xF303],

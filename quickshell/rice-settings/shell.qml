@@ -66,7 +66,7 @@ FloatingWindow {
         }
     }
     onVisibleChanged: {
-        Prefs.shown = visible
+        Prefs.shown = visible; Prefs.poke()
         if (visible) freshT.stop(); else freshT.restart()
         if (!visible) park()
         else if (parked) {
@@ -123,23 +123,20 @@ FloatingWindow {
     function startTour() { page = 0; tour.start() }
 
     function closeNow() { visible = false }
-    // pages are made when you go to them; the first search makes all of them (search looks inside every page)
-    property bool searchWanted: false
     property string lastQuery: ""
-    // the search keeps what it found (texts and places, never the pages): once it has seen them all they may go again
-    property bool indexFull: false
-    Timer { id: searchEnd; interval: 20000; onTriggered: { if (win.lastQuery.trim() !== "") return; if (win.searchWanted) { win.buildIndex(); win.indexFull = true }; win.searchWanted = false } }
     // a page was let go (PageSlot.qml): its memory is given back once things are calm
     function freed() { gcT.restart() }
     Timer { id: gcT; interval: 1200; onTriggered: gc() }
-    function pageLoaded() { if (!searchWanted) return; searchIndex = []; if (lastQuery.trim() !== "") pageAgain.restart() }
-    Timer { id: pageAgain; interval: 120; onTriggered: win.runSearch(win.lastQuery) }
 
     // ---------- search: every setting on every page, found by its name, its section, its page or its text ----------
     property var results: []
     property int searchSel: 0
+    // V9.4.1: what can be found is written down (search.json, made by tests/search-index.py). The first letter you typed used
+    // to make all sixty pages at once to look into them: half a gigabyte of memory, and Settings stood still while they came
+    // and again twenty seconds later, when they went
     property var searchIndex: []
-    Connections { target: I18n; function onLangChanged() { win.searchIndex = []; win.indexFull = false } }
+    Connections { target: I18n; function onLangChanged() { win.searchIndex = [] } }
+    FileView { id: searchF; path: ""; printErrors: false; blockLoading: true }
     readonly property var synonyms: ({
         colour: ["color"], colors: ["color", "theme", "scheme"],
         glass: ["glass", "blur"], frosted: ["glass", "blur"], transparent: ["opacity", "transparency"], transparency: ["opacity", "transparency"], seethrough: ["opacity"],
@@ -159,65 +156,64 @@ FloatingWindow {
         launcher: ["launcher", "apps"], rofi: ["launcher"], record: ["record", "recorder", "recording"], recording: ["record", "recorder"], video: ["record", "recorder", "video"], desktop: ["widgets", "widget"], widget: ["widgets", "widget"], hide: ["auto-hide", "hide"], apps: ["apps", "rofi", "dock"], game: ["gaming"], games: ["gaming"], layout: ["layout", "keyboard"], color: ["color", "role", "theme"], switch: ["switch", "icons"], slider: ["slider", "thickness"], wavy: ["wavy", "progress"], spring: ["spring", "motion"],
         minimal: ["minimal"], minimalist: ["minimal"], square: ["minimal", "square"], frame: ["minimal", "frame"], border: ["minimal", "frame", "border"], borders: ["minimal", "frame", "border"], dwm: ["minimal"], lilith: ["minimal"], flat: ["minimal", "flat"]
     })
+    function plain(s) { return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0142/g, "l").replace(/\u00df/g, "ss") }
     function buildIndex() {
         const out = []
-        const slots = pagesHolder.children
-        for (let i = 0; i < slots.length; i++) {
-            const sl = slots[i]
-            if (sl.idx === undefined) continue
-            const pg = win.pages[sl.idx]
+        for (let i = 0; i < pages.length; i++) {
             // only pages you can go to: one that is gone, or in no group of the rail, is never found
-            if (!pg || pg.name === "" || (sl.idx !== 0 && !win.navTree.some(n => n.pages && n.pages.indexOf(sl.idx) >= 0))) continue
-            out.push({ page: sl.idx, label: I18n.t(pg.name), section: "", desc: I18n.t("Page"), pageName: I18n.t(pg.name), path: null, kind: "page" })
-            const ctx = { section: "" }
-            // path: the indexes of the item from the slot down, never the item itself. Settings may be made again
-            // (a search makes every page, a visit to a tab too), so a hit kept as an item would read a destroyed
-            // object later and crash (Quickshell #21)
-            const walk = function(it, path) {
-                const kids = it.children || []
-                for (let k = 0; k < kids.length; k++) {
-                    const c = kids[k], p = path.concat([k])
-                    if (c.objectName === "noindex") continue      // a greeting is not a setting
-                    if (c.sub !== undefined && c.text !== undefined && c.topPadding !== undefined && typeof c.text === "string") {
-                        ctx.section = c.text
-                        if (c.text.length) out.push({ page: sl.idx, label: c.text, section: "", desc: c.sub || "", pageName: I18n.t(pg.name), path: p, kind: "section" })
-                        continue
-                    }
-                    if (c.reserved !== undefined && c.label !== undefined && typeof c.label === "string" && c.label.length) {
-                        out.push({ page: sl.idx, label: c.label, section: ctx.section, desc: c.desc || "", pageName: I18n.t(pg.name), path: p, kind: "row" })
-                        continue
-                    }
-                    // a heading made with a plain title text: it names the section too
-                    if (c.kind === "title" && typeof c.text === "string" && c.text.length > 1 && c.text.length < 40 && c.font && c.font.pixelSize >= 15) {
-                        ctx.section = c.text
-                        continue
-                    }
-                    // a setting with its own layout (like the clock fonts): its 14 px name counts too
-                    if (c.kind === "body" && typeof c.text === "string" && c.font && c.font.pixelSize === 14 && !c.font.bold
-                            && c.text.length > 2 && c.text.length < 40 && c.text.indexOf("<") < 0) {
-                        out.push({ page: sl.idx, label: c.text, section: ctx.section, desc: "", pageName: I18n.t(pg.name), path: path, kind: "row" })
-                    }
-                    walk(c, p)
-                }
-            }
-            walk(sl, [])
+            const n = pages[i].name
+            if (n === "" || (i !== 0 && !navTree.some(g => g.pages && g.pages.indexOf(i) >= 0))) continue
+            out.push({ page: i, label: I18n.t(n), section: "", desc: I18n.t("Page"), pageName: I18n.t(n), kind: "page" })
         }
-        // the same setting twice (a page that keeps two copies of a part): once is enough
-        const seen = {}
-        searchIndex = out.filter(e => { const k = e.page + "|" + e.label + "|" + e.section; if (seen[k]) return false; seen[k] = true; return true })
+        const here = {}
+        for (const e of out) here[e.page] = e.pageName
+        try {
+            if (searchF.path === "") searchF.path = Quickshell.shellDir + "/search.json"
+            // [page, name, section, line under it, "section" or "row"], in English
+            for (const r of JSON.parse(searchF.text())) if (here[r[0]] !== undefined)
+                out.push({ page: r[0], label: I18n.t(r[1]), section: r[2] ? I18n.t(r[2]) : "", desc: r[3] ? I18n.t(r[3]) : "", pageName: here[r[0]], kind: r[4] || "row" })
+        } catch (e) { console.log("search.json: " + e) }
+        // as it is typed: small letters, without the marks ("glosnosc" finds "Głośność"), and the English name finds it too
+        for (const e of out) { e.L = plain(e.label); e.S = plain(e.section); e.P = plain(e.pageName); e.D = plain(e.desc); e.E = plain(I18n.en(e.label)) }
+        searchIndex = out
     }
+    // the settings of one page, as they stand there now: call back(name, section, line under it, kind, item) until it says true
+    function eachSetting(slot, back) {
+        const ctx = { section: "" }
+        const walk = function(it) {
+            for (const c of (it.children || [])) {
+                if (c.objectName === "noindex") continue      // a greeting is not a setting
+                if (c.sub !== undefined && c.text !== undefined && c.topPadding !== undefined && typeof c.text === "string") {
+                    ctx.section = c.text
+                    if (c.text.length && back(c.text, "", c.sub || "", "section", c)) return true
+                    continue
+                }
+                if (c.reserved !== undefined && c.label !== undefined && typeof c.label === "string" && c.label.length) {
+                    if (back(c.label, ctx.section, c.desc || "", "row", c)) return true
+                    continue
+                }
+                // a heading made with a plain title text: it names the section too
+                if (c.kind === "title" && typeof c.text === "string" && c.text.length > 1 && c.text.length < 40 && c.font && c.font.pixelSize >= 15) { ctx.section = c.text; continue }
+                // a setting with its own layout (like the clock fonts): its 14 px name counts too
+                if (c.kind === "body" && typeof c.text === "string" && c.font && c.font.pixelSize === 14 && !c.font.bold
+                        && c.text.length > 2 && c.text.length < 40 && c.text.indexOf("<") < 0 && back(c.text, ctx.section, "", "row", it)) return true
+                if (walk(c)) return true
+            }
+            return false
+        }
+        walk(slot)
+    }
+    function slotOf(n) { const l = pagesHolder.children; for (let i = 0; i < l.length; i++) if (l[i].idx === n) return l[i]; return null }
     function runSearch(q) {
         lastQuery = q
-        if (q.trim() !== "" && !indexFull) searchWanted = true
-        searchEnd.restart()
-        q = q.trim().toLowerCase()
+        q = plain(q.trim())
         searchSel = 0
         if (!q.length) { results = []; return }
         if (!searchIndex.length) buildIndex()
         const toks = q.split(/\s+/).filter(t => t.length)
         const scored = []
         for (const e of searchIndex) {
-            const L = e.label.toLowerCase(), S = e.section.toLowerCase(), P = e.pageName.toLowerCase(), D = e.desc.toLowerCase()
+            const L = e.L, S = e.S, P = e.P, D = e.D, E = e.E
             let score = 0, ok = true
             for (const t of toks) {
                 const alts = [t].concat(win.synonyms[t] || [])
@@ -226,6 +222,7 @@ FloatingWindow {
                     const w = a === t ? 1 : 0.8
                     if (L.startsWith(a) || L.indexOf(" " + a) >= 0) best = Math.max(best, 7 * w)
                     else if (L.indexOf(a) >= 0) best = Math.max(best, 5 * w)
+                    else if (E.indexOf(a) >= 0) best = Math.max(best, 4 * w)
                     if (S.indexOf(a) >= 0) best = Math.max(best, 3 * w)
                     if (P.indexOf(a) >= 0) best = Math.max(best, 3 * w)
                     if (D.indexOf(a) >= 0) best = Math.max(best, 1.5 * w)
@@ -241,11 +238,16 @@ FloatingWindow {
         scored.sort((a, b) => (b.s - a.s) || (a.e.label.length - b.e.label.length))
         results = scored.slice(0, 40).map(x => x.e)
     }
-    // the item a search hit points at, read again from the page as it is now
-    function itemAt(slot, path) {
-        let it = slot
-        for (let i = 0; i < path.length && it; i++) it = (it.children || [])[path[i]]
-        return it || null
+    // the setting of a hit, on the page as it is now: the same name in the same section, else the first with that name
+    function itemOf(slot, r) {
+        let first = null, best = null
+        eachSetting(slot, function(label, section, desc, kind, it) {
+            if (label !== r.label || kind !== r.kind) return false
+            if (section === r.section && it.visible) { best = it; return true }
+            if (!first) first = it
+            return false
+        })
+        return best || first
     }
     function openResult(r) {
         if (!r) return
@@ -253,19 +255,16 @@ FloatingWindow {
         searchIn.text = ""
         card.forceActiveFocus()
         page = r.page
-        jumpTo.pg = r.page; jumpTo.path = r.path; jumpTo.restart()
+        jumpTo.hit = r.kind === "page" ? null : r; jumpTo.restart()
     }
     // after the page has changed: scroll to the setting and light it up for a moment
     Timer {
         id: jumpTo
-        property int pg: -1
-        property var path: null
+        property var hit: null
         interval: 380
         onTriggered: {
-            let slot = null
-            const l = pagesHolder.children
-            for (let i = 0; i < l.length; i++) if (l[i].idx === jumpTo.pg) slot = l[i]
-            const it = slot && jumpTo.path ? win.itemAt(slot, jumpTo.path) : null
+            const slot = jumpTo.hit ? win.slotOf(jumpTo.hit.page) : null
+            const it = slot ? win.itemOf(slot, jumpTo.hit) : null
             if (!it) return
             // in a section you folded: it opens first
             for (let q = it; q && q !== slot; q = q.parent) {
@@ -758,6 +757,10 @@ FloatingWindow {
         Behavior on color { ColorAnimation { duration: 300 } }
         focus: true
         Keys.onEscapePressed: win.closeNow()
+        // somebody is here: the decorations move (Prefs.moves)
+        HoverHandler { onPointChanged: Prefs.poke() }
+        Connections { target: win; function onPageChanged() { Prefs.poke() } }
+        Connections { target: win.scroller; ignoreUnknownSignals: true; function onContentYChanged() { Prefs.poke() } }
         // opening: fades in and settles from a touch smaller (Material 3 emphasized-decelerate)
         NumberAnimation on opacity { from: 0; to: 1; duration: 320; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
         NumberAnimation on scale { from: 0.965; to: 1; duration: 560; easing.type: Easing.BezierSpline; easing.bezierCurve: [0.05, 0.7, 0.1, 1, 1, 1] }
@@ -1156,7 +1159,7 @@ FloatingWindow {
                 font.pixelSize: 14
                 clip: true
                 selectByMouse: true
-                onTextChanged: { if (activeFocus) Sfx.play("type"); win.runSearch(text) }
+                onTextChanged: { Prefs.poke(); if (activeFocus) Sfx.play("type"); win.runSearch(text) }
                 Keys.onDownPressed: win.searchSel = Math.min(win.searchSel + 1, win.results.length - 1)
                 Keys.onUpPressed: win.searchSel = Math.max(0, win.searchSel - 1)
                 Keys.onReturnPressed: win.openResult(win.results[win.searchSel])
@@ -1285,7 +1288,7 @@ FloatingWindow {
         function esc(t) { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
         function lit(t, q) {
             const w = (q || "").trim().toLowerCase().split(/\s+/)[0]
-            const i = w ? t.toLowerCase().indexOf(w) : -1
+            const p = win.plain(t), i = w && p.length === t.length ? p.indexOf(win.plain(w)) : -1
             return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<font color='" + M3.primary + "'><b>" + esc(t.slice(i, i + w.length)) + "</b></font>" + esc(t.slice(i + w.length))
         }
 

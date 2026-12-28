@@ -45,7 +45,7 @@ Item {
             readonly property var moments: ["idle", "volume", "ws", "notif", "media", "today"]
             property int m: 0
             readonly property string mode: moments[m]
-            Timer { running: page.visible; interval: stage.mode === "idle" ? 1600 : 2300; repeat: true; onTriggered: stage.m = (stage.m + 1) % stage.moments.length }
+            Timer { running: page.visible && Prefs.plays; interval: stage.mode === "idle" ? 1600 : 2300; repeat: true; onTriggered: stage.m = (stage.m + 1) % stage.moments.length }
             readonly property bool big: mode === "notif" || mode === "media" || mode === "today"
             // a bar along the top
             Rectangle { x: 16; y: 14; width: parent.width - 32; height: 36; radius: M3.sq ? 0 : (18); color: Qt.rgba(0, 0, 0, 0.35) }

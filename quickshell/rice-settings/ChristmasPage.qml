@@ -45,13 +45,13 @@ Item {
                 Image { id: sceneA; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: 1280; source: page.wallsAt !== "" ? page.pic(page.c.wall) : ""
                     opacity: status === Image.Ready ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 320 } } }
                 Rectangle { anchors.fill: parent; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: Qt.rgba(0.05, 0.02, 0.05, 0.82) } GradientStop { position: 0.5; color: Qt.rgba(0.05, 0.02, 0.05, 0.42) } GradientStop { position: 0.85; color: "transparent" } } }
-                Snowfall { anchors.fill: parent; visible: page.c.snow !== "off"; thick: page.c.snow === "full"; running: page.visible && Prefs.shown }
+                Snowfall { anchors.fill: parent; visible: page.c.snow !== "off"; thick: page.c.snow === "full"; running: page.visible && Prefs.moves; speed: Prefs.flow }
                 FairyLights { visible: page.c.lights !== "off"; x: -10; y: -3; width: parent.width + 20; bulbs: page.c.bulbs; still: page.c.lights === "still" }
             }
             Image { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.rightMargin: 22; anchors.bottomMargin: -6; height: parent.height * 0.62; width: height * 0.66
                 visible: parent.width > 720; source: Fest.art(page.c.wall === "christmas-village" ? "gift.png" : "snowman.png"); fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
                 transformOrigin: Item.Bottom; rotation: 0
-                SequentialAnimation on rotation { running: page.visible && page.c.on && Prefs.shown; loops: Animation.Infinite; NumberAnimation { to: 3.5; duration: 1900; easing.type: Easing.InOutSine } NumberAnimation { to: -3.5; duration: 1900; easing.type: Easing.InOutSine } } }
+                SequentialAnimation on rotation { running: page.visible && page.c.on && Prefs.moves; loops: Animation.Infinite; NumberAnimation { to: 3.5; duration: 1900; easing.type: Easing.InOutSine } NumberAnimation { to: -3.5; duration: 1900; easing.type: Easing.InOutSine } } }
             Column {
                 x: 34; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 8; width: Math.min(parent.width - 68, 460); spacing: 8
                 T { kind: "title"; width: parent.width; wrapMode: Text.WordWrap; text: page.c.on ? I18n.t("Merry Christmas!") : I18n.t("Christmas on your desktop"); color: "white"; font.pixelSize: 34; font.weight: Font.Bold }
