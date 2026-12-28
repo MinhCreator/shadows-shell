@@ -20,10 +20,12 @@ Item {
     Timer { id: calm; interval: 4000; onTriggered: page.sure = "" }
     function go(s) { if (sure !== s.id) { sure = s.id; calm.restart(); return } sure = ""; Quickshell.execDetached([bin, "go", s.id]) }
 
+    readonly property string mangoSays: I18n.t("Small and quick, with a layout of its own for every workspace")
+
     PageScroll {
         anchors.fill: parent
         SectionTitle { text: I18n.t("On this computer"); sym: "desktop_windows"; topPadding: 6
-            sub: I18n.t("Your files stay the same in every one of them. The shell runs on Hyprland and niri; in the others it stays off.") }
+            sub: I18n.t("Your files stay the same in every one of them. The shell runs on Hyprland, niri and MangoWM; in the others it stays off.") }
         Grid {
             id: grid
             width: parent.width; spacing: 12
@@ -37,7 +39,7 @@ Item {
                     width: (grid.width - (grid.columns - 1) * 12) / grid.columns; height: 196
                     radius: M3.sq ? 0 : M3.rXL; color: now ? M3.primaryContainer : M3.card; clip: true
                     readonly property color ink: now ? M3.inkPrimaryC : M3.ink
-                    // a little picture of how its windows lie: side by side, a strip that goes on, or loose ones
+                    // a little picture of how its windows lie: side by side, a strip that goes on, one layout and another, or loose ones
                     Item {
                         x: 20; y: 20; width: 128; height: 80
                         Rectangle { anchors.fill: parent; radius: M3.sq ? 0 : 16; color: c.now ? Qt.rgba(c.ink.r, c.ink.g, c.ink.b, 0.12) : M3.surfaceHighest }
@@ -45,8 +47,11 @@ Item {
                             property color w: c.now ? c.ink : M3.primary
                             id: pic
                             Repeater {
-                                model: c.modelData.wm === "hyprland" ? [[0, 0, 62, 64], [66, 0, 46, 30], [66, 34, 46, 30]] : c.modelData.wm === "niri" ? [[-14, 0, 40, 64], [30, 0, 52, 64], [86, 0, 52, 64]] : [[0, 6, 58, 42], [34, 20, 62, 44]]
+                                model: c.modelData.wm === "mango" ? (cm.hovered ? [[0, 0, 36, 30], [38, 0, 36, 30], [0, 34, 74, 30], [78, 0, 34, 64]] : [[0, 0, 54, 64], [58, 0, 54, 20], [58, 22, 54, 20], [58, 44, 54, 20]])
+                                     : c.modelData.wm === "hyprland" ? [[0, 0, 62, 64], [66, 0, 46, 30], [66, 34, 46, 30]] : c.modelData.wm === "niri" ? [[-14, 0, 40, 64], [30, 0, 52, 64], [86, 0, 52, 64]] : [[0, 6, 58, 42], [34, 20, 62, 44]]
                                 Rectangle { required property var modelData; required property int index; x: modelData[0] + pic.slide; y: modelData[1]; width: modelData[2]; height: modelData[3]; radius: M3.sq ? 0 : 7
+                                    Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                                    Behavior on height { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
                                     color: pic.w; opacity: index === 1 ? 0.95 : 0.45 } }
                             // the strip moves while you point at it
                             property real slide: c.modelData.wm === "niri" && cm.hovered ? -26 : 0
@@ -57,7 +62,7 @@ Item {
                     Column { x: 164; y: 24; width: parent.width - x - 16; spacing: 5
                         T { kind: "title"; width: parent.width; elide: Text.ElideRight; text: c.modelData.name; font.pixelSize: 18; font.weight: Font.DemiBold; color: c.ink }
                         T { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; font.pixelSize: 12; color: c.now ? c.ink : M3.inkDim; opacity: c.now ? 0.8 : 1
-                            text: c.modelData.wm === "hyprland" ? I18n.t("Windows share the screen, with animations of every kind") : c.modelData.wm === "niri" ? I18n.t("Windows stand in a row that goes on to the side") : (c.modelData.comment || I18n.t("A desktop of its own")) } }
+                            text: c.modelData.wm === "hyprland" ? I18n.t("Windows share the screen, with animations of every kind") : c.modelData.wm === "niri" ? I18n.t("Windows stand in a row that goes on to the side") : c.modelData.wm === "mango" ? page.mangoSays : (c.modelData.comment || I18n.t("A desktop of its own")) } }
                     Row {
                         x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; spacing: 8
                         Rectangle { visible: c.now; height: 36; width: nt.implicitWidth + 44; radius: M3.sq ? 0 : 18; color: Qt.rgba(c.ink.r, c.ink.g, c.ink.b, 0.14)
@@ -79,8 +84,8 @@ Item {
             SettingRow {
                 id: gr
                 required property string modelData
-                label: modelData === "niri" ? "niri" : "Hyprland"; sym: modelData === "niri" ? "view_column" : "grid_view"; icon: "\uf0db"; reserved: 190
-                desc: modelData === "niri" ? I18n.t("Windows stand in a row that goes on to the side") : I18n.t("Windows share the screen, with animations of every kind")
+                label: modelData === "niri" ? "niri" : modelData === "mango" ? "MangoWM" : "Hyprland"; sym: modelData === "niri" ? "view_column" : modelData === "mango" ? "dashboard" : "grid_view"; icon: "\uf0db"; reserved: 190
+                desc: modelData === "mango" ? page.mangoSays : modelData === "niri" ? I18n.t("Windows stand in a row that goes on to the side") : I18n.t("Windows share the screen, with animations of every kind")
                 Btn { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: I18n.t("Set it up"); sym: "download"; icon: "\uf019"
                     onClicked: { Quickshell.execDetached([page.bin, "get", gr.modelData]); page.ctl.status = I18n.t("It goes on in a terminal. What you have stays") } }
             }

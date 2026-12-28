@@ -44,7 +44,7 @@ Item {
             }
         }
 
-        SectionTitle { text: I18n.t("Themes"); sub: I18n.t("Hover to preview, click to use. Applies to ") + (Quickshell.env("NIRI_SOCKET") ? "niri" : I18n.t("Hyprland")) + I18n.t(" and all apps.") }
+        SectionTitle { text: I18n.t("Themes"); sub: I18n.t("Hover to preview, click to use. Applies to ") + Wmk.name + I18n.t(" and all apps.") }
         Flow {
             id: grid
             width: parent.width

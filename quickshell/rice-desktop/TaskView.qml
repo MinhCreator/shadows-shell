@@ -82,7 +82,10 @@ PanelWindow {
     // lag and a lot of memory)
     readonly property bool alive: open || t > 0.01
     readonly property var wins: d && alive ? d.wins : []
-    readonly property var mru: wins.slice().sort(function(a, b) { return a.order - b.order })
+    readonly property var mru: wins.slice().sort(function(a, b) {
+        // (MangoWM does not say when a window was used last: the shell keeps that itself)
+        if (Wm.mango) { const i = Wm.recent.indexOf(Number(a.id)), j = Wm.recent.indexOf(Number(b.id)); if (i !== j) return (i < 0 ? 999 : i) - (j < 0 ? 999 : j) }
+        return a.order - b.order })
     readonly property var wsList: {
         if (!d || !alive) return []
         const o = []

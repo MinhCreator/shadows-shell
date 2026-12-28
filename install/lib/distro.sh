@@ -15,10 +15,13 @@ case " $DISTRO_ID $DISTRO_LIKE " in
   *" fedora "*|*" nobara "*|*" ultramarine "*) FAMILY=fedora ;;
   # V6.70: Gentoo and the distros built on it (Calculate, Redcore, Funtoo ...): Portage, install/gentoo.sh
   *" gentoo "*|*" funtoo "*|*" calculate "*|*" redcore "*) FAMILY=gentoo ;;
+  # V9.7.1: Debian, Ubuntu and what is built on them (apt), openSUSE (zypper): install/native.sh
+  *" ubuntu "*|*" debian "*) FAMILY=debian ;;
+  *" opensuse "*|*" suse "*|*" opensuse-tumbleweed "*) FAMILY=suse ;;
 esac
 # the flavour inside a family, for messages (CachyOS, EndeavourOS, Manjaro, Nobara, Bazzite ...)
 DISTRO_FLAVOR="$DISTRO_ID"
-case "$FAMILY" in arch|fedora|gentoo) : ;; *) DISTRO_FLAVOR="$FAMILY" ;; esac
+case "$FAMILY" in arch|fedora|gentoo|debian|suse) : ;; *) DISTRO_FLAVOR="$FAMILY" ;; esac
 # the init system: systemd, or (Artix, Void) OpenRC, runit, s6, dinit. Without systemd the installer turns services on
 # with that init, installs Artix's service scripts (NAME-openrc ...), and the session starts PipeWire itself
 INIT_SYS=other
@@ -75,6 +78,12 @@ FPKG_NIRI=(niri xwayland-satellite xdg-desktop-portal-gnome gammastep)
 # the newest niri for Fedora (blur needs niri 26.04): the COPR of niri's author, next to Fedora's own package
 FEDORA_NIRI_COPR=yalter/niri
 
+# MangoWM (V9.7.1): small, with its own blur, rounded corners and animations; its tags are the workspaces. wlr-randr sets the
+# screens there, the wlr portal gives screen sharing. Its options have the names used here since 0.18.
+MANGO_MIN=0.18
+PKG_MANGO=(mangowm xorg-xwayland wlr-randr xdg-desktop-portal-wlr gammastep)
+FPKG_MANGO=("mango|mangowm|mangowc" xorg-x11-server-Xwayland wlr-randr xdg-desktop-portal-wlr gammastep)
+
 # Fedora packages (dnf). Hyprland, its tools and Quickshell come from the nett00n/hyprland COPR (the newest
 # Hyprland, needed for the Lua config); awww from scottames/awww. Nerd Font icons and the Bibata cursor are not
 # in Fedora: rice-fonts and the installer download them.
@@ -91,6 +100,37 @@ FPKG_TOOLS=(wf-recorder grim slurp wl-clipboard cliphist wtype libnotify xdg-use
 FPKG_FONTS=(rsms-inter-fonts google-noto-sans-fonts google-noto-emoji-fonts)
 FPKG_LOOK=(papirus-icon-theme adw-gtk3-theme adwaita-cursor-theme)
 FEDORA_PKGS=("${FPKG_DESKTOP[@]}" "${FPKG_SHELL[@]}" "${FPKG_TOOLS[@]}" "${FPKG_FONTS[@]}" "${FPKG_LOOK[@]}")
+
+
+# V9.7.1: Debian and Ubuntu (apt), names of Ubuntu 26.04 and newer, Debian 13 and newer. What a release does not have is said and
+# left out. Quickshell, niri: from the release, else from the repository of Dux Labs (install/native.sh says when it is added).
+# The wallpaper daemon and MangoWM have no package there: install/build.sh builds them.
+DPKG_DESKTOP=(hyprland hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+              qt6-wayland qtwayland5 xwayland polkitd pkexec dbus-user-session "dbus-bin|dbus" libgl1-mesa-dri libegl-mesa0 libgles2)
+DPKG_SHELL=(quickshell qml6-module-qtmultimedia qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-effects qml6-module-qtquick-shapes
+            qml6-module-qt-labs-folderlistmodel qt6-svg-plugins qt6-image-formats-plugins cava kitty fish fastfetch nautilus)
+DPKG_TOOLS=(wf-recorder grim slurp wl-clipboard cliphist wtype libnotify-bin xdg-user-dirs xdg-utils jq curl git python3 python3-pil playerctl brightnessctl
+            pamixer imagemagick ffmpeg mpvpaper zenity network-manager bluez pipewire pipewire-pulse pipewire-alsa "libspa-0.2-bluetooth" wireplumber
+            pavucontrol gnome-calendar upower power-profiles-daemon udisks2 pciutils procps psmisc util-linux tar xz-utils bzip2 unzip gammastep)
+DPKG_FONTS=(fonts-inter fonts-jetbrains-mono fonts-noto-core fonts-noto-color-emoji "fonts-nerd-symbols|fonts-dejavu-core")
+DPKG_LOOK=(papirus-icon-theme adwaita-icon-theme gnome-themes-extra bibata-cursor-theme)
+DEBIAN_PKGS=("${DPKG_DESKTOP[@]}" "${DPKG_SHELL[@]}" "${DPKG_TOOLS[@]}" "${DPKG_FONTS[@]}" "${DPKG_LOOK[@]}")
+DPKG_NIRI=(niri xwayland-satellite xdg-desktop-portal-gnome)
+DPKG_MANGO=("mangowm|mango" xwayland wlr-randr xdg-desktop-portal-wlr)
+
+# openSUSE (zypper), names of Tumbleweed
+SPKG_DESKTOP=(hyprland hyprlock hypridle hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+              "qt6-wayland|qt6-wayland-client" libqt5-qtwayland xwayland)
+SPKG_SHELL=(quickshell qt6-multimedia-imports "qt6-declarative-imports" "libQt6Svg6|qt6-svg" qt6-imageformats "awww|swww" cava kitty fish fastfetch nautilus matugen)
+SPKG_TOOLS=(wf-recorder grim slurp wl-clipboard cliphist wtype "libnotify-tools|libnotify4" xdg-user-dirs xdg-utils jq curl git python3
+            "python313-Pillow|python314-Pillow|python3-Pillow" playerctl brightnessctl pamixer ImageMagick "ffmpeg-8|ffmpeg-7|ffmpeg" mpvpaper zenity
+            NetworkManager bluez pipewire pipewire-pulseaudio wireplumber pavucontrol gnome-calendar upower power-profiles-daemon udisks2 pciutils
+            procps psmisc util-linux tar xz bzip2 unzip gammastep)
+SPKG_FONTS=(inter-fonts jetbrains-mono-fonts "google-noto-sans-fonts|noto-sans-fonts" "google-noto-coloremoji-fonts|noto-coloremoji-fonts")
+SPKG_LOOK=(papirus-icon-theme adwaita-icon-theme)
+SUSE_PKGS=("${SPKG_DESKTOP[@]}" "${SPKG_SHELL[@]}" "${SPKG_TOOLS[@]}" "${SPKG_FONTS[@]}" "${SPKG_LOOK[@]}")
+SPKG_NIRI=(niri xwayland-satellite xdg-desktop-portal-gnome)
+SPKG_MANGO=("mangowm|mango" xwayland wlr-randr xdg-desktop-portal-wlr)
 
 
 # V6.83: the extras. The shell runs without each of these; "Choose what to install" (or --skip=, --minimal) leaves
@@ -124,6 +164,8 @@ drop_extras() {
   _in_drop() { local d; for d in "${drop[@]}"; do [ "$1" = "$d" ] && return 0; done; return 1; }
   keep=(); for p in "${ARCH_PKGS[@]}"; do _in_drop "$p" || keep+=("$p"); done; ARCH_PKGS=("${keep[@]}")
   keep=(); for p in "${FEDORA_PKGS[@]}"; do hit=0; IFS='|' read -r -a alt <<<"$p"; for x in "${alt[@]}"; do _in_drop "$x" && hit=1; done; [ "$hit" = 1 ] || keep+=("$p"); done; FEDORA_PKGS=("${keep[@]}")
+  keep=(); for p in "${DEBIAN_PKGS[@]}"; do _in_drop "$p" || keep+=("$p"); done; DEBIAN_PKGS=("${keep[@]}")
+  keep=(); for p in "${SUSE_PKGS[@]}"; do _in_drop "$p" || keep+=("$p"); done; SUSE_PKGS=("${keep[@]}")
   keep=(); for p in "${NEED_CMDS[@]}"; do _in_drop "$p" || keep+=("$p"); done; NEED_CMDS=("${keep[@]}")
   GENTOO_DROP=("${drop[@]}")
   return 0

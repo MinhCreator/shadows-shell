@@ -350,7 +350,7 @@ ShellRoot {
     }
     Timer {
         interval: 180000     // V4.96: 3 minutes (the file above tells at once; this is only for other wallpaper tools)
-        running: Look.adapt || Wm.niri || !!(root.placement !== "draggable" && root.cfg.clock && root.cfg.clock.enabled === true)
+        running: Look.adapt || Wm.told || !!(root.placement !== "draggable" && root.cfg.clock && root.cfg.clock.enabled === true)
         repeat: true
         triggeredOnStart: true
         onTriggered: { if (!wpProc.running) wpProc.running = true }
@@ -371,14 +371,16 @@ ShellRoot {
 
     // ---- widgets always fade out while windows are open on this screen (no switch since REIMAGINED)
     // (asked: not known yet, right after the start: they wait for the answer instead of showing up over your windows)
-    // (niri tells it to Wm.qml directly, so the widgets are there in the moment the workspace starts to slide in)
+    // (niri and MangoWM tell it to Wm.qml directly, so the widgets are there in the moment the workspace starts to slide in)
     property bool busyH: false
     property bool askedH: false
-    readonly property bool busy: Wm.niri ? Wm.busyOn(root.scr ? root.scr.name : "") : busyH
-    readonly property bool asked: askedH || (Wm.niri && Wm.known)
+    readonly property bool busy: Wm.told ? Wm.busyOn(root.scr ? root.scr.name : "") : busyH
+    readonly property bool asked: askedH || (Wm.told && Wm.known)
     Timer { interval: 1500; running: !root.asked; onTriggered: root.askedH = true }
-    Binding { target: Desk; property: "shown"; value: root.asked && (!root.busy || root.editing || root.locked) }
+    Binding { target: Desk; property: "shown"; value: root.asked && (!root.busy || root.editing || root.locked) && !(Wm.mango && Wm.overview && !root.locked) }
     Binding { target: Desk; property: "edge"; value: mainBar.bc.position || "top" }
+    Binding { target: Look; property: "blursAll"; value: Wm.mango && Look.glassBlur && !Look.flat }
+    Binding { target: Look; property: "wallPath"; value: { const p = (Mon.widgetScreen ? Walls.of(Mon.widgetScreen.name) : "") || root.wallpaper; return Wm.mango && /\.(png|jpe?g|webp|gif|bmp)$/i.test(p) ? p : "" } }
     Binding { target: Look; property: "covered"; value: (!Desk.awake || root.editing) && !root.locked }
     Process {
         id: busyProc
@@ -386,7 +388,7 @@ ShellRoot {
         // always on: everything the shell listens for in the background, in one process (rice-watch)
         // (it only listens to the window manager's events): hiding and the widgets' motion use it
         running: true
-        stdout: SplitParser { onRead: function(line) { root.busyH = line.trim() === "1"; if (!Wm.niri) root.askedH = true } }
+        stdout: SplitParser { onRead: function(line) { root.busyH = line.trim() === "1"; if (!Wm.told) root.askedH = true } }
         onRunningChanged: if (!running) { root.busyH = false; watchT.restart() }
     }
     Timer { id: watchT; interval: 3000; onTriggered: busyProc.running = true }

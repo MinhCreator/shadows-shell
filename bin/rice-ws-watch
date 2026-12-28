@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""rice-ws-watch: listens to Hyprland's events (or niri's event stream).
+"""rice-ws-watch: listens to Hyprland's events (or niri's event stream, or what mango says of its workspaces).
 
 - workspace switched while the widget editor is open: closes the editor.
 - config reloaded (gaming mode, updates, settings, hyprctl reload): puts your wallpaper border
@@ -80,6 +80,27 @@ def niri_loop():
         time.sleep(1)       # niri restarted: listen again
 
 
+def mango_loop():
+    """mango: the same for the workspaces of its screens"""
+    import json
+    last = None
+    while True:
+        try:
+            p = subprocess.Popen(["mmsg", "watch", "all-tags"], stdout=subprocess.PIPE, text=True)
+            for line in p.stdout:
+                try:
+                    now = [(m.get("monitor"), [t["index"] for t in m.get("tags") or [] if t.get("is_active")]) for m in json.loads(line).get("all_tags") or []]
+                except (ValueError, KeyError, AttributeError):
+                    continue
+                if last is not None and now != last:
+                    close_editor()
+                last = now
+            p.wait()
+        except Exception:
+            pass
+        time.sleep(1)
+
+
 def main():
     cache = os.path.expanduser("~/.cache/rice")
     os.makedirs(cache, exist_ok=True)
@@ -90,6 +111,9 @@ def main():
         sys.exit(0)  # already running
     if os.environ.get("NIRI_SOCKET"):
         niri_loop()
+        return
+    if os.environ.get("MANGO_INSTANCE_SIGNATURE"):
+        mango_loop()
         return
     while True:
         path = sock_path()

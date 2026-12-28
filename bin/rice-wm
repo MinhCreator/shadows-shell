@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""rice-wm: which window manager runs DarkShadow's Shell (Hyprland or niri), and the few things the shell asks it.
+"""rice-wm: which window manager runs DarkShadow's Shell (Hyprland, niri or MangoWM), and the few things the shell asks it.
 
-  rice-wm                          hyprland | niri | none
-  rice-wm label                    Hyprland | niri
-  rice-wm version                  "Hyprland 0.56.2" / "niri 26.04"
+  rice-wm                          hyprland | niri | mango | none
+  rice-wm label                    Hyprland | niri | MangoWM
+  rice-wm version                  "Hyprland 0.56.2" / "niri 26.04" / "MangoWM 0.19.22"
   rice-wm workspace N|e+1|e-1      go to workspace N (the next / previous one)
   rice-wm move-to N                move the focused window to workspace N
   rice-wm dpms off|on              screens off / on (hypridle)
   rice-wm exit                     log out (leave the window manager)
-  rice-wm reload                   read the config again (niri: rice-niri writes it again, niri reloads it)
+  rice-wm reload                   read the config again (niri, mango: rice-niri / rice-mango writes it again and it is reloaded)
   rice-wm monitors                 JSON: [{name, width, height, x, y, pw, ph, scale, rate, focused}]
                                    (width/height: logical size, pw/ph: pixels)
   rice-wm window TITLE             "MONITOR x y w h" of the window with this title (relative to its monitor)
   rice-wm kbd-next                 next keyboard layout
   rice-wm kbd                      JSON: {names: [...], active: "Polish"}
 
-Scripts and the Quickshell apps call this, so each of them works on both window managers.
+Scripts and the Quickshell apps call this, so each of them works on all three window managers.
 """
 import json
 import os
@@ -28,8 +28,11 @@ BIN = HOME + "/.local/bin"
 
 
 def detect():
-    """niri or hyprland: from the environment the compositor gives its programs, else from what runs"""
+    """niri, mango or hyprland: from the environment the compositor gives its programs, else from what runs"""
     run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+    # (a mango started in a window of another desktop has that one's variables too: its own name says which it is)
+    if mango_socket(False) and "mango" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower():
+        return "mango"
     sock = os.environ.get("NIRI_SOCKET", "")
     if sock and os.path.exists(sock):
         return "niri"
@@ -41,8 +44,10 @@ def detect():
         return "niri"
     if "hyprland" in cur and shutil.which("hyprctl"):
         return "hyprland"
+    if mango_socket(False) or ("mango" in cur and mango_socket()):
+        return "mango"
     # started from somewhere else (a TTY, ssh, a systemd unit): what runs now
-    for name, wm in (("niri", "niri"), ("Hyprland", "hyprland"), (".Hyprland-wrapp", "hyprland")):
+    for name, wm in (("niri", "niri"), ("Hyprland", "hyprland"), (".Hyprland-wrapp", "hyprland"), ("mango", "mango")):
         try:
             if subprocess.run(["pgrep", "-x", name], stdout=subprocess.DEVNULL, timeout=2).returncode == 0:
                 return wm
@@ -65,6 +70,31 @@ def niri_socket():
     return ""
 
 
+def mango_socket(look=True):
+    """the socket mmsg talks to: from the environment, else (look) the newest one there is"""
+    s = os.environ.get("MANGO_INSTANCE_SIGNATURE", "")
+    if s and os.path.exists(s):
+        return s
+    if look:
+        run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
+        try:
+            l = [os.path.join(run, f) for f in os.listdir(run) if f.startswith("mango-") and f.endswith(".sock")]
+            if l:
+                return max(l, key=os.path.getmtime)
+        except OSError:
+            pass
+    return ""
+
+
+def env_for(cmd):
+    """niri and mmsg need to know which one is meant, also when this was started from somewhere else"""
+    if cmd[0] == "niri":
+        return env_niri()
+    if cmd[0] == "mmsg" and mango_socket():
+        return dict(os.environ, MANGO_INSTANCE_SIGNATURE=mango_socket())
+    return None
+
+
 def env_niri():
     e = dict(os.environ)
     s = niri_socket()
@@ -75,7 +105,7 @@ def env_niri():
 
 def out(cmd, timeout=4):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env_niri() if cmd[0] == "niri" else None)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env_for(cmd))
         return r.stdout
     except Exception:
         return ""
@@ -84,7 +114,7 @@ def out(cmd, timeout=4):
 def quiet(cmd, timeout=6):
     try:
         return subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=timeout,
-                              env=env_niri() if cmd[0] == "niri" else None).returncode == 0
+                              env=env_for(cmd)).returncode == 0
     except Exception:
         return False
 
@@ -103,6 +133,20 @@ def hj(*what):
         return None
 
 
+def mj(*what):
+    """what mango says (mmsg get ...), {} when it says nothing"""
+    try:
+        j = json.loads(out(["mmsg", "get"] + list(what)))
+        return j if isinstance(j, dict) and "error" not in j else {}
+    except Exception:
+        return {}
+
+
+def md(what, client=None):
+    """one of mango's actions (mmsg dispatch), for the focused window or that one"""
+    return "success" in out(["mmsg", "dispatch", what] + (["client,%s" % client] if client is not None else []))
+
+
 def niri_version():
     v = out(["niri", "--version"]).strip()          # "niri 26.04 (abc123)"
     parts = v.split()
@@ -114,10 +158,21 @@ def version():
     if wm == "niri":
         v = niri_version()
         return ("niri " + v).strip()
+    if wm == "mango":
+        return ("MangoWM " + str(mj("version").get("version", "")).split("(")[0]).strip()
     if wm == "hyprland":
         j = hj("version") or {}
         return ("Hyprland " + str(j.get("tag", "") or "").lstrip("v")).strip()
     return ""
+
+
+def mango_rates():
+    """{screen: its refresh rate}: mango itself does not say it, wlr-randr does"""
+    try:
+        return {o["name"]: round(next((m["refresh"] for m in o.get("modes") or [] if m.get("current")), 60), 2)
+                for o in json.loads(out(["wlr-randr", "--json"]))}
+    except Exception:
+        return {}
 
 
 def monitors():
@@ -135,6 +190,12 @@ def monitors():
                         "pw": mode.get("width") or lg["width"], "ph": mode.get("height") or lg["height"],
                         "scale": lg.get("scale", 1), "rate": round((mode.get("refresh_rate") or 60000) / 1000.0, 2),
                         "focused": name == foc})
+    elif wm == "mango":
+        for m in mj("all-monitors").get("monitors") or []:
+            sc = m.get("scale") or 1
+            res.append({"name": m["name"], "width": m["width"], "height": m["height"], "x": m["x"], "y": m["y"],
+                        "pw": int(round(m["width"] * sc)), "ph": int(round(m["height"] * sc)), "scale": sc,
+                        "rate": mango_rates().get(m["name"], 60), "focused": m.get("active") is True})
     elif wm == "hyprland":
         for m in hj("monitors") or []:
             sc = m.get("scale") or 1
@@ -153,6 +214,12 @@ def window_rect(title):
                 m = mons.get(c.get("monitor")) or {}
                 return "%s %d %d %d %d" % (m.get("name", ""), c["at"][0] - m.get("x", 0), c["at"][1] - m.get("y", 0),
                                            c["size"][0], c["size"][1])
+    elif wm == "mango":
+        mons = {m["name"]: m for m in mj("all-monitors").get("monitors") or []}
+        for c in mj("all-clients").get("clients") or []:
+            if c.get("title") == title:
+                m = mons.get(c.get("monitor")) or {}
+                return "%s %d %d %d %d" % (c.get("monitor") or "", c["x"] - m.get("x", 0), c["y"] - m.get("y", 0), c["width"], c["height"])
     elif wm == "niri":
         wss = {w["id"]: w for w in nj("workspaces") or []}
         for w in nj("windows") or []:
@@ -177,6 +244,8 @@ def workspace(n):
         if n == "e-1":
             return quiet(["niri", "msg", "action", "focus-workspace-up"])
         return quiet(["niri", "msg", "action", "focus-workspace", str(n)])
+    if wm == "mango":
+        return md("viewtoright" if n == "e+1" else "viewtoleft" if n == "e-1" else "view,%d,0" % int(n)) if n in ("e+1", "e-1") or n.isdigit() else False
     if wm == "hyprland":
         return quiet(["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "%s" })' % n]) or \
             quiet(["hyprctl", "dispatch", "workspace", str(n)])
@@ -187,6 +256,8 @@ def move_to(n):
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "move-window-to-workspace", str(n)])
+    if wm == "mango":
+        return md("tag,%d,0" % int(n)) if str(n).isdigit() else False
     if wm == "hyprland":
         return quiet(["hyprctl", "dispatch", 'hl.dsp.window.move({ workspace = "%s" })' % n]) or \
             quiet(["hyprctl", "dispatch", "movetoworkspace", str(n)])
@@ -197,6 +268,9 @@ def dpms(state):
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "power-off-monitors" if state == "off" else "power-on-monitors"])
+    if wm == "mango":
+        l = [m["name"] for m in mj("all-monitors").get("monitors") or []]
+        return all([md(("sleep_monitor," if state == "off" else "wakeup_monitor,") + x) for x in l]) if l else False
     if wm == "hyprland":
         # Hyprland 0.55 (Lua) and older releases use different dispatcher syntax; try both
         for cmd in (["hyprctl", "dispatch", "dpms", state],
@@ -211,6 +285,8 @@ def leave():
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "quit", "--skip-confirmation"])
+    if wm == "mango":
+        return quiet(["mmsg", "dispatch", "quit"]) or True
     if wm == "hyprland":
         if shutil.which("hyprshutdown"):
             return quiet(["hyprshutdown"], timeout=30)
@@ -225,6 +301,10 @@ def reload():
         if os.access(BIN + "/rice-niri", os.X_OK):
             return quiet([BIN + "/rice-niri", "apply"], timeout=20)
         return True
+    if wm == "mango" or (wm == "none" and os.path.isdir(HOME + "/.config/mango")):
+        if os.access(BIN + "/rice-mango", os.X_OK):
+            return quiet([BIN + "/rice-mango", "apply"], timeout=20)
+        return md("reload_config")
     if wm == "hyprland":
         return quiet(["hyprctl", "reload"], timeout=8)
     return False
@@ -237,6 +317,8 @@ def kbd():
         names = j.get("names") or []
         i = j.get("current_idx") or 0
         return {"names": names, "active": names[i] if 0 <= i < len(names) else ""}
+    if wm == "mango":
+        return {"names": [], "active": str(mj("keyboardlayout").get("layout", ""))}
     if wm == "hyprland":
         for k in (hj("devices") or {}).get("keyboards", []):
             if k.get("main"):
@@ -248,6 +330,8 @@ def kbd_next():
     wm = detect()
     if wm == "niri":
         return quiet(["niri", "msg", "action", "switch-layout", "next"])
+    if wm == "mango":
+        return md("switch_keyboard_layout")
     if wm == "hyprland":
         return quiet(["hyprctl", "switchxkblayout", "all", "next"])
     return False
@@ -259,7 +343,7 @@ def main(a):
     if c in ("name", "detect"):
         print(detect())
     elif c == "label":
-        print({"niri": "niri", "hyprland": "Hyprland"}.get(detect(), "Wayland"))
+        print({"niri": "niri", "hyprland": "Hyprland", "mango": "MangoWM"}.get(detect(), "Wayland"))
     elif c == "version":
         print(version())
     elif c == "niri-version":

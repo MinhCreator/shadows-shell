@@ -2,12 +2,14 @@
 dir="$HOME/.config/quickshell/rice-desktop"
 C="$HOME/.cache/rice"
 # Flatpak apps in the launcher: their .desktop files live in flatpak's exports, which a session started without
-# /etc/profile.d (Hyprland or niri from a display manager or a TTY) does not know about
+# /etc/profile.d (Hyprland, niri or MangoWM from a display manager or a TTY) does not know about
 fp_add() { case ":${XDG_DATA_DIRS}:" in *":$1:"*) ;; *) [ -d "$1" ] && XDG_DATA_DIRS="${XDG_DATA_DIRS:+$XDG_DATA_DIRS:}$1" ;; esac; }
 [ -n "${XDG_DATA_DIRS:-}" ] || XDG_DATA_DIRS="/usr/local/share:/usr/share"
 fp_add "${XDG_DATA_HOME:-$HOME/.local/share}/flatpak/exports/share"
 fp_add "/var/lib/flatpak/exports/share"
 export XDG_DATA_DIRS
+# (matugen and the wallpaper daemon can live in ~/.local/bin, which such a session does not know either)
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 running() { "$HOME/.local/bin/rice-running" rice-desktop; }
 # the shell is not there, so neither are its notifications: a small window of its own (quickshell/rice-rescue), and
 # Hyprland's own message in case Quickshell itself is what does not work

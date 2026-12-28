@@ -4,7 +4,7 @@
 #   imports = [ /path/to/shadows-shell/nix/module.nix ];      (or the flake: inputs.shadows-shell.nixosModules.default)
 #   programs.shadows-shell.user = "shadow";                   your user (login screen wallpaper follows it)
 #
-# Options (all optional): enable (true), user (null), niri (true), extras (true: live wallpapers, video previews),
+# Options (all optional): enable (true), user (null), niri (true), mango (false: MangoWM as well), extras (true: live wallpapers, video previews),
 # sddm (false: the shell's login screen; it follows your wallpaper when user is set).
 # A package your nixpkgs does not have is skipped instead of stopping the rebuild (awww falls back to swww).
 { config, lib, pkgs, options, ... }:
@@ -50,6 +50,11 @@ in
       type = lib.types.bool;
       default = true;
       description = "Also install niri (the shell runs on it too; pick it on the login screen).";
+    };
+    mango = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Also install MangoWM (the shell runs on it too; pick it on the login screen).";
     };
     sddm = lib.mkOption {
       type = lib.types.bool;
@@ -130,6 +135,16 @@ in
     })
     (lib.mkIf cfg.niri {
       environment.systemPackages = have [ "xwayland-satellite" "gammastep" ];
+    })
+
+    # MangoWM: programs.mango brings it with its session and portals (nixpkgs from November 2026 on; 0.18 or newer)
+    (lib.optionalAttrs (options ? programs && options.programs ? mango) {
+      programs.mango.enable = lib.mkDefault cfg.mango;
+    })
+    (lib.mkIf cfg.mango {
+      warnings = lib.optional (!(options ? programs && options.programs ? mango))
+        "programs.shadows-shell.mango: this nixpkgs has no programs.mango. MangoWM is left out.";
+      environment.systemPackages = have [ "wlr-randr" "gammastep" ];
     })
   ]);
 }

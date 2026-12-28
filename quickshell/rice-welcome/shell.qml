@@ -16,6 +16,7 @@ ShellRoot {
     readonly property string home: Quickshell.env("HOME")
     readonly property string user: Quickshell.env("USER")
     property string distro: "Linux"
+    readonly property bool mango: !Quickshell.env("NIRI_SOCKET") && !Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") && !!Quickshell.env("MANGO_INSTANCE_SIGNATURE")
     property string version: ""
     property bool leaving: false
 
@@ -232,7 +233,7 @@ ShellRoot {
                 T { kind: "icon"; text: root.glyph; font.pixelSize: 14; color: "#9a9db0"; anchors.verticalCenter: parent.verticalCenter }
                 T {
                     kind: "mono"
-                    text: (root.version ? "V" + root.version + "  ·  " : "") + root.distro + "  ·  " + (Quickshell.env("NIRI_SOCKET") ? "niri" : "Hyprland")
+                    text: (root.version ? "V" + root.version + "  ·  " : "") + root.distro + "  ·  " + (Quickshell.env("NIRI_SOCKET") ? "niri" : root.mango ? "MangoWM" : "Hyprland")
                     font.pixelSize: 12; font.letterSpacing: 2; color: "#7d8092"
                     anchors.verticalCenter: parent.verticalCenter
                 }

@@ -22,6 +22,8 @@ main() {
     say "git is needed to get it (your password, please)"
     if command -v pacman >/dev/null 2>&1; then { sudo pacman -S --needed --noconfirm git </dev/tty || sudo pacman -Syu --needed --noconfirm git </dev/tty; }
     elif command -v dnf >/dev/null 2>&1; then sudo dnf install -y git </dev/tty
+    elif command -v apt-get >/dev/null 2>&1; then { sudo apt-get install -y git </dev/tty || { sudo apt-get update </dev/tty && sudo apt-get install -y git </dev/tty; }; }
+    elif command -v zypper >/dev/null 2>&1; then sudo zypper --non-interactive install git </dev/tty
     elif command -v emerge >/dev/null 2>&1; then sudo emerge --noreplace dev-vcs/git </dev/tty
     else die "Install git first, then run this again."; fi
   fi

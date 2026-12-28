@@ -5,11 +5,11 @@ import "KeyFind.js" as KF
 
 // Settings > System > Keybinds: every key worth knowing, in groups, for the window manager that runs (Hyprland
 // or niri). Type to find one. The pencil next to a key gives the action other keys (rice-keymap; niri too);
-// keys for any other app or command are made on the Hyprland / niri page (Custom keybinds).
+// keys for any other app or command are made on the Hyprland / niri / MangoWM page (Custom keybinds).
 Item {
     id: page
     property var ctl: Prefs.win
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: Wmk.niri
     property string q: ""
     // your own keys (Hyprland): rice-keymap list
     property var km: ({ hypr: false, keys: {}, binds: [] })
@@ -66,7 +66,24 @@ Item {
         { name: "Desktop", sym: "desktop_windows", keys: [
             ["Super + Alt + W", "Edit the desktop widgets", "widgets"], ["Super + /", "Every key on one sheet", "keys"], ["Super + Shift + /", "niri's own list of keys"],
             ["Super + Shift + P", "Screens off"], ["Super + Shift + E", "Log out"] ] }
-    ] : [
+    ] : Wmk.mango ? hyprGroups.map(g => g.name !== "Windows" && g.name !== "Workspaces" ? g : g.name === "Windows" ? { name: g.name, sym: g.sym, keys: [
+            ["Super + Q", "Close the window", "close"], ["Super + Shift + V", "Float / tile the window", "float"],
+            ["Super + F", "Maximize (keep the bar)"], ["Super + Shift + F", "Fullscreen", "fullscreen"],
+            ["Super + J", "Split the other way"], ["Super + K", "The next layout of this workspace"],
+            ["Super + Minus / Equal", "Narrower / wider (with Shift: lower / higher)"],
+            ["Super + Arrows", "Focus the window next to it"], ["Super + Ctrl + Arrows", "Move the window"],
+            ["Super + H", "Minimize the window", "minimize"], ["Super + Shift + H", "Bring back the last minimized window", "restore"],
+            ["Super + P", "Pin on every workspace"], ["Super + Ctrl + Shift + Left", "Put the window into the stack on the left", "join_left"],
+            ["Super + Ctrl + Shift + Right", "Put the window into the stack on the right", "join_right"], ["Super + Ctrl + Shift + Down", "Take the window out of its stack"],
+            ["Super + T", "The next window of the stack", "stack_next"], ["Super + Shift + Tab", "The one before in the stack", "stack_prev"],
+            ["Super + Left mouse", "Drag to move the window"], ["Super + Right mouse", "Drag to resize the window"] ] }
+        : { name: g.name, sym: g.sym, keys: [
+            ["Super + 1 … 0", "Go to workspace 1 … 10"], ["Super + Shift + 1 … 0", "Move the window to a workspace"],
+            ["Super + Page Up / Down", "Workspace before / next workspace"], ["Super + Mouse wheel", "Next / previous workspace"],
+            ["Super + Tab", "Task view: every workspace and its windows", "taskview"], ["Alt + Tab", "Switch windows (hold Alt, Tab on, let go)", "switcher"],
+            ["Super + S", "The hidden scratch workspace"], ["Super + Shift + Arrows", "Focus another screen"], ["Super + Alt + Arrows", "Move the window to another screen"],
+            ["Super + O", "mango's own overview"] ] }) : hyprGroups
+    readonly property var hyprGroups: [
         { name: "Apps and menus", sym: "apps", keys: [
             ["Super + Return", "Terminal (Settings > Desktop > Look & Feel picks which)", "terminal"],
             ["Super + R", "Launcher: find and open apps", "launcher"], ["Alt + Space", "Launcher", "launcher2"],
@@ -307,7 +324,7 @@ Item {
         T {
             visible: page.q !== "" && !page.exact && page.groups.every(g => g.keys.filter(k => page.match(k)).length === 0)
             width: parent.width; wrapMode: Text.WordWrap; topPadding: 12
-            text: I18n.t("No key for \"") + page.q + I18n.t("\". Make your own on the ") + (page.niri ? "niri" : I18n.t("Hyprland")) + I18n.t(" page (Desktop).")
+            text: I18n.t("No key for \"") + page.q + I18n.t("\". Make your own on the ") + Wmk.name + I18n.t(" page (Desktop).")
             color: M3.inkDim
         }
 

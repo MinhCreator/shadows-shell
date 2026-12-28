@@ -93,7 +93,7 @@ def awake_on():
         return False
 
 
-NIRI = bool(os.environ.get("NIRI_SOCKET"))
+NIRI = bool(os.environ.get("NIRI_SOCKET") or os.environ.get("MANGO_INSTANCE_SIGNATURE"))       # (or MangoWM: the same gamma protocol)
 
 
 def night_on():

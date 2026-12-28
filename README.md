@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="assets/banner-dark.svg" alt="DarkShadowShell Reimagined: a calm, moving desktop for Hyprland and niri, made with Quickshell" width="100%">
+  <img src="assets/banner-dark.svg" alt="DarkShadowShell Reimagined: a calm, moving desktop for Hyprland, niri and MangoWM, made with Quickshell" width="100%">
 </p>
 
 <p align="center">
-  <b>A whole desktop for Hyprland and niri: bar, widgets, dock, launcher, lock screen, login screen and a Settings app for all of it.</b><br>
+  <b>A whole desktop for Hyprland, niri and MangoWM: bar, widgets, dock, launcher, lock screen, login screen and a Settings app for all of it.</b><br>
   Sliders and switches instead of config files. The colors follow your wallpaper.
 </p>
 
@@ -81,24 +81,29 @@ The bar, the welcome window and Settings show **your distro's logo** automatical
 | **Artix** | `./install.sh`: OpenRC, runit, s6 or dinit; services with your init, a login session with D-Bus |
 | **Fedora, Nobara** | `./install.sh`: COPR for Hyprland, Quickshell and awww |
 | **Gentoo** | `./install.sh`: OpenRC or systemd; GURU and hyproverlay, keywords and USE flags, all with Portage |
+| **Ubuntu 26.04 and newer** | `./install.sh`: apt; what your release does not have (Quickshell, niri) comes from the Dux Labs PPA, and the wallpaper daemon and MangoWM are built. Hyprland from Ubuntu 26.10 on: the one in 26.04 is too old |
+| **Debian 13 and newer** | `./install.sh`: apt and the Dux Labs repository, with **niri** (Debian 13 has no Hyprland, and MangoWM needs newer libraries) |
+| **openSUSE Tumbleweed** | `./install.sh`: zypper; Quickshell from the Dux Labs repository |
 | **NixOS** | the module in `nix/`, then `./install.sh` |
 | **Bazzite, Silverblue, Kinoite** | the installer prints the `rpm-ostree` steps |
-| **Ubuntu, Debian, openSUSE, Void ...** | no packages from the installer: it tells what is missing, then [docs/MANUAL.md](docs/MANUAL.md) |
+| **Void, Alpine, Chimera ...** | no packages from the installer: it tells what is missing, then [docs/MANUAL.md](docs/MANUAL.md) |
 | **Manjaro** | may not work: its packages are held back and Hyprland can be older than 0.55 |
 
-Something does not install? Open an issue with the installer's log.
+Ubuntu, Debian and openSUSE are new in V9.7.1. The installer was tried on Ubuntu 26.10, and on 26.04 without the PPA; on Debian and openSUSE you are among the first. Something does not install? Open an issue with the installer's log.
 
-### Hyprland or niri
-The shell runs on **Hyprland** and on **niri** (the scrollable-tiling window manager), on every system above. Hyprland is set up by default; `./install.sh --wm=niri` sets up niri, `--wm=both` both (then you pick one on the login screen).
+### Hyprland, niri or MangoWM
+The shell runs on **Hyprland**, on **niri** (the scrollable-tiling window manager) and on **MangoWM** (small and quick, with a layout of its own for every workspace). Hyprland is set up by default; `./install.sh --wm=niri` or `--wm=mango` sets up another one, `--wm=hyprland+mango` two of them and `--wm=all` all three (then you pick one on the login screen). Later: Settings > System > **Other desktops**.
 
 On niri everything works the same: the bar, the island, workspaces, widgets, dock, launcher, lock screen, Settings and its sliders (gaps, borders, corners, shadows, blur, animation styles, keyboard, monitors, your keybinds and autostart). The shell writes `~/.config/niri/config.kdl` for you (`rice-niri`) and checks it with `niri validate`, so it fits your niri version; your own niri settings go in `~/.config/niri/user.kdl` and always win. Blur needs niri 26.04 or newer. niri extras: `SUPER + O` (or four fingers up) shows the overview, `SUPER + Shift + /` lists every key, and windows sit in columns (`SUPER + R` changes the width, `SUPER + F` maximizes, `SUPER + [` / `]` takes a window in or out of a column).
 
+On MangoWM too: the shell writes `~/.config/mango/config.conf` (`rice-mango`), asks your MangoWM whether it takes every line and leaves out what an older one does not know. Your own settings go in `~/.config/mango/user.conf` and always win, a key you use there is given up by the shell. MangoWM 0.18 or newer. `SUPER + K` gives a workspace the next layout, `SUPER + H` minimizes a window, `SUPER + O` shows MangoWM's own overview.
+
 ## Install
-**One command** (Arch and its family, Fedora, Gentoo):
+**One command** (Arch and its family, Fedora, Ubuntu, Debian, openSUSE, Gentoo):
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shadowww-dev/DarkShadowShell/main/install/get.sh | bash
 ```
-It gets the project into `~/.local/share/darkshadowshell` and opens the installer: pick the language, the window manager, the extras and your programs, look at the list of packages, and go. Nothing changes before the last page. Then log out, choose **Hyprland** or **niri** on the login screen and press `SUPER + U`. `rice-setup` opens the installer again.
+It gets the project into `~/.local/share/darkshadowshell` and opens the installer: pick the language, the window manager, the extras and your programs, look at the list of packages, and go. Nothing changes before the last page. Then log out, choose **Hyprland**, **niri** or **Mango** on the login screen and press `SUPER + U`. `rice-setup` opens the installer again.
 
 **Or step by step.** Pick your system and paste the three lines.
 Use `git clone` as below, not the ZIP from Releases: a ZIP copy cannot update itself (`rice-update` turns one into a git copy).
@@ -113,6 +118,13 @@ git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd sh
 **Fedora / Nobara**
 ```bash
 sudo dnf install -y git
+git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+./install.sh
+```
+
+**Ubuntu / Debian** (openSUSE: `sudo zypper install git`)
+```bash
+sudo apt install -y git
 git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
 ./install.sh
 ```
@@ -133,15 +145,16 @@ git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd sh
 sudo nixos-rebuild switch && ./install.sh
 ```
 
-The installer (full screen, with arrows, Enter or the mouse; `--classic` for the plain one) asks which window manager you want (Hyprland, niri or both), installs the packages, copies the configs and sets everything up. Every file it replaces is saved in `~/.config/darkshadows-shell-backup-<time>/`.
+The installer (full screen, with arrows, Enter or the mouse; `--classic` for the plain one) asks which window managers you want (Hyprland, niri, MangoWM), installs the packages, copies the configs and sets everything up. Every file it replaces is saved in `~/.config/darkshadows-shell-backup-<time>/`.
 - **Arch:** no AUR helper needed. `paru` or `yay` are used when you have one; otherwise yay is set up only if your Arch lacks something the shell needs. The Bibata cursor comes from GitHub when there is no AUR helper.
 - **Fedora:** COPR repositories give the newest Hyprland, Quickshell and awww; Atomic Fedora (Bazzite, Silverblue) gets the `rpm-ostree` commands instead.
 - **Gentoo:** `install/gentoo.sh` turns on the GURU and hyproverlay repositories (Hyprland moved out of the main tree in 2026), writes the keywords and USE flags the shell needs into `/etc/portage/package.accept_keywords/darkshadow-shell` and `/etc/portage/package.use/darkshadow-shell`, lets Portage work out the rest (`--autounmask`, only the `package.*` files are changed) and emerges everything, using your binhost when you have one. It turns the services on with OpenRC or systemd. The first run compiles for an hour or more (Qt 6, Hyprland); an update emerges only what is missing.
-- **NixOS:** the module turns on Hyprland and niri (`programs.niri.enable = false;` leaves niri out).
+- **Ubuntu, Debian, openSUSE:** first the installer looks whether your release is new enough and says so before anything is changed. The repository of [Dux Labs](https://launchpad.net/~duxlabs/+archive/ubuntu/dux-repo) is added only when yours has no Quickshell or niri. The wallpaper daemon and MangoWM are built from pinned sources (about five minutes), MangoWM in a folder of its own, `/opt/rice-mango`. How to take all of it off again: [docs/INSTALL.md](docs/INSTALL.md).
+- **NixOS:** the module turns on Hyprland and niri (`programs.niri.enable = false;` leaves niri out); `programs.shadows-shell.mango = true;` adds MangoWM.
 
 | Option | What it does |
 | --- | --- |
-| `--wm=hyprland` / `--wm=niri` / `--wm=both` | the window manager, without the question |
+| `--wm=hyprland` / `niri` / `mango` / `all`, or more with a `+` | the window manager, without the question. `--add-wm=mango` adds one to what you have |
 | `--yes` | everything, no questions |
 | `--classic` | the plain installer with its short menu |
 | `--aur` / `--no-aur` | Arch: always get yay and every AUR package / never build yay |
@@ -152,7 +165,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `--reinstall` | every file written again, your own edits too (they are backed up first) |
 | `--uninstall` | take the shell off this computer (same as `rice-uninstall`) |
 
-**No installer?** [docs/MANUAL.md](docs/MANUAL.md) installs the shell by hand on any distro (Chimera, Void, Alpine, Debian ...), piece by piece, with only the parts you want.
+**No installer?** [docs/MANUAL.md](docs/MANUAL.md) installs the shell by hand on other distros (Void, Alpine ...), piece by piece, with only the parts you want.
 
 **Uninstall:** `rice-uninstall` (or `./install.sh --uninstall`). It stops the shell, puts back the files you had before the first install and moves everything the shell added to `~/darkshadows-shell-removed-<time>/`, so nothing is lost until you delete that folder. `--keep-settings` keeps your Settings for later, `--packages` also offers to remove the shell's programs (your package manager shows the list and asks), `-n` only shows what it would do.
 
@@ -192,19 +205,19 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Styles** | Settings > Appearance > Themes: 16 styles, among them Catppuccin, Rosé Pine, Tokyo Night, Gruvbox, Nord, Everforest, Kanagawa, Luxe, OLED, Brutal and Sakura. One click sets the colors, shapes, bar, fonts, notifications and lock screen together |
 | **Look of Settings** | Settings > Appearance: how see-through Settings is, how much blur and color, five ready looks; sections fold with an arrow |
 | **System check** | Settings > System: what is all right with the shell and the computer, what is not, and a button that puts it right (`rice-check`) |
-| **Other desktops** | Settings > System: which desktop comes at the next login, and the shell on Hyprland and niri side by side |
+| **Other desktops** | Settings > System: which desktop comes at the next login, and the shell on Hyprland, niri and MangoWM side by side |
 | **Clips** | your recordings cut, resized (wide, tall, square), slower or faster, under 10 MB for a chat, or as a GIF; the last moments of your screen with one key (`SUPER + SHIFT + X`, needs gpu-screen-recorder) |
 | **Clipboard** | `SUPER + V`: texts, links, colors and pictures with a big preview, a search that also finds the words in pictures, and pins |
 | **Screenshots** | A card after each shot (edit, copy, pin, delete), a built-in editor with arrows, boxes, blur, steps and text, screenshots pinned over your windows, and QR codes read to the clipboard |
 | **Bar styles** | Settings > Bar & launcher > Bar: the bar styles and 9 workspace styles as live pictures, and how they move |
 | **Equalizer** | the music card of the bar, tab Equalizer: ten bands on a curve you pull like a rope, eight ready ones, your own, and a curve for every output (PipeWire does it; needs WirePlumber 0.5) |
 | **Screen time** | the date card of the bar and Settings > System > Screen time: which apps took your day and your week, with limits that remind you. Off until you turn it on; it stays on this computer |
-| **Monitors** | resolution, refresh rate, scale, rotation, arrangement and turning a screen off, on Hyprland and niri |
+| **Monitors** | resolution, refresh rate, scale, rotation, arrangement and turning a screen off, on Hyprland, niri and MangoWM |
 | **Bar modules** | Settings > Bar & launcher > Bar: drag and drop the modules between left, center and right: launcher, workspaces, window title, music, the island (your clock), tray (right-click an app: its menu and Close app; long menus scroll), volume, Bluetooth, Wi-Fi, battery, notifications, power, a music visualizer; the window title with its app icon on the left or right |
 | **Dock** | bottom, left or right edge, its own app menu with search, pinned favourite apps (also in Settings > Dock), open apps, hover to reveal, media player, tinted icons; windows keep away from it while it stays out |
 | **Window rules** | Settings > Desktop > Window rules: your own rules for any app (workspace, floating, centered, size, on every workspace, fullscreen, see-through), picked from the windows open now; kept in `~/.config/rice/rules.json`, so updates never touch them. An optional **gaming workspace**: games (Steam, Proton, Wine, gamescope, Minecraft) and their launchers open on their own workspace |
 | **Login screen** | the Depth lock screen as an SDDM theme: your wallpaper, the drawn clock behind the person in it, your picture in your shape and shapes for what you type; users, desktops, keyboard layout and power. It follows your wallpaper, colors and lock screen clock by itself. SDDM on Qt 5 gets the look before it, with five clocks to pick (Settings > Desktop > Idle & Lockscreen). `rice-sddm install`; NixOS: `programs.shadows-shell.sddm = true;` |
-| **Hyprland & niri** | gaps, borders, rounding, blur, shadows and animations from sliders, no config editing, on either window manager |
+| **Hyprland, niri & MangoWM** | gaps, borders, rounding, blur, shadows and animations from sliders, no config editing, on each of them |
 | **Theme** | 21 color schemes: Auto and Grey from your wallpaper, six monochrome (Mono, Slate, Stone, Steel, Ash, Ink) and thirteen colors (Navy, Ocean, Sky, Teal, Mint, Forest, Lime, Gold, Sunset, Ember, Rose, Orchid, Violet). They recolor the bar, borders, notifications and the lock screen |
 | **Control center** | `SUPER + N` or the bell: tiles you can drag, stretch, add and remove (the pencil), the music with a wavy, seekable progress line and your notifications |
 | **Notifications** | shown by the shell in the Google style (or swaync, one click away): pop-ups with the app icon in your shape, pictures, action buttons and a line that shows how long they stay; position, width, time on screen, six themes, text size, corners, transparency and blur, live preview and a test button |
@@ -233,7 +246,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 </details>
 
 ## Keybinds
-`SUPER` is the main modifier. On niri the same keys work (the shell's own ones are identical), with niri's column keys in place of the Hyprland layout keys; `SUPER + Shift + /` shows them all there.
+`SUPER` is the main modifier. On niri the same keys work (the shell's own ones are identical), with niri's column keys in place of the Hyprland layout keys, and so do they on MangoWM; `SUPER + Shift + /` shows them all there.
 
 | Keys | Action |
 | --- | --- |
@@ -284,7 +297,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | --- | --- |
 | `bin/` | helper scripts installed to `~/.local/bin` |
 | `quickshell/` | Settings app (`rice-settings`) and widgets/dock (`rice-desktop`) |
-| `config/` | dotfiles installed to `~/.config` (Hyprland, kitty, ...); the niri config is written by `bin/rice-niri` |
+| `config/` | dotfiles installed to `~/.config` (Hyprland, kitty, ...); the niri config is written by `bin/rice-niri`, MangoWM's by `bin/rice-mango` |
 | `install/` | installer UI and distro detection |
 | `lua/` | Hyprland add-ons: keybinds, widgets autostart |
 | `wallpapers/` | original wallpapers, copied to `~/Pictures/Wallpapers` |

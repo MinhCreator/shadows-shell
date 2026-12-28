@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# rice-settings-size WIDTH HEIGHT: asks Hyprland (or niri) to give the Settings window this size and to put it in the middle of
+# rice-settings-size WIDTH HEIGHT: asks Hyprland (or niri, or mango) to give the Settings window this size and to put it in the middle of
 # its screen. A floating window cannot resize itself on Wayland, only the compositor can. It tries the Lua dispatchers
 # of new Hyprland first, then the older ones, and after every try it checks whether the size really changed.
 # What it did is written to ~/.cache/rice/settings-size.log
@@ -16,6 +16,18 @@ if [ -n "${NIRI_SOCKET:-}" ] && command -v niri >/dev/null 2>&1; then
   niri msg action set-window-height --id "$id" "$H" >/dev/null 2>&1
   sleep 0.15
   niri msg action center-window --id "$id" >/dev/null 2>&1
+  exit 0
+fi
+# mango: resizewin takes the size, centerwin puts it in the middle
+if [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] && command -v mmsg >/dev/null 2>&1; then
+  for _ in $(seq 1 20); do
+    id=$(mmsg get all-clients 2>/dev/null | jq -r '.clients[] | select(.title == "Rice Settings") | .id' 2>/dev/null | head -1)
+    [ -n "$id" ] && break; sleep 0.2
+  done
+  [ -n "$id" ] || exit 0
+  mmsg dispatch "resizewin,$W,$H" "client,$id" >/dev/null 2>&1
+  sleep 0.15
+  mmsg dispatch centerwin "client,$id" >/dev/null 2>&1
   exit 0
 fi
 command -v hyprctl >/dev/null 2>&1 || exit 0

@@ -13,7 +13,7 @@ Item {
     property string part: "style"
     component Part: Loader { property string of: ""; active: page.part === of; visible: active; width: parent ? parent.width : 0 }
     readonly property var ha: ctl ? ctl.ha : ({})
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: Wmk.told
     readonly property bool moves: ha.enabled !== false
     readonly property string style: styles.some(function(x) { return x.k === ha.style }) ? ha.style : "stream"
     // pose: the moment of a window's way in that the still picture shows
@@ -83,7 +83,7 @@ Item {
                             T { kind: "title"; text: I18n.t(stage.st.n); font.pixelSize: 30; font.weight: Font.Medium; color: M3.ink } }
                         T { kind: "reading"; text: I18n.t(stage.st.d); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.alpha(M3.ink, 0.9) }
                         T { kind: "reading"; visible: page.eco && UPower.onBattery && page.style !== "feather"; text: I18n.t("You are on battery: until you plug in, everything moves like Feather (System > Care > Lighter on battery)."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
-                        T { kind: "reading"; visible: page.niri; text: I18n.t("On niri a style is how quick and how springy things move; the ways in are Hyprland's."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
+                        T { kind: "reading"; visible: page.niri; text: Wmk.mango ? I18n.t("On MangoWM a style is how quick and how springy things move, and whether windows slide, grow or fade in.") : I18n.t("On niri a style is how quick and how springy things move; the ways in are Hyprland's."); width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.alpha(M3.ink, 0.75) }
                         Item { width: 1; height: 4 }
                         // what it is playing right now; a click goes there
                         Flow {

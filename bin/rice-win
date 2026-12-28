@@ -10,7 +10,7 @@
   rice-win join left|right|up|down   put the window into the stack next to it (makes one when there is none)
   rice-win unjoin              take the window out of its stack
 
-niri has no minimizing; there the stack keys put the window into the column next to it (consume / expel) and
+MangoWM: minimizing is its own, and its groups are the stacks. niri has no minimizing; there the stack keys put the window into the column next to it (consume / expel) and
 switch the column to tabs.
 """
 import json
@@ -26,6 +26,10 @@ SPECIAL = "special:minimized"
 
 def niri():
     return bool(os.environ.get("NIRI_SOCKET"))
+
+
+def mango():
+    return bool(os.environ.get("MANGO_INSTANCE_SIGNATURE")) and not niri()
 
 
 def sh(cmd, timeout=5):
@@ -85,7 +89,50 @@ def still_minimized():
     return l
 
 
+# ---------------- MangoWM: it keeps the minimized windows itself
+def mango_clients():
+    try:
+        return json.loads(sh(["mmsg", "get", "all-clients"]) or "{}").get("clients") or []
+    except (ValueError, AttributeError):
+        return []
+
+
+def mango_act(what, client=None):
+    sh(["mmsg", "dispatch", what] + (["client,%s" % client] if client is not None else []))
+
+
+def mango_minimized():
+    """newest first: the order they went away in, from the list the shell keeps"""
+    there = {str(c["id"]): c for c in mango_clients() if c.get("is_minimized")}
+    try:
+        old = [str(x) for x in json.load(open(STACK)) if isinstance(x, (str, int))]
+    except Exception:
+        old = []
+    ids = [i for i in old if i in there] + [i for i in there if i not in old]
+    return [{"address": i, "title": there[i].get("title", ""), "class": there[i].get("appid", "")} for i in ids]
+
+
+def mango_minimize():
+    f = next((c for c in mango_clients() if c.get("is_focused") and not c.get("is_minimized")), None)
+    if f:
+        old = [x["address"] for x in mango_minimized()]
+        mango_act("minimized", f["id"])
+        save([str(f["id"])] + old)
+
+
+def mango_restore(which=None):
+    l = [x["address"] for x in mango_minimized()]
+    for i in l if which == "all" else [i for i in l if i == which] if which else l[:1]:
+        # the first one brings it here as a floating scratchpad, the second back to how it was (tiled, its own size)
+        mango_act("focusid", i)
+        mango_act("restore_minimized")
+        l = [x for x in l if x != i]
+    save(l)
+
+
 def minimize():
+    if mango():
+        return mango_minimize()
     if niri():
         notify("niri has no minimizing", "Move the window to another workspace instead (Super + Shift + a number)")
         return
@@ -101,6 +148,8 @@ def minimize():
 
 
 def restore(which=None):
+    if mango():
+        return mango_restore(which)
     l = still_minimized()
     if not l:
         return
@@ -137,29 +186,37 @@ def main(a):
     if cmd == "minimize":
         minimize()
     elif cmd == "restore":
-        restore(addr(arg) or None)
+        restore((arg if mango() and arg.isdigit() else addr(arg)) or None)
     elif cmd == "restore-all":
         restore("all")
     elif cmd == "list":
-        print(json.dumps([] if niri() else still_minimized()))
+        print(json.dumps([] if niri() else mango_minimized() if mango() else still_minimized()))
     elif cmd == "stack":
         if niri():
             niri_act("toggle-column-tabbed-display")
+        elif mango():
+            mango_act("groupleave" if next((c for c in mango_clients() if c.get("is_focused")), {}).get("is_group") else "groupjoin,left")
         else:
             dispatch("hl.dsp.group.toggle()", "togglegroup")
     elif cmd in ("stack-next", "stack-prev"):
         if niri():
             niri_act("focus-window-down" if cmd == "stack-next" else "focus-window-up")
+        elif mango():
+            mango_act("groupfocus," + ("next" if cmd == "stack-next" else "prev"))
         else:
             dispatch("hl.dsp.group.%s()" % ("next" if cmd == "stack-next" else "prev"), "changegroupactive", "f" if cmd == "stack-next" else "b")
     elif cmd == "join" and arg in DIRS:
         if niri():
             niri_act("consume-or-expel-window-left" if arg in ("left", "up") else "consume-or-expel-window-right")
+        elif mango():
+            mango_act("groupjoin," + arg)
         else:
             dispatch('hl.dsp.window.move({ into_or_create_group = "%s" })' % DIRS[arg], "moveintogroup", DIRS[arg])
     elif cmd == "unjoin":
         if niri():
             niri_act("expel-window-from-column")
+        elif mango():
+            mango_act("groupleave")
         else:
             dispatch("hl.dsp.window.move({ out_of_group = true })", "moveoutofgroup")
     else:

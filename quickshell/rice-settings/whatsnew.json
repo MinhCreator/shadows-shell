@@ -1,56 +1,33 @@
 {
- "version": "9.6.1",
+ "version": "9.7.1",
  "slides": [
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "A happy New Year",
-   "body": "The last hour counts down on the island, the last ten seconds are big, and at midnight there are fireworks in your colors.",
+   "title": "MangoWM",
+   "body": "The whole shell runs on a third window manager now: small, quick, and every workspace can have a layout of its own.",
    "points": [
-    "See it now: Appearance, Christmas",
-    "A game or a film is left alone"
+    "Set it up next to yours: System, Other desktops",
+    "You pick one when you log in"
    ],
-   "page": 63
+   "page": 50
   },
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "Planets and a cradle",
-   "body": "Two new widgets: the solar system with every planet where it really is today, and Newton's cradle that clicks with the seconds.",
+   "title": "Ubuntu, Debian and openSUSE",
+   "body": "The installer knows them now. It looks first whether your release is new enough.",
    "points": [
-    "Click the planets: a year goes by",
-    "Take the balls and let go"
-   ],
-   "page": 12
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "A black hole goodbye",
-   "body": "When you shut down, restart or log out, a black hole pulls your desktop in.",
-   "points": [
-    "Two seconds, and it never holds anything up",
-    "Its switch: Motion"
-   ],
-   "page": 20
-  },
-  {
-   "kind": "New look",
-   "art": "scroll",
-   "title": "The atom is alive",
-   "body": "On the bar its electrons run faster when the processor works, and its nucleus beats with your music.",
-   "points": [
-    "Pick it: Bar, Launcher icon"
-   ],
-   "page": 2
+    "Tell your friends who are not on Arch"
+   ]
   },
   {
    "kind": "Better",
    "art": "scroll",
-   "title": "Lighter and tidier",
-   "body": "Previews of large wallpaper collections come sooner, the stars and the fireflies take much less work.",
+   "title": "Pick more than one",
+   "body": "The installer lets you mark Hyprland, niri and MangoWM together. Your settings, keys and colors are the same in each.",
    "points": [
-    "The big day panel is gone, the calendar card took its key"
+    "Later too: ./install.sh --add-wm=mango"
    ]
   }
  ]

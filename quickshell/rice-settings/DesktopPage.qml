@@ -251,7 +251,7 @@ Item {
             Column {
                 id: tvCol
                 width: parent.width; spacing: 8
-                ToggleRow { visible: !page.ctl.niri; label: I18n.t("Super alone opens it"); desc: I18n.t("Press Super and let go (Super + a key still does what it did)")
+                ToggleRow { visible: Wmk.hypr; label: I18n.t("Super alone opens it"); desc: I18n.t("Press Super and let go (Super + a key still does what it did)")
                     checked: tvs.c.super === true; onToggled: function(v) { tvs.setv("super", v ? "on" : "off") } }
                 ToggleRow { label: I18n.t("Live pictures of the windows"); desc: I18n.t("Off: their icons (lighter)")
                     checked: tvs.c.live !== false; onToggled: function(v) { tvs.setv("live", v ? "on" : "off") } }

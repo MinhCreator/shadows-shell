@@ -34,7 +34,7 @@ Singleton {
     // V9.2.9, niri: a workspace slides in with its wallpaper, so the widgets lie on it from its first moment (they came in
     // a wave after it had stopped, late and by themselves). Going to one with windows they leave once it covers them.
     // A window that opens or closes in front of you still gives the wave
-    function turning() { return Wm.niri && Date.now() - Wm.turnAt < 300 }
+    function turning() { return Wm.told && Date.now() - Wm.turnAt < 300 }
     Timer { id: later; interval: 420; onTriggered: if (!dk.shown && !dk.held) fa.running = dk.t > 0 }
     onShownChanged: {
         if (held) return
@@ -47,7 +47,7 @@ Singleton {
             if (t <= 0) lead.restart(); else fa.running = true
         } else {
             lead.stop()
-            if (!Wm.niri) cool.restart()
+            if (!Wm.told) cool.restart()
             rest.restart()
             if (turning() && t >= total) { later.restart(); return }
             fa.running = t > 0

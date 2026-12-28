@@ -21,6 +21,9 @@ BIN = HOME + "/.local/bin"
 # niri runs the shell: the same settings are written into niri's config (rice-niri) instead of sent to Hyprland
 NIRI = bool(os.environ.get("NIRI_SOCKET")) or (
     not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and "niri" in os.environ.get("XDG_CURRENT_DESKTOP", "").lower())
+# MangoWM runs it: the same, with rice-mango. TOLD: the window manager gets a config of its own from these settings
+MANGO = not NIRI and not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and bool(os.environ.get("MANGO_INSTANCE_SIGNATURE"))
+TOLD = NIRI or MANGO
 # what niri starts with when nothing was changed yet (the values of the shell's Hyprland config)
 NIRI_DEFAULTS = {
     "general.gaps_in": 5, "general.gaps_out": 10, "general.border_size": 2, "decoration.rounding": 9,
@@ -31,10 +34,16 @@ NIRI_DEFAULTS = {
     "input.touchpad.tap-to-click": True, "input.scroll_factor": 1.0, "input.touchpad.scroll_factor": 1.0,
 }
 
+if MANGO:
+    NIRI_DEFAULTS.update({
+        "general.layout": "dwindle", "general.resize_on_border": True, "dwindle.preserve_split": True, "general.snap.enabled": False,
+        "general.snap.window_gap": 10, "decoration.dim_inactive": False, "decoration.dim_strength": 0.5, "decoration.blur.xray": False,
+        "decoration.blur.contrast": 1.0, "decoration.blur.brightness": 1.0})
+
 
 def niri_apply():
     try:
-        subprocess.run([BIN + "/rice-niri", "apply"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+        subprocess.run([BIN + ("/rice-mango" if MANGO else "/rice-niri"), "apply"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
     except Exception:
         pass
 
@@ -110,8 +119,8 @@ def sh(cmd):
 
 
 def ev(code):
-    if NIRI:
-        return True          # niri: save() already wrote its config, niri loads it by itself
+    if TOLD:
+        return True          # niri, mango: save() already wrote its config, niri loads it by itself
     out = sh(["hyprctl", "eval", code]).strip()
     if re.search(r"error|fail", out, re.I):
         print(out, file=sys.stderr)
@@ -151,7 +160,7 @@ def rgba(h):
 def mon_rate(x):
     # niri wants the refresh rate exactly as `niri msg outputs` shows it, down to the third decimal (74.973, not
     # 74.97: a mode that does not match is dropped and the screen stays at 60 Hz). Hyprland takes two.
-    return (("%.3f" if NIRI else "%.2f") % float(x)).rstrip("0").rstrip(".")
+    return (("%.3f" if TOLD else "%.2f") % float(x)).rstrip("0").rstrip(".")
 
 
 # Motion styles (Settings > Motion), V9.1.4: six of our own. Each one says how windows come, go and move and how workspaces change:
@@ -399,12 +408,12 @@ def save(s):
     write_atomic(ST, json.dumps(s, indent=2))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     write_atomic(OUT, generate(s))
-    if NIRI:
+    if TOLD:
         niri_apply()
 
 
 def getopt(key, typ):
-    if NIRI:
+    if TOLD:
         v = load()["opts"].get(key, NIRI_DEFAULTS.get(key))
         if v is None:
             return None
@@ -522,7 +531,7 @@ def cmd_gaps_once():
         pass
     s = load()
     now = s["opts"].get("general.gaps_out")
-    if now is None and not NIRI and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+    if now is None and not TOLD and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         now = getopt("general.gaps_out", "int")
     if now is None or now < 10:
         s["opts"]["general.gaps_out"] = 10
@@ -616,6 +625,13 @@ def cmd_binds():
     if NIRI:
         print(json.dumps({"custom": s["binds"], "active": niri_binds()[:160]}))
         return
+    if MANGO:
+        try:
+            l = ["%s  ->  %s" % (b["keys"], b["what"]) for b in json.loads(sh([BIN + "/rice-mango", "binds"]))]
+        except Exception:
+            l = []
+        print(json.dumps({"custom": s["binds"], "active": l[:160], "off": s["off"]}))
+        return
     act = []
     try:
         data = json.loads(sh(["hyprctl", "-j", "binds"]))
@@ -633,7 +649,7 @@ def cmd_binds():
 def cmd_keycheck(fix=""):
     """a key bound with no modifier (a plain letter or digit) eats that key: you cannot type it anywhere.
     Lists them; `keycheck fix` takes them off (written to ~/.cache/rice/keycheck.log)"""
-    if NIRI:
+    if TOLD:
         print("[]")
         return
     try:
@@ -715,7 +731,7 @@ def cmd_bind_del(idx):
 def cmd_autostart():
     s = load()
     items = []
-    if NIRI:      # hyprland.lua's own programs start only in Hyprland; niri starts the shell (rice-niri)
+    if TOLD:      # hyprland.lua's own programs start only in Hyprland; niri and mango start the shell (rice-niri, rice-mango)
         print(json.dumps({"main": [], "custom": s["autostart"]}))
         return
     try:
@@ -787,6 +803,22 @@ def monitors_json():
                         "description": " ".join(x for x in (o.get("make"), o.get("model")) if x),
                         "availableModes": ["%dx%d@%.3fHz" % (m["width"], m["height"], m["refresh_rate"] / 1000.0) for m in modes]})
         return res
+    if MANGO:       # (mango's own list has no modes: wlr-randr has everything)
+        try:
+            outs = json.loads(sh(["wlr-randr", "--json"]))
+        except Exception:
+            outs = []
+        res = []
+        for o in outs:
+            modes = o.get("modes") or []
+            cur = next((m for m in modes if m.get("current")), {})
+            pos = o.get("position") or {}
+            res.append({"name": o.get("name", ""), "width": cur.get("width", 0), "height": cur.get("height", 0), "refreshRate": cur.get("refresh") or 60,
+                        "scale": o.get("scale") or 1, "x": pos.get("x", 0), "y": pos.get("y", 0), "disabled": not o.get("enabled", True),
+                        "transform": {"normal": 0, "90": 1, "180": 2, "270": 3}.get(str(o.get("transform", "normal")), 0),
+                        "description": " ".join(x for x in (o.get("make"), o.get("model")) if x and x != "Unknown") or o.get("description", ""),
+                        "availableModes": ["%dx%d@%.3fHz" % (m["width"], m["height"], m["refresh"]) for m in modes]})
+        return res
     try:
         return json.loads(sh(["hyprctl", "-j", "monitors", "all"]))
     except Exception:
@@ -829,11 +861,38 @@ def mode_str(m):
     return "%dx%d@%s" % (m["width"], m["height"], mon_rate(m.get("refreshRate", 60)))
 
 
+def randr(st):
+    """MangoWM: a screen the way st says, right away (its config gets the same line when it is kept)"""
+    name = st["name"]
+    if st.get("disabled"):
+        return not sh(["wlr-randr", "--output", name, "--off"]).strip()
+    c = ["wlr-randr", "--output", name, "--on"]
+    if st.get("mode") and not st["mode"].startswith("0x0"):
+        m = cur_monitor(name) or {}
+        w, _, r = st["mode"].partition("@")
+        # wlr-randr wants one of the screen's own refresh rates, to the digit
+        best = [t[:-2] for t in m.get("availableModes", []) if t.startswith(w + "@")]
+        try:
+            best.sort(key=lambda t: abs(float(t.split("@")[1]) - float(r or 60)))
+        except ValueError:
+            pass
+        c += ["--mode", best[0] + "Hz"] if best else ["--custom-mode", st["mode"]]
+    mm = re.match(r"(-?\d+)x(-?\d+)$", st.get("position", ""))
+    if mm:
+        c += ["--pos", "%s,%s" % (mm.group(1), mm.group(2))]
+    c += ["--scale", str(st.get("scale", 1))]
+    if "transform" in st:
+        c += ["--transform", ["normal", "90", "180", "270"][int(st["transform"] or 0) % 4]]
+    return not re.search(r"fail|unknown|invalid|error|usage", sh(c), re.I)
+
+
 def mon_eval(name, mode, pos, scale):
     if NIRI:      # right away, until niri reads its config again (Keep writes it there)
         a = sh(["niri", "msg", "output", name, "mode", mode])
         b = sh(["niri", "msg", "output", name, "scale", str(scale)])
         return "error" not in (a + b).lower()
+    if MANGO:
+        return randr({"name": name, "mode": mode, "position": pos, "scale": scale})
     return ev("hl.monitor({ output = %s, mode = %s, position = %s, scale = %s })"
               % (json.dumps(name), json.dumps(mode), json.dumps(pos), lua(float(scale))))
 
@@ -921,6 +980,8 @@ def mon_set_full(st):
             out += sh(["niri", "msg", "output", name, "mode", st["mode"]])
         out += sh(["niri", "msg", "output", name, "scale", str(st.get("scale", 1))])
         return "error" not in out.lower()
+    if MANGO:
+        return randr(st)
     if st.get("disabled"):
         return ev("hl.monitor({ output = %s, disabled = true })" % json.dumps(name))
     mode = st.get("mode") or "preferred"
@@ -1027,7 +1088,7 @@ def cmd_monitor_revert():
 
 
 def cmd_reload():
-    if NIRI:
+    if TOLD:
         niri_apply()
         return
     subprocess.run(["hyprctl", "reload"])
@@ -1094,7 +1155,7 @@ def kbd_current():
     """the layouts in use now and the active one, from Hyprland's main keyboard"""
     s = load()
     lay = s["kbd"].get("layouts") or ""
-    if NIRI:
+    if TOLD:
         try:
             k = json.loads(sh([BIN + "/rice-wm", "kbd"]))
         except Exception:
@@ -1266,7 +1327,7 @@ def cmd_kbd_remember():
     if s["kbd"].get("layouts"):
         return
     k = {}
-    if not NIRI and shutil.which("hyprctl"):
+    if not TOLD and shutil.which("hyprctl"):
         def opt(n):
             try:
                 j = json.loads(sh(["hyprctl", "-j", "getoption", "input:" + n])) or {}
@@ -1329,9 +1390,9 @@ def cmd_soft(v):
     s = load()
     on, lv = soft(s)
     if v == "state":
-        print(json.dumps({"on": on and not NIRI, "level": lv, "ok": not NIRI}))
+        print(json.dumps({"on": on and not TOLD, "level": lv, "ok": not TOLD}))
         return
-    if NIRI:
+    if TOLD:
         die("only on Hyprland")
     if v == "toggle":
         on = not on
@@ -1368,7 +1429,7 @@ def gaming():
 def cmd_eco(v):
     """on battery (rice-performance live, called by the shell): fewer blur passes and the Feather style, only in the running
     Hyprland. Nothing is saved: off, a reload or a new login brings your own settings back"""
-    if NIRI or v not in ("on", "off"):
+    if TOLD or v not in ("on", "off"):
         return
     mark = HOME + "/.cache/rice/eco.json"
     a = load()["anim"]

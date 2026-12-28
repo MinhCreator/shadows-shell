@@ -7,6 +7,7 @@ import QtQuick
 // Every choice is made with the same commands Settings uses. Nothing has to be picked: Next leaves it as it is.
 Item {
     id: su
+    readonly property bool mango: !Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") && !!Quickshell.env("MANGO_INSTANCE_SIGNATURE")
     property bool shown: false
     property int page: 0
     property var presets: []
@@ -301,7 +302,7 @@ Item {
                 onClicked: { su.perf = !su.perf; Sfx.play(su.perf ? "switch-on" : "switch-off"); su.run(su.q(su.bin + "rice-hud") + " toggle perf " + (su.perf ? "on" : "off")) } }
             Extra { i: 0xF11C; n: "Keys on screen"; d: "osu!, 4K, 7K or WASD with keys a second. It asks for permission in Settings"; on: su.keys
                 onClicked: { su.keys = !su.keys; Sfx.play(su.keys ? "switch-on" : "switch-off"); su.run(su.q(su.bin + "rice-hud") + " toggle keys " + (su.keys ? "on" : "off")) } }
-            Extra { visible: !Quickshell.env("NIRI_SOCKET"); i: 0xF0B2; n: "Infinite Desktop"; d: "Your windows on an endless canvas. Its page opens at the end, you install it there"; on: su.canvas
+            Extra { visible: !Quickshell.env("NIRI_SOCKET") && !su.mango; i: 0xF0B2; n: "Infinite Desktop"; d: "Your windows on an endless canvas. Its page opens at the end, you install it there"; on: su.canvas
                 onClicked: { su.canvas = !su.canvas; Sfx.play(su.canvas ? "switch-on" : "switch-off") } }
         }
     }

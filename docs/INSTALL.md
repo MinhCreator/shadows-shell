@@ -43,6 +43,36 @@ Run `sudo nixos-rebuild switch`, then `./install.sh` and choose Tools, Apps and 
 ## Gentoo
 Same commands as Arch, after `sudo emerge --noreplace dev-vcs/git`. `install/gentoo.sh` turns on the GURU and hyproverlay repositories, writes the keywords and USE flags the shell needs and emerges everything (the first run compiles for an hour or more).
 
+## Ubuntu, Debian and openSUSE
+```bash
+sudo apt install -y git        # openSUSE: sudo zypper install git
+git clone https://github.com/shadowww-dev/DarkShadowShell shadows-shell && cd shadows-shell
+./install.sh
+```
+| Release | Window managers |
+| --- | --- |
+| Ubuntu 26.10 and newer | Hyprland, niri, MangoWM |
+| Ubuntu 26.04 (and Mint, Pop!_OS, Zorin ... built on it) | niri, MangoWM (its Hyprland is older than 0.55) |
+| Debian 13 | niri |
+| Debian testing | niri, MangoWM, and Hyprland when it is 0.55 or newer |
+| openSUSE Tumbleweed | Hyprland, niri, MangoWM |
+
+Ubuntu 24.04, Debian 12 and openSUSE Leap 15 are too old: the shell needs Qt 6.8. The installer says so and changes nothing.
+
+What happens there (`install/native.sh`):
+- What your own repositories have is installed from them.
+- **Quickshell and niri** that they do not have come from the repository of Dux Labs, who package them for these systems. It is added only when it is needed.
+- **The wallpaper daemon** (swww, which became awww) goes into `~/.local/bin`, **matugen** too.
+- **MangoWM** is built with the wlroots and scenefx it needs into `/opt/rice-mango`. No other program sees that wlroots. Build it again with `bash install/build.sh mango`.
+
+Taking it off again:
+```bash
+bash install/build.sh remove                                                     # MangoWM built here
+sudo add-apt-repository --remove ppa:duxlabs/dux-repo                             # Ubuntu
+sudo rm /etc/apt/sources.list.d/rice-dux.list /etc/apt/keyrings/rice-dux.asc      # Debian
+sudo zypper removerepo home_duxlabs-dev_dux-repo                                  # openSUSE
+```
+
 ## Pick what you want (no bloat)
 Choose **Choose what to install** in the menu: first whole parts (packages, fonts, configs, apps, saved settings), then the extras one by one. Or from the command line:
 ```bash
@@ -52,7 +82,7 @@ Choose **Choose what to install** in the menu: first whole parts (packages, font
 ```
 What you leave out is neither installed nor configured, and updates remember it (`~/.config/rice/skip`).
 
-## Other distros (Chimera, Void, Alpine, Debian ...)
+## Other distros (Void, Alpine ...)
 Install the programs yourself (the list is in [MANUAL.md](MANUAL.md)), then `./install.sh --no-packages` puts the files in place. MANUAL.md also shows how to do it fully by hand.
 
 ## Backups and undo

@@ -4,22 +4,25 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 
-// The window manager the shell runs in: Hyprland or niri. The bar, the island and the game bar ask this for the
-// workspaces and the focused window, so they work the same on both.
+// The window manager the shell runs in: Hyprland, niri or MangoWM. The bar, the island and the game bar ask this for the
+// workspaces and the focused window, so they work the same on all of them.
 // Hyprland: Quickshell's own Hyprland module. niri: `niri msg --json event-stream` (the workspaces of each monitor,
-// the windows, the focused one), kept up to date as niri sends changes.
+// the windows, the focused one), kept up to date as niri sends changes. MangoWM (V9.7.1): `mmsg watch`; its tags are the
+// workspaces here, put into the same shape as niri's. `told`: one of those two, which tell the shell themselves
 Singleton {
     id: wm
     readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property bool hypr: !niri
-    readonly property string name: niri ? "niri" : "Hyprland"
+    readonly property bool mango: !niri && !Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") && !!Quickshell.env("MANGO_INSTANCE_SIGNATURE")
+    readonly property bool told: niri || mango
+    readonly property bool hypr: !told
+    readonly property string name: niri ? "niri" : mango ? "MangoWM" : "Hyprland"
 
     // ---------- niri: what the event stream says ----------
     property var nWs: []                 // [{id, idx, name, output, is_active, is_focused, active_window_id}]
     property var nWin: ({})              // id -> {id, title, app_id, workspace_id, is_focused, is_floating}
     property var occupiedMap: {          // workspace id -> has a window (one pass, not one scan per workspace)
         const s = {}
-        for (const k in nWin) s[nWin[k].workspace_id] = true
+        for (const k in nWin) { s[nWin[k].workspace_id] = true; for (const a of nWin[k].also || []) s[a] = true }
         return s
     }
     property var nFocusWin: null         // id of the focused window
@@ -42,6 +45,73 @@ Singleton {
         onExited: restart.restart()
     }
     Timer { id: restart; interval: 1500; onTriggered: if (wm.niri) stream.running = true }
+
+    // ---------- MangoWM ----------
+    Process {
+        id: mScreens
+        running: wm.mango
+        command: ["mmsg", "watch", "all-monitors"]
+        stdout: SplitParser { onRead: function(line) { let j; try { j = JSON.parse(line) } catch (e) { return } if (j.monitors) wm.mangoScreens(j.monitors) } }
+        onExited: mAgain.restart()
+    }
+    Process {
+        id: mWindows
+        running: wm.mango
+        command: ["mmsg", "watch", "all-clients"]
+        stdout: SplitParser { onRead: function(line) { let j; try { j = JSON.parse(line) } catch (e) { return } if (j.clients) wm.mangoWindows(j.clients) } }
+        onExited: mAgain.restart()
+    }
+    Timer { id: mAgain; interval: 1500; onTriggered: if (wm.mango) { mScreens.running = true; mWindows.running = true } }
+    property string mSaid: ""            // the workspaces as they were said last
+    property string mWas: ""             // the windows, without what changes all the time (titles, places)
+    // the windows in the order you used them, the newest first (Alt + Tab: MangoWM does not say when)
+    property var recent: []
+    function used(id) { if (id !== null && recent[0] !== id) recent = [id].concat(recent.filter(x => x !== id)).slice(0, 60) }
+    function mangoScreens(l) {
+        const o = [], k = l.map(m => [m.name, m.active, m.active_tags, (m.tags || []).map(t => t.is_urgent)])
+        const s = JSON.stringify(k)
+        if (s === mSaid) return
+        mSaid = s
+        let over = false
+        for (const m of l) {
+            const act = m.active_tags || []
+            if (m.active && act.length === 1 && act[0] === 0) over = true
+            for (const t of m.tags || [])
+                o.push({ id: m.name + ":" + t.index, idx: t.index, name: "", output: m.name, is_active: act.indexOf(t.index) >= 0,
+                         is_focused: m.active === true && act.indexOf(t.index) >= 0, is_urgent: t.is_urgent === true })
+        }
+        overview = over
+        // its overview is no workspace: the one you came from stays marked
+        if (over && nWs.length > 0) { bump(); return }
+        turned(o)
+        nWs = o
+        gotWs = true
+        bump()
+    }
+    function mangoWindows(l) {
+        const m = {}
+        let f = null
+        for (const c of l) {
+            if (c.is_minimized || c.is_swallowedby) continue
+            const t = (c.tags || []).filter(x => x > 0)
+            m[c.id] = { id: c.id, title: c.title, app_id: c.appid, workspace_id: c.monitor + ":" + (t[0] || 0), also: t.slice(1).map(x => c.monitor + ":" + x),
+                        is_focused: c.is_focused, is_floating: c.is_floating && !c.is_fullscreen }
+            if (c.is_focused) f = c.id
+        }
+        const s = JSON.stringify(l.map(c => [c.id, c.monitor, c.tags, c.is_floating, c.is_fullscreen, c.is_minimized, c.is_focused]))
+        used(f)
+        if (s === mWas) {
+            // only a title or a place: nobody else has to wake up
+            const n = f !== null ? m[f] : null, o = f !== null ? nWin[f] : null
+            if (n && o && (n.title !== o.title || n.app_id !== o.app_id)) { o.title = n.title; o.app_id = n.app_id; titleTick++ }
+            return
+        }
+        mWas = s
+        nWin = m
+        nFocusWin = f
+        gotWin = true
+        bump()
+    }
 
     function handle(ev) {
         if (ev.WorkspacesChanged) {
@@ -107,12 +177,12 @@ Singleton {
         const o = out || focusedOutput
         const a = nWs.find(w => w.is_active && (w.output === o || o === ""))
         if (!a) return false
-        for (const k in nWin) if (nWin[k].workspace_id === a.id && !nWin[k].is_floating) return true
+        for (const k in nWin) if ((nWin[k].workspace_id === a.id || (nWin[k].also || []).indexOf(a.id) >= 0) && !nWin[k].is_floating) return true
         return false
     }
     // V9.5.0: are there windows on the workspace that this screen shows? (for a screen that is not the widgets')
     function taken(out) {
-        if (niri) return busyOn(out)
+        if (told) return busyOn(out)
         const m = Hyprland.monitors.values.find(function(x) { return x.name === out })
         const ws = m ? m.activeWorkspace : null
         return !!(ws && ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0)
@@ -135,9 +205,9 @@ Singleton {
     }
 
     // ---------- what the shell asks (the same on both) ----------
-    // the number of the active workspace (niri: its place on the focused monitor, 1 = the top one)
+    // the number of the active workspace (niri: its place on the focused monitor, 1 = the top one; MangoWM: the tag)
     readonly property int focusedId: {
-        if (niri) {
+        if (told) {
             tick
             const f = nWs.find(w => w.is_focused) || nWs.find(w => w.is_active && w.output === focusedOutput)
             return f ? f.idx : 1
@@ -146,7 +216,7 @@ Singleton {
     }
     // a workspace with windows on it
     function occupied(n) {
-        if (niri) {
+        if (told) {
             const w = wm.nWs.find(x => x.idx === n && x.output === wm.focusedOutput)
             return !!(w && wm.occupiedMap[w.id])
         }
@@ -157,7 +227,7 @@ Singleton {
     // the highest workspace number in use (at least `min`)
     function maxWs(min) {
         let m = min || 1
-        if (niri) {
+        if (told) {
             // niri always keeps one empty workspace at the end: it is not counted
             const l = wsOn("")
             for (const w of l) if ((wm.occupiedMap[w.id] || w.is_active) && w.idx > m) m = w.idx
@@ -170,7 +240,7 @@ Singleton {
     // the focused window: its title and app
     readonly property var focusedWindow: {
         tick; titleTick
-        if (niri) {
+        if (told) {
             const w = nFocusWin !== null ? nWin[nFocusWin] : null
             return w ? { title: w.title || "", appId: w.app_id || "", floating: w.is_floating === true } : null
         }

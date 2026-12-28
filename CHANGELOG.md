@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.7.1: MangoWM, Ubuntu, Debian and openSUSE
+- **The shell runs on MangoWM**, a small and quick window manager with a layout of its own for every workspace. All of it is there: the bar with the workspaces, the island, widgets, launcher, dock, SUPER + Tab and Alt + Tab, screenshots, the lock screen, gaming and Minimal mode, the snow, the countdown and the black hole. Settings change it live: gaps, borders, corners, shadows, blur, six styles of motion, keyboard, screens, window rules, your keys and autostart.
+- **Settings > System > Other desktops** has MangoWM: "Set it up" puts it next to what you have, and you pick one at login. In a terminal: `./install.sh --add-wm=mango`.
+- Your own MangoWM settings go in `~/.config/mango/user.conf`. They win, and a key you use there is given up by the shell. A config you had before is kept next to it. Works from MangoWM 0.18 (Arch) to 0.19.
+- **Ubuntu 26.04 and newer, Debian 13 and newer, and openSUSE Tumbleweed** have an installer now, the same one as Arch. It looks first whether your release is new enough and says so before it changes anything. What your release does not have comes from the repository of Dux Labs (Quickshell, niri) or is built from pinned sources (the wallpaper daemon, MangoWM). docs/INSTALL.md says which window manager runs where, and how to take it all off again.
+- **The installer lets you mark several window managers** at once: Hyprland, niri, MangoWM, or all three.
+- Gentoo (GURU) and NixOS (`programs.shadows-shell.mango = true;`) can install MangoWM too.
+- **Fixed:** the installer said that JetBrains Mono, awww and matugen were missing when they were there; the login screen could not be put in by an installer that needs no password.
+- Chimera Linux and FreeBSD are looked into, and do not run it yet: docs/MANUAL.md says why.
+
 ## V9.6.1: atoms, planets and a happy New Year
 - **New Year's Eve.** In the last hour of the year the island counts down. The last ten seconds are big on the screen, and at midnight there are fireworks in the colors of your theme and the new year, then ten more minutes of them over your wallpaper. A game or a film on the whole screen is left alone, and every click goes through. Settings > Appearance > Christmas turns it off, and shows it to you now.
 - **Fireworks** stay as a kind of their own under Settings > Wallpaper > Over your wallpaper.

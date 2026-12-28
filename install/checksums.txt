@@ -3,6 +3,7 @@
 a2e3b50e49ed6439999ba3c252ed04fabd98ee4e9d12e5e5dff2e66370569751  matugen-4.2.0-x86_64.tar.gz
 a68cae60c4dc706350e194ebc91c5fe48bc7bc9d59e119555834a2a7ee5078ef  Bibata-Modern-Ice.tar.xz
 7d3495864e5bbef02f5e77de760b2905903b63c71495a78ef6306d19a3b556d8  Bibata-Modern-Classic.tar.xz
+20c37b521dc3054b6e9627b79bdd45fc716db9ebc58bdf97e57e84d04b04610f  wlroots_0.20.2.orig.tar.bz2
 
 # fonts (bin/rice-fonts): the URLs are pinned to these commits/tags there: bump both together
 08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73  BebasNeue.ttf

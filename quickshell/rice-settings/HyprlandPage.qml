@@ -9,13 +9,15 @@ Item {
     property bool confirmReset: false
 
     // animations moved to Settings > Motion
-    // niri runs the shell: the same page sets niri (rice-niri writes its config); Hyprland-only options are hidden
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property string wmName: niri ? "niri" : "Hyprland"
+    // niri or MangoWM runs the shell: the same page sets it (rice-niri, rice-mango write its config); what only Hyprland has is hidden
+    readonly property bool niri: Wmk.niri
+    readonly property string wmName: Wmk.name
+    readonly property var mangoKeys: niriKeys.concat(["general.resize_on_border", "general.layout", "dwindle.preserve_split", "general.snap.enabled",
+        "general.snap.window_gap", "decoration.dim_inactive", "decoration.dim_strength", "decoration.blur.contrast", "decoration.blur.brightness", "decoration.blur.xray"])
     readonly property var niriKeys: ["general.gaps_in", "general.gaps_out", "general.border_size", "decoration.rounding",
         "decoration.active_opacity", "decoration.inactive_opacity", "decoration.shadow.enabled", "decoration.shadow.range",
         "decoration.blur.enabled", "decoration.blur.size", "decoration.blur.passes", "decoration.blur.noise", "decoration.blur.vibrancy"]
-    function fit(specs) { return niri ? specs.filter(x => niriKeys.indexOf(x.key) >= 0) : specs }
+    function fit(specs) { return Wmk.told ? specs.filter(x => (niri ? niriKeys : mangoKeys).indexOf(x.key) >= 0) : specs }
     // screens are in Settings > System > Monitors only
     readonly property var tabs: niri ? ["Gaps", "Borders", "Rounding & Opacity", "Blur", "Keybinds"]
                                      : ["Gaps", "Borders", "Layout", "Rounding & Opacity", "Blur", "Keybinds"]
@@ -200,7 +202,7 @@ Item {
         }
     }
 
-    Component { id: layoutC; OptionsList { ctl: page.ctl; specs: page.layoutSpec } }
+    Component { id: layoutC; OptionsList { ctl: page.ctl; specs: page.fit(page.layoutSpec) } }
     Component { id: roundC; OptionsList { ctl: page.ctl; specs: page.fit(page.roundSpec) } }
     Component {
         id: blurC

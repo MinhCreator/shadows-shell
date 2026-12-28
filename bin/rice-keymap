@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """rice-keymap: your own keys for the shell's actions (Settings > System > Keybinds, the pencil).
 The keys are kept in ~/.config/rice/keys.conf; Hyprland gets them from ~/.config/hypr/rice-keymap.lua, niri from
-the config rice-niri writes (it moves the action to your key).
+the config rice-niri writes (it moves the action to your key), and MangoWM the same way (rice-mango).
 
   rice-keymap list                 JSON: every action, its default and its keys now, and every key Hyprland has
   rice-keymap set ID "SUPER + T"   give the action other keys (right away)
@@ -42,8 +42,17 @@ def niri():
     return bool(os.environ.get("NIRI_SOCKET"))
 
 
+def mango():
+    return bool(os.environ.get("MANGO_INSTANCE_SIGNATURE")) and not niri()
+
+
+# MangoWM: the shell's Hyprland keys, but for the stacks (mango's groups; SUPER + CTRL + arrows move the window there)
+MANGO_DEFAULTS = dict(DEFAULTS, stack_next="SUPER + T", stack_prev="SUPER + SHIFT + Tab")
+MANGO_DEFAULTS.pop("stack", None)
+
+
 def defaults():
-    return NIRI_DEFAULTS if niri() else DEFAULTS
+    return NIRI_DEFAULTS if niri() else MANGO_DEFAULTS if mango() else DEFAULTS
 KEY_RX = re.compile(r"^((SUPER|CTRL|ALT|SHIFT) \+ ){0,4}[A-Za-z0-9_]{1,24}$")
 
 
@@ -104,6 +113,29 @@ SHEET_NIRI = [
     ("Desktop", "desktop_windows", [["Super + Alt + W", "Edit the desktop widgets", "widgets"],
                                     ["Super + Shift + P", "Screens off", ""], ["Super + Shift + E", "Log out", ""]]),
 ]
+SHEET_MANGO = [
+    ("Apps and menus", "apps", APPS),
+    ("Windows", "select_window", [
+        ["Super + Q", "Close the window", "close"], ["Super + Shift + V", "Float / tile the window", "float"],
+        ["Super + F", "Maximize (keep the bar)", ""], ["Super + Shift + F", "Fullscreen", "fullscreen"],
+        ["Super + J", "Split the other way", ""], ["Super + K", "The next layout of this workspace", ""],
+        ["Super + Minus / Equal", "Narrower / wider (with Shift: lower / higher)", ""],
+        ["Super + Arrows", "Focus the window next to it", ""], ["Super + Ctrl + Arrows", "Move the window", ""],
+        ["Super + H", "Minimize the window", "minimize"], ["Super + Shift + H", "Bring back the last minimized window", "restore"],
+        ["Super + P", "Pin on every workspace", ""],
+        ["Super + Ctrl + Shift + Left / Right", "Put the window into the stack next to it", ""],
+        ["Super + T", "The next window of the stack", "stack_next"],
+        ["Super + Left mouse", "Drag to move the window", ""], ["Super + Right mouse", "Drag to resize the window", ""]]),
+    ("Workspaces", "view_carousel", [
+        ["Super + Tab", "Task view: every workspace and its windows", "taskview"],
+        ["Alt + Tab", "Switch windows", "switcher"], ["Super + 1 … 0", "Go to workspace 1 … 10", ""],
+        ["Super + Shift + 1 … 0", "Move the window to a workspace", ""],
+        ["Super + Mouse wheel", "Next / previous workspace", ""], ["Super + S", "The hidden scratch workspace", ""],
+        ["Super + Shift + Arrows", "Focus another screen", ""], ["Super + O", "mango's own overview", ""]]),
+] + COMMON_TAIL + [
+    ("Desktop", "desktop_windows", [["Super + Alt + W", "Edit the desktop widgets", "widgets"],
+                                    ["Super + Shift + P", "Screens off", ""], ["Super + M", "Log out", ""]]),
+]
 NICE = {"SUPER": "Super", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift", "slash": "/", "period": ".", "comma": ",", "TAB": "Tab", "RETURN": "Return"}
 
 
@@ -117,14 +149,14 @@ def pretty(keys):
 
 def sheet(d):
     groups = []
-    for name, sym, keys in (SHEET_NIRI if niri() else SHEET_HYPR):
+    for name, sym, keys in (SHEET_NIRI if niri() else SHEET_MANGO if mango() else SHEET_HYPR):
         rows = []
         for k, what, aid in keys:
             if aid and aid not in defaults():
                 continue
             rows.append({"keys": pretty(d[aid]) if aid in d else k, "what": what, "yours": aid in d})
         groups.append({"name": name, "sym": sym, "keys": rows})
-    return {"niri": niri(), "groups": groups}
+    return {"niri": niri(), "mango": mango(), "groups": groups}
 
 
 def read():
@@ -166,6 +198,8 @@ def apply():
     elif niri():
         # niri reads its config again by itself when the file changes
         subprocess.run([os.path.expanduser("~/.local/bin/rice-niri"), "apply"], capture_output=True, timeout=20)
+    elif mango():
+        subprocess.run([os.path.expanduser("~/.local/bin/rice-mango"), "apply"], capture_output=True, timeout=20)
 
 
 def niri_binds():
@@ -187,7 +221,18 @@ def niri_binds():
     return out
 
 
+def mango_binds():
+    """the keys of the config rice-mango writes"""
+    try:
+        j = json.loads(subprocess.run([os.path.expanduser("~/.local/bin/rice-mango"), "binds"], capture_output=True, text=True, timeout=10).stdout)
+        return [{"keys": norm(b["keys"].replace("+", " + ")), "what": b["what"][:80]} for b in j]
+    except Exception:
+        return []
+
+
 def binds():
+    if mango():
+        return mango_binds()
     if not hypr():
         return []
     try:
@@ -213,8 +258,8 @@ def main():
         return
     d = read()
     if a[0] == "list":
-        print(json.dumps({"hypr": bool(hypr()), "niri": niri(),
-                          "loaded": niri() or os.path.exists(os.path.expanduser("~/.config/hypr/rice-keymap.lua")),
+        print(json.dumps({"hypr": bool(hypr()), "niri": niri(), "mango": mango(),
+                          "loaded": niri() or mango() or os.path.exists(os.path.expanduser("~/.config/hypr/rice-keymap.lua")),
                           "keys": {k: {"default": v, "now": d.get(k, v)} for k, v in defaults().items()},
                           "binds": niri_binds() if niri() else binds()}))
     elif a[0] == "sheet":

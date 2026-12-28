@@ -9,7 +9,7 @@ Prints one line of JSON whenever something changed:
 in pixels of that monitor (the frame included); the layer says what lies on top: a window with a higher one covers the others.
 The shell (SnowPile.qml) runs it only while that switch is on, and it ends with the shell.
 
-Hyprland says exactly where every window is (asked eight times a second through its socket). niri tells the place of floating windows;
+Hyprland and MangoWM say exactly where every window is (asked eight times a second through their socket). niri tells the place of floating windows;
 of tiled ones only their size, so they get snow where there is just one place they can be: a window alone, a column as wide as the
 screen, or columns that fill the screen together. BELOW, LEFT, RIGHT: what a bar or a dock keeps free on that side.
 """
@@ -84,6 +84,38 @@ def hypr_main(path, mon):
                 last = v
                 print(json.dumps(v), flush=True)
         except (OSError, ValueError, KeyError, TypeError, IndexError):
+            time.sleep(1)
+        time.sleep(0.125)
+
+
+# ---------------------------------------------------------------- MangoWM
+def mango_view(clients, monitors, mon, border):
+    m = next((x for x in monitors if x.get("name") == mon), None) or next((x for x in monitors if x.get("active")), None) or (monitors or [None])[0]
+    if not m:
+        return None
+    tags = m.get("active_tags") or []
+    wins, full = [], tags == [0]                      # 0: its overview
+    for i, c in enumerate(clients):
+        if c.get("monitor") != m.get("name") or not c.get("is_visible") or c.get("is_minimized"):
+            continue
+        if c.get("is_fullscreen"):
+            full = True
+        # (its place is the window with its frame)
+        k = (1000 - i if c.get("is_floating") else 0) + (1000 if c.get("is_overlay") else 0) + (1 if c.get("is_focused") else 0)
+        wins.append([str(c.get("id")), c["x"] - m.get("x", 0), c["y"] - m.get("y", 0), c["width"], c["height"], k])
+    wins.sort(key=lambda q: q[0])
+    return {"ws": ",".join(str(t) for t in tags), "full": full, "wins": wins}
+
+
+def mango_main(path, mon):
+    last = None
+    while True:
+        try:
+            v = mango_view(hypr_ask(path, "get all-clients\n").get("clients") or [], hypr_ask(path, "get all-monitors\n").get("monitors") or [], mon, 0)
+            if v and v != last:
+                last = v
+                print(json.dumps(v), flush=True)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             time.sleep(1)
         time.sleep(0.125)
 
@@ -269,6 +301,8 @@ def main(a):
             pass
     if os.environ.get("NIRI_SOCKET"):
         niri_main(mon, room)
+    if os.environ.get("MANGO_INSTANCE_SIGNATURE"):
+        mango_main(os.environ["MANGO_INSTANCE_SIGNATURE"], mon)
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
     run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
     if sig:

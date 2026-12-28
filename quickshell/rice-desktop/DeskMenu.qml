@@ -110,7 +110,7 @@ Scope {
         // niri's overview: this layer is part of every workspace, so each one is a pane of light glass on the blurred wallpaper
         Rectangle {
             anchors.fill: parent; anchors.margins: 1
-            visible: opacity > 0.01; opacity: Wm.overview ? 1 : 0
+            visible: opacity > 0.01; opacity: Wm.niri && Wm.overview ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             radius: Look.sq ? 0 : 30; color: Qt.rgba(1, 1, 1, 0.13); border.width: 3; border.color: Qt.rgba(1, 1, 1, 0.24)
         }

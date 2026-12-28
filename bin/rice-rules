@@ -45,6 +45,10 @@ def niri():
     return bool(os.environ.get("NIRI_SOCKET"))
 
 
+def mango():
+    return bool(os.environ.get("MANGO_INSTANCE_SIGNATURE")) and not niri()
+
+
 def clean_ws(v):
     v = str(v or "").strip()
     return v if re.match(r"^[A-Za-z0-9_\-]{1,24}$", v) else ""
@@ -191,6 +195,9 @@ def apply(c=None):
         if os.access(BIN + "/rice-niri", os.X_OK):
             run([BIN + "/rice-niri", "apply"], timeout=30)
         return
+    if mango():               # (its own window rules do all of it, the workspace too: rice-mango writes them)
+        run([BIN + "/rice-mango", "apply"], timeout=30)
+        return
     os.makedirs(os.path.dirname(LUA), exist_ok=True)
     new = lua_text(c)
     old = open(LUA).read() if os.path.exists(LUA) else ""
@@ -206,6 +213,12 @@ def windows():
         try:
             for w in json.loads(run(["niri", "msg", "-j", "windows"]) or "[]"):
                 out.append({"cls": w.get("app_id") or "", "title": w.get("title") or ""})
+        except Exception:
+            pass
+    elif mango():
+        try:
+            for w in json.loads(run(["mmsg", "get", "all-clients"]) or "{}").get("clients") or []:
+                out.append({"cls": w.get("appid") or "", "title": w.get("title") or ""})
         except Exception:
             pass
     else:
@@ -402,6 +415,7 @@ def main(a):
     if cmd == "list":
         c = load()
         c["niri"] = niri()
+        c["mango"] = mango()
         c["game_rx"] = GAME_RX
         print(json.dumps(c))
     elif cmd == "save" and len(a) > 1:

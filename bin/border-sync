@@ -3,10 +3,11 @@
 [ -f "$HOME/.config/rice/border-custom" ] && exit 0
 f="$HOME/.config/hypr/border-colors.txt"
 [ -f "$f" ] || exit 0
-# niri: the colors are part of its config (rice-niri reads border-colors.txt)
-if [ "$("$HOME/.local/bin/rice-wm" 2>/dev/null)" = niri ]; then
-  exec "$HOME/.local/bin/rice-niri" apply
-fi
+# niri and mango: the colors are part of their config (rice-niri, rice-mango read border-colors.txt)
+case "$("$HOME/.local/bin/rice-wm" 2>/dev/null)" in
+  niri) exec "$HOME/.local/bin/rice-niri" apply ;;
+  mango) exec "$HOME/.local/bin/rice-mango" apply ;;
+esac
 c1=$(sed -n 1p "$f" | tr -d '# \r')
 c2=$(sed -n 2p "$f" | tr -d '# \r')
 # the file is pushed through hyprctl eval as Lua: only a plain hex color may go in

@@ -36,13 +36,14 @@ if [ "${GENTOO_SOURCED:-0}" != 1 ] && [ "$GENTOO_SELF" = "$0" ]; then
     case "$a" in
       --pretend|-p|--dry-run) DRY_RUN=1 ;;
       --no-upgrade) NO_UPGRADE=1 ;;
-      --niri) WM=niri ;; --both) WM=both ;;
+      --niri) WM=niri ;; --both) WM=both ;; --mango) WM=mango ;; --all) WM=hyprland+niri+mango ;;
       -h|--help) sed -n '2,22p' "$GENTOO_SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) echo "unknown option: $a (see --help)"; exit 2 ;;
     esac
   done
-  has_hypr() { [ "$WM" = hyprland ] || [ "$WM" = both ]; }
-  has_niri() { [ "$WM" = niri ] || [ "$WM" = both ]; }
+  has_hypr() { case "+$WM+" in *+hyprland+*|+both+) return 0 ;; esac; return 1; }
+  has_niri() { case "+$WM+" in *+niri+*|+both+) return 0 ;; esac; return 1; }
+  has_mango() { case "+$WM+" in *+mango+*) return 0 ;; esac; return 1; }
   GENTOO_ALONE=1
 else
   GENTOO_ALONE=0
@@ -54,6 +55,7 @@ GENTOO_DESKTOP=(gui-apps/hyprlock gui-apps/hypridle gui-apps/hyprsunset "sys-aut
                 sys-apps/xdg-desktop-portal sys-apps/xdg-desktop-portal-gtk dev-qt/qtwayland)
 GENTOO_HYPR=(gui-wm/hyprland gui-libs/xdg-desktop-portal-hyprland)
 GENTOO_NIRI=(gui-wm/niri gui-apps/xwayland-satellite sys-apps/xdg-desktop-portal-gnome x11-misc/gammastep)
+GENTOO_MANGO=(gui-wm/mangowm x11-base/xwayland gui-apps/wlr-randr gui-libs/xdg-desktop-portal-wlr x11-misc/gammastep)
 GENTOO_SHELL=(gui-apps/quickshell dev-qt/qtmultimedia dev-qt/qtsvg dev-qt/qtdeclarative
               "gui-apps/awww|gui-apps/swww" media-sound/cava
               x11-terms/kitty app-shells/fish app-misc/fastfetch gnome-base/nautilus x11-misc/matugen)
@@ -68,7 +70,7 @@ GENTOO_FONTS=(media-fonts/jetbrains-mono media-fonts/noto media-fonts/noto-emoji
               "media-fonts/symbols-nerd-font|media-fonts/nerd-fonts-symbols|media-fonts/nerdfonts")
 GENTOO_LOOK=(x11-themes/papirus-icon-theme "x11-themes/adw-gtk3|x11-themes/adw-gtk-theme" x11-themes/adwaita-icon-theme
              x11-themes/gnome-themes-standard "x11-themes/bibata-xcursors|x11-themes/bibata-cursor-theme")
-# without systemd: the seat (Hyprland and niri need elogind or seatd)
+# without systemd: the seat (Hyprland, niri and MangoWM need elogind or seatd)
 GENTOO_NOSYSTEMD=(sys-auth/elogind)
 # the shell cannot start without these: said loudly when they cannot be found
 GENTOO_MUST=(gui-apps/quickshell)
@@ -147,6 +149,7 @@ gentoo_wanted() {
   local list=("${GENTOO_DESKTOP[@]}" "${GENTOO_SHELL[@]}" "${GENTOO_TOOLS[@]}" "${GENTOO_FONTS[@]}" "${GENTOO_LOOK[@]}")
   if declare -F has_hypr >/dev/null && has_hypr; then list+=("${GENTOO_HYPR[@]}"); fi
   if declare -F has_niri >/dev/null && has_niri; then list+=("${GENTOO_NIRI[@]}"); fi
+  if declare -F has_mango >/dev/null && has_mango; then list+=("${GENTOO_MANGO[@]}"); fi
   [ "$INIT_SYS" = systemd ] || list+=("${GENTOO_NOSYSTEMD[@]}")
   # V6.83: the extras you left out (Choose what to install, --skip=, --minimal)
   local w d keep=()
@@ -320,7 +323,7 @@ gentoo_services() {
   if [ "$INIT_SYS" = openrc ]; then
     svc_on "D-Bus (OpenRC)" dbus dbus
     if gentoo_installed sys-auth/elogind; then
-      task "elogind at boot (the seat Hyprland and niri need)" sudo rc-update add elogind boot || true
+      task "elogind at boot (the seat the window manager needs)" sudo rc-update add elogind boot || true
     fi
   fi
   if gentoo_installed net-misc/networkmanager; then

@@ -12,7 +12,9 @@ Item {
     // with blur on, Hyprland blurs every pixel of the layer that is more opaque than the rule's ignore_alpha (0.1 to 0.3);
     // a strong shadow crossed it and left a lighter square of blur past the rounded corners. It is kept below that.
     readonly property real amp: Look.blur ? Math.min(strength * 0.16, 0.026) : strength * 0.16
-    visible: on && strength > 0.01
+    // (keep: it lies on the wallpaper, where nothing is blurred by the window manager)
+    property bool keep: false
+    visible: on && strength > 0.01 && (keep || !Look.blursAll)
     Repeater {
         model: 6
         delegate: Rectangle {

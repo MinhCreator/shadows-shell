@@ -55,7 +55,7 @@ Item {
                                 T { id: lt; anchors.centerIn: parent; text: I18n.t("MIT license"); font.pixelSize: 12; color: M3.inkPrimaryC } }
                         }
                         T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 12; color: M3.inkPrimaryC
-                            text: I18n.t("A Hyprland and niri desktop with its own bar with a dynamic island, launcher, dock, widgets and this Settings app. Made by shadow.") }
+                            text: I18n.t("A desktop for Hyprland, niri and MangoWM with its own bar with a dynamic island, launcher, dock, widgets and this Settings app. Made by shadow.") }
                         Row {
                             spacing: 8
                             topPadding: 4

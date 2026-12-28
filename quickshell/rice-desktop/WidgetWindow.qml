@@ -117,8 +117,8 @@ PanelWindow {
         if (Desk.t >= Desk.total && !editing) bornA.start()
         // Hyprland tells us when you click outside this widget. Made on the fly, so a Quickshell without Hyprland
         // support only loses this one nicety instead of failing to load the whole shell.
-        // (niri has no focus grab: there a click outside ends the typing through the mask instead)
-        if (keys && !Wm.niri) {
+        // (niri and MangoWM have no focus grab: there a click outside ends the typing through the mask instead)
+        if (keys && Wm.hypr) {
             try {
                 grab = Qt.createQmlObject('import Quickshell.Hyprland\nHyprlandFocusGrab { property var win; windows: [win]; active: false; onCleared: win.releaseKeys() }', w, "focusgrab")
                 grab.win = w
@@ -175,6 +175,22 @@ PanelWindow {
 
         // V8.40: glass in Edit mode too: the soft wallpaper that lies under the widget, cut out by what the widget draws (as
         // Hyprland does it for the layer: where it is more than a hint)
+        // V9.7.1: MangoWM blurs behind the bar and the menus, but nothing that lies on the wallpaper: its widgets take the same
+        // glass, from the wallpaper itself
+        readonly property bool ownGlass: Wm.mango && !w.full && !w.passive && Look.blur && !Look.flat && Look.wallPath !== "" && w.bw > 0 && w.bh > 0 && w.bgv * Look.widgetAlpha > 0.05
+        Loader {
+            active: holder.ownGlass
+            z: -2; width: holder.width; height: holder.height
+            sourceComponent: Item {
+                readonly property real sk: 480 / Math.max(1, w.bw)
+                Image { id: si; visible: false; width: 480; height: Math.max(1, Math.round(w.bh * 480 / Math.max(1, w.bw))); source: "file://" + Look.wallPath; sourceSize.width: 480; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+                MultiEffect { id: se; visible: false; width: si.width; height: si.height; source: si; autoPaddingEnabled: false; blurEnabled: true; blurMax: 32; blur: 0.8; saturation: 0.2; layer.enabled: true }
+                ShaderEffectSource { id: om; anchors.fill: parent; visible: false; sourceItem: inner; live: true }
+                ShaderEffectSource { id: op; anchors.fill: parent; visible: false; sourceItem: se
+                    sourceRect: Qt.rect(w.px * parent.sk, w.py * parent.sk, Math.max(1, w.dispW * parent.sk), Math.max(1, w.dispH * parent.sk)) }
+                MultiEffect { anchors.fill: parent; visible: si.status === Image.Ready; source: op; autoPaddingEnabled: false; maskEnabled: true; maskSource: om; maskThresholdMin: 0.2; maskSpreadAtMin: 0.3 }
+            }
+        }
         Loader {
             active: w.full && Look.editSoft !== null && holder.Window.window !== null && holder.Window.window === Look.editSoft.Window.window && w.bgv * Look.widgetAlpha > 0.05
             z: -2; width: holder.width; height: holder.height

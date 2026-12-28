@@ -13,7 +13,7 @@ Item {
     readonly property var lv: st.live || ({ state: "", steps: [] })
     readonly property bool running: starting || lv.state === "running"
     readonly property bool broken: st.installed && st.on && !st.ok && !running
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
+    readonly property bool niri: Wmk.told
     readonly property bool can: known && st.why === ""
 
     Process {
@@ -96,7 +96,7 @@ Item {
                 x: 26; anchors.verticalCenter: parent.verticalCenter; width: parent.width - cv.width - 44; spacing: 10
                 T { kind: "title"; text: I18n.t("Infinite Desktop"); font.pixelSize: 26; font.weight: Font.Medium }
                 T { kind: "reading"; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 13; color: M3.inkDim
-                    text: !page.known ? "" : page.niri ? I18n.t("Hyprland only. niri has an endless strip of windows of its own.")
+                    text: !page.known ? "" : Wmk.mango ? I18n.t("Hyprland only: it is a set of plugins for it.") : page.niri ? I18n.t("Hyprland only. niri has an endless strip of windows of its own.")
                         : page.st.why === "version" ? I18n.t("It needs Hyprland 0.57 and you have %1. Its plugins fit one version only.", page.st.version)
                         : page.st.why === "nixos" ? I18n.t("On NixOS, Hyprland plugins come from your configuration, so this page cannot install it.")
                         : page.st.why === "hyprland" ? I18n.t("Hyprland does not answer.")

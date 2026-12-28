@@ -426,9 +426,9 @@ FloatingWindow {
         }
     }
 
-    // Hyprland or niri (the page of window settings is named after the one that runs)
-    readonly property bool niri: !!Quickshell.env("NIRI_SOCKET")
-    readonly property string wmLabel: niri ? "niri" : "Hyprland"
+    // Hyprland, niri or MangoWM (the page of window settings is named after the one that runs)
+    readonly property bool niri: Wmk.niri
+    readonly property string wmLabel: Wmk.name
     // a page without a name is gone (its number stays, so the numbers of the others, which keys and scripts use, do not move)
     readonly property var pages: [
         { name: "Home", icon: "\uf015" },
@@ -508,7 +508,7 @@ FloatingWindow {
         23: "The language of your keys and how they repeat", 25: "Gaps, borders, corners and shadows", 26: "Dates, numbers and units", 28: "Size, place and refresh rate", 29: "Terminal, shell and your file manager",
         30: "Every key, and your own", 31: "The language of the shell", 34: "The whole desktop in one click", 36: "Where and how each app opens", 41: "Cleaning up, health and battery",
         42: "A desktop without edges", 43: "Frames a second over your game", 44: "Your keys, for videos and streams", 45: "How long you use what", 46: "Things you can switch on",
-        47: "See-through, letters and cursor, with a live preview", 48: "Another icon for any app, and apps of your own", 49: "What is all right, what is not, and a button for it", 50: "Hyprland, niri and what else is here",
+        47: "See-through, letters and cursor, with a live preview", 48: "Another icon for any app, and apps of your own", 49: "What is all right, what is not, and a button for it", 50: "Hyprland, niri, MangoWM and what else is here",
         51: "Videos as your wallpaper", 52: "Where your pictures come from", 53: "How a new wallpaper comes in", 54: "Who sets the wallpaper, SUPER + W and the login",
         55: "How this window moves", 56: "Stiffness and damping, the way things bounce", 57: "For changes with a fixed duration", 58: "From a quick tap to a whole screen", 59: "Throw the shape and let go",
         60: "Blur, color and the card on top", 61: "One click writes the report", 62: "Copies, packages and the way back", 63: "Lights, snow and a wallpaper for the season" })

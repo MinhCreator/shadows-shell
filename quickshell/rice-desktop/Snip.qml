@@ -97,7 +97,7 @@ PanelWindow {
             sn.wins = []; sn.hoverWin = -1; sn.busy = false
             sn.open = true; sn.t = 1
             ack.running = true
-            if (Wm.hypr) winsProc.running = true
+            if (!Wm.niri) winsProc.running = true
             editProc.running = true
             if (sn.mode === "screen") sn.pickScreen()
             focusT.restart()
@@ -125,11 +125,20 @@ PanelWindow {
     }
     Process {
         id: winsProc
-        command: ["bash", "-c", "printf '{\"m\":%s,\"c\":%s}' \"$(hyprctl -j monitors)\" \"$(hyprctl -j clients)\""]
+        command: Wm.mango ? ["bash", "-c", "printf '{\"m\":%s,\"c\":%s}' \"$(mmsg get all-monitors)\" \"$(mmsg get all-clients)\""]
+                          : ["bash", "-c", "printf '{\"m\":%s,\"c\":%s}' \"$(hyprctl -j monitors)\" \"$(hyprctl -j clients)\""]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const j = JSON.parse(text)
+                    if (Wm.mango) {
+                        const s = j.m.monitors.find(x => x.name === sn.outName) || j.m.monitors.find(x => x.active)
+                        const w = j.c.clients.filter(c => c.is_visible && !c.is_minimized && c.monitor === s.name && c.width > 4)
+                        w.sort((a, b) => (b.is_floating - a.is_floating) || (b.is_focused - a.is_focused) || (Wm.recent.indexOf(a.id) - Wm.recent.indexOf(b.id)))
+                        sn.wins = w.map(c => ({ x: c.x - s.x, y: c.y - s.y, w: c.width, h: c.height, title: c.title || c.appid || "", app: c.appid || "" }))
+                        if (sn.mode === "window" && sn.mx >= 0) sn.hoverAt(sn.mx, sn.my)
+                        return
+                    }
                     const m = j.m.find(x => x.name === sn.outName) || j.m.find(x => x.focused)
                     if (!m) return
                     const ws = [m.activeWorkspace ? m.activeWorkspace.id : -1, m.specialWorkspace ? m.specialWorkspace.id : 0]
@@ -162,7 +171,7 @@ PanelWindow {
         glide = true; setSel(0, 0, 0, 0)
     }
     function setMode(m) {
-        if (m === "window" && !Wm.hypr) return
+        if (m === "window" && Wm.niri) return
         if (m === "color" && rec) return
         mode = m
         Sfx.play("click")
@@ -389,7 +398,7 @@ PanelWindow {
         property string icon: ""
         property string glyph: ""
         readonly property bool on: sn.mode === m
-        enabled: m !== "window" || Wm.hypr
+        enabled: m !== "window" || !Wm.niri
         opacity: enabled ? 1 : 0.35
         height: 44; radius: Look.sq ? 0 : (22)
         width: on ? mbRow.implicitWidth + 32 : 48

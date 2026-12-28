@@ -57,11 +57,20 @@ option, dispatcher or rule against Hyprland's source (`src/config/values/ConfigV
 newer niri has is only written for that version), checks it with `niri validate`, and falls back to a safer config
 when it does not pass. Your own niri settings go in `~/.config/niri/user.kdl`.
 
+## MangoWM
+
+`rice-mango apply` writes `~/.config/mango/config.conf` the same way. It asks `mango -p` about every line: one that an
+older MangoWM does not know is commented out, a key that works once for each press becomes a plain one before 0.19. A
+key used in `~/.config/mango/user.conf` is left out of the shell's. The shell hears about windows and workspaces from
+`mmsg watch` (`Wm.qml`), asks with `mmsg get` and acts with `mmsg dispatch`. MangoWM blurs behind a whole layer, so what
+draws over the full screen is in `CLEAR` in `rice-mango` (a new one has to be added there), and the widgets draw their
+own glass from the wallpaper.
+
 ## The desktop shell (rice-desktop)
 
 `shell.qml` starts everything; most parts are loaded only while they are on or open (`LazyLoader`, `LazyPanel`).
-Singletons hold what many parts share: `Look` (theme, blur, shadows, Minimal mode), `Player` (music), `Wm` (Hyprland
-or niri: workspaces, windows), `BarSvc`, `Fonts`, `Icons`, `Tr` (translations from `lang/*.json`).
+Singletons hold what many parts share: `Look` (theme, blur, shadows, Minimal mode), `Player` (music), `Wm` (Hyprland,
+niri or MangoWM: workspaces, windows), `BarSvc`, `Fonts`, `Icons`, `Tr` (translations from `lang/*.json`).
 
 Two rules that kept the shell from crashing:
 - Never keep a Quickshell object (a `Toplevel`, a `DesktopEntry`) inside a JS object or array that outlives it.
@@ -71,7 +80,7 @@ Two rules that kept the shell from crashing:
 ## Install and update
 
 `install.sh` (the TUI in `install/lib/ui.sh`): packages per distro (`install/lib/distro.sh`, Gentoo in
-`install/gentoo.sh`), then the files (`put`/`copy_tree`: a file you edited is kept, the new one goes next to it as
+`install/gentoo.sh`, Debian, Ubuntu and openSUSE in `install/native.sh`, what is built there in `install/build.sh`), then the files (`put`/`copy_tree`: a file you edited is kept, the new one goes next to it as
 `.rice-update`), then each part sets itself up. Every file of yours it replaces or changes goes to
 `~/.config/darkshadows-shell-backup-<time>/` first. `rice-update` and Settings > Update Center run
 `install.sh --update`. `rice-uninstall` takes it all off again.

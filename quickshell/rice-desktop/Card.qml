@@ -21,7 +21,7 @@ Rectangle {
     border.color: pal ? pal.edge : Look.veil(0.10 * k)
     Frame { opacity: parent.k > 0.02 ? 1 : 0 }      // V4.98 Minimal mode
     // a soft shadow under the card (Settings > Desktop > Windows > Shell shadows)
-    Shadow { z: -1; anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius); on: Look.shadows && Look.shadowWidgets && parent.k > 0.02 && parent.color.a > 0.05
+    Shadow { keep: true; z: -1; anchors.fill: parent; radius: Look.sq ? 0 : (parent.radius); on: Look.shadows && Look.shadowWidgets && parent.k > 0.02 && parent.color.a > 0.05
         size: Look.shadowSize * 0.8; strength: Look.shadowStrength * 0.8 }
     // a soft light along the top edge of the glass
     Rectangle {

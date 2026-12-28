@@ -7,6 +7,10 @@ Singleton {
     id: look
     // blurred wallpaper behind the cards (Settings > Widgets > Blur)
     property bool blur: true
+    // V9.7.1: the wallpaper of the widgets' screen (MangoWM: their glass is made from it), and: the window manager blurs
+    // wherever a panel draws anything at all (MangoWM), so a soft shadow around it would turn into a blurred edge
+    property string wallPath: ""
+    property bool blursAll: false
     // how strong the widget cards are, for all widgets (Settings > Widgets > Transparency): 1 solid .. 0.2 see-through
     property real widgetAlpha: 1
     // Edit mode: every widget is drawn inside the editor's own window (EditorWindow.qml) while you edit. Before, each one

@@ -253,8 +253,9 @@ def apply(c, had_bar=None, reload_wm=True):
     if c.get("migrated") and changed:
         reload_wm = True
     if reload_wm:
-        if q([BIN + "/rice-wm"]).strip() == "niri":
-            q([BIN + "/rice-niri", "apply"], timeout=30)
+        wm = q([BIN + "/rice-wm"]).strip()
+        if wm in ("niri", "mango"):
+            q([BIN + "/rice-" + wm, "apply"], timeout=30)
         elif changed:
             q([BIN + "/rice-wm", "reload"], timeout=20)
             # the wallpaper colors of the frame (border-sync sets them again after a reload)

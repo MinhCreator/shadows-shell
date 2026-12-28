@@ -345,7 +345,7 @@ def installer_changes(r):
         up = subprocess.run(["git", "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"], cwd=r,
                             capture_output=True, text=True).stdout.strip() or "origin/main"
         d = subprocess.run(["git", "diff", "--name-only", "HEAD", up, "--", "install.sh", "install/lib",
-                            "install/patches", "bin"], cwd=r, capture_output=True, text=True, timeout=30)
+                            "install/patches", "install/native.sh", "install/build.sh", "install/gentoo.sh", "bin"], cwd=r, capture_output=True, text=True, timeout=30)
         return d.stdout.split() if d.returncode == 0 else []
     except Exception:
         return []

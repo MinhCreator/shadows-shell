@@ -33,7 +33,7 @@ Column {
     T { text: I18n.t("Your own keybinds"); font.pixelSize: 15; font.bold: true }
     T {
         width: parent.width
-        text: Quickshell.env("NIRI_SOCKET") ? I18n.t("Run any command with a key combination. niri takes changes at once.") : I18n.t("Run any command with a key combination. Removing one takes effect after Reload Hyprland.")
+        text: Wmk.told ? I18n.t("Run any command with a key combination. %1 takes changes at once.", Wmk.name) : I18n.t("Run any command with a key combination. Removing one takes effect after Reload Hyprland.")
         color: M3.inkDim
         font.pixelSize: 12
         wrapMode: Text.WordWrap
@@ -112,7 +112,13 @@ Column {
     Flow {
         width: parent.width; spacing: 6
         Repeater {
-            model: page.niri ? [] : [
+            model: page.niri ? [] : Wmk.mango ? [
+                { n: "Minimize the window", c: "~/.local/bin/rice-win minimize" }, { n: "Bring back a minimized window", c: "~/.local/bin/rice-win restore" },
+                { n: "Fullscreen", c: "mmsg dispatch togglefullscreen" }, { n: "Maximize (keep the bar)", c: "mmsg dispatch togglemaximizescreen" },
+                { n: "Web browser", c: "~/.local/bin/rice-browser open" }, { n: "Close the window", c: "mmsg dispatch killclient" },
+                { n: "Float / tile", c: "mmsg dispatch togglefloating" }, { n: "Pin on every workspace", c: "mmsg dispatch toggleglobal" },
+                { n: "Windows in a row that scrolls", c: "mmsg dispatch setlayout,scroller" }, { n: "Windows as a grid", c: "mmsg dispatch setlayout,grid" },
+                { n: "Screenshot tool", c: "~/.local/bin/rice-hotcorner shot region" }, { n: "Files", c: "xdg-open ~" } ] : [
                 { n: "Minimize the window", c: "~/.local/bin/rice-win minimize" }, { n: "Bring back a minimized window", c: "~/.local/bin/rice-win restore" },
                 { n: "Stack windows (tabs)", c: "~/.local/bin/rice-win stack" }, { n: "Fullscreen", c: "hyprctl dispatch fullscreen 0" }, { n: "Maximize (keep the bar)", c: "hyprctl dispatch fullscreen 1" },
                 { n: "Web browser", c: "~/.local/bin/rice-browser open" },

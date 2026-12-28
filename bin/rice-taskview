@@ -27,6 +27,10 @@ def niri():
     return bool(os.environ.get("NIRI_SOCKET"))
 
 
+def mango():
+    return bool(os.environ.get("MANGO_INSTANCE_SIGNATURE")) and not niri()
+
+
 def run(cmd, timeout=4):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -170,6 +174,29 @@ def data_niri():
     return {"wm": "niri", "w": lw, "h": lh, "active": foc.get("idx", 1), "used": used, "wins": wins}
 
 
+def data_mango():
+    mons = (js(["mmsg", "get", "all-monitors"]) or {}).get("monitors") or []
+    mon = next((m for m in mons if m.get("active")), mons[0] if mons else {})
+    lw, lh = max(1, mon.get("width", 1920)), max(1, mon.get("height", 1080))
+    wins = []
+    for c in (js(["mmsg", "get", "all-clients"]) or {}).get("clients") or []:
+        tags = [t for t in c.get("tags") or [] if t]
+        if c.get("monitor") != mon.get("name") or not tags or c.get("is_minimized") or c.get("is_swallowedby"):
+            continue
+        # (a window can be on more than one workspace: it is shown on the one you are on, else on its first)
+        act = [t for t in tags if t in (mon.get("active_tags") or [])]
+        wins.append({"id": c["id"], "ws": (act or tags)[0], "x": (c["x"] - mon.get("x", 0)) / lw, "y": (c["y"] - mon.get("y", 0)) / lh,
+                     "w": c["width"] / lw, "h": c["height"] / lh, "cls": c.get("appid") or "", "title": c.get("title") or "",
+                     "order": 0, "float": bool(c.get("is_floating")), "full": bool(c.get("is_fullscreen"))})
+    # the order of last use: mango lists the windows that way, the one you are in first
+    foc = (mon.get("active_client") or {}).get("id")
+    wins.sort(key=lambda w: w["id"] != foc)
+    for i, w in enumerate(wins):
+        w["order"] = i
+    a = [t for t in mon.get("active_tags") or [] if t]
+    return {"wm": "mango", "w": lw, "h": lh, "active": a[0] if a else 1, "used": sorted({w["ws"] for w in wins}), "wins": wins}
+
+
 def main(a):
     cmd = a[1] if len(a) > 1 else "overview"
     if cmd in ("overview", "toggle"):
@@ -181,12 +208,14 @@ def main(a):
     elif cmd == "commit":
         tell("commit")
     elif cmd == "data":
-        d = data_niri() if niri() else data_hypr()
+        d = data_niri() if niri() else data_mango() if mango() else data_hypr()
         d["cfg"] = cfg()
         print(json.dumps(d))
     elif cmd == "focus" and len(a) > 2:
         if niri():
             run(["niri", "msg", "action", "focus-window", "--id", a[2]])
+        elif mango():
+            run(["mmsg", "dispatch", "focusid", "client," + a[2]])
         else:
             w = addr(a[2])
             if w:
@@ -194,6 +223,8 @@ def main(a):
     elif cmd == "close" and len(a) > 2:
         if niri():
             run(["niri", "msg", "action", "close-window", "--id", a[2]])
+        elif mango():
+            run(["mmsg", "dispatch", "killclient", "client," + a[2]])
         else:
             w = addr(a[2])
             if w:
@@ -201,6 +232,9 @@ def main(a):
     elif cmd == "move" and len(a) > 3:
         if niri():
             run(["niri", "msg", "action", "move-window-to-workspace", "--window-id", a[2], "--focus", "false", a[3]])
+        elif mango():
+            if a[3].isdigit():
+                run(["mmsg", "dispatch", "tagsilent," + a[3], "client," + a[2]])
         else:
             w, n = addr(a[2]), str(a[3])
             if w and n.replace("-", "").replace("_", "").isalnum():
@@ -211,6 +245,9 @@ def main(a):
     elif cmd == "ws" and len(a) > 2:
         if niri():
             run(["niri", "msg", "action", "focus-workspace", a[2]])
+        elif mango():
+            if a[2].isdigit():
+                run(["mmsg", "dispatch", "view,%s,0" % a[2]])
         else:
             n = str(a[2])
             if n.replace("-", "").replace("_", "").replace("+", "").isalnum():
@@ -228,7 +265,7 @@ def main(a):
             except ValueError:
                 pass
         put(c)
-        if k == "super" and not niri() and shutil.which("hyprctl"):
+        if k == "super" and not niri() and not mango() and shutil.which("hyprctl"):
             run(["hyprctl", "eval", "if RiceTask then RiceTask.super(%s) end" % ("true" if c["super"] else "false")])
     else:
         sys.stderr.write(__doc__)

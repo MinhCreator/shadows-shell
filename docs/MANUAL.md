@@ -1,6 +1,6 @@
 # Manual install
 
-For a distro the installer has no package step for (Chimera Linux, Void, Alpine, Debian, openSUSE ...), or when you
+For a distro the installer has no package step for (Void, Alpine ...), or when you
 want to pick every piece yourself. There are two ways:
 
 - **A. Packages by hand, files by the installer** (recommended). You install the programs, then
@@ -20,7 +20,7 @@ The shell does not start, or a main part of it does not work, without these.
 
 | What | Command it gives | Notes |
 | --- | --- | --- |
-| Hyprland **0.55 or newer** (or niri) | `Hyprland` / `niri` | the config is written in Lua, which needs 0.55. niri: blur needs 26.04 |
+| Hyprland **0.55 or newer** (or niri, or MangoWM 0.18) | `Hyprland` / `niri` / `mango` | the config is written in Lua, which needs 0.55. niri: blur needs 26.04 |
 | Quickshell | `qs` | with Qt 6 Declarative, SVG, Multimedia and Wayland. Not packaged? Build it: quickshell.org |
 | awww | `awww` | the wallpaper daemon (it was called swww) |
 | matugen | `matugen` | the colors from the wallpaper. A release binary works: put it in `~/.local/bin` |
@@ -47,7 +47,7 @@ Each one adds a feature; without it that one feature is missing.
 | ffmpeg, ImageMagick | thumbnails, the wallpaper picker, the login screen picture |
 | zenity | file pickers of the scripts |
 | upower, power-profiles-daemon | the battery and power modes |
-| hyprsunset (niri: gammastep) | night light |
+| hyprsunset (niri, MangoWM: gammastep) | night light |
 | xdg-user-dirs, xdg-utils | your Pictures folder, default apps |
 | Papirus icons, adw-gtk theme, a cursor (Bibata) | the look of GTK apps; `rice-cursor` can download cursors |
 
@@ -66,14 +66,11 @@ all of them); it then does not copy their configs either.
 | `pavucontrol` | the volume mixer window |
 | `mpvpaper` | live (video) wallpapers |
 
-### Chimera Linux
-- Install with `apk add`. When you do not know a package name, ask for the command: `apk add cmd:jq cmd:grim cmd:slurp`.
-- Chimera's core tools come from FreeBSD. The scripts need a few that are not there by default: check with
-  `command -v flock setsid timeout sha256sum`, and add what is missing (`apk add cmd:flock` ...).
-- Chimera has no systemd. It starts your D-Bus session and user services by itself (turnstile). Check in a terminal
-  that `echo $DBUS_SESSION_BUS_ADDRESS` prints something. If it is empty, start Hyprland with `dbus-run-session Hyprland`.
-- Quickshell and awww may not be packaged: build them from source (both are a CMake or Cargo build), or check
-  `apk search quickshell`.
+### Chimera Linux and FreeBSD: not yet
+Chimera packages Quickshell, niri, awww, kitty and cava, but no matugen, Hyprland, hypridle or fish. The bigger part:
+its commands are FreeBSD's (`sed`, `stat`, `date`), and the shell's scripts are written for GNU's. FreeBSD has the
+window managers and Quickshell as ports, but the shell reads the battery, the sound, the network and the sessions the
+Linux way (`/sys`, PipeWire, NetworkManager, logind). On neither of them the shell runs today.
 
 ## 2A. The files, with the installer
 ```bash
@@ -135,7 +132,7 @@ Log out, start Hyprland and press `SUPER + U`. Hyprland starts the bar, the widg
 (the `hl.exec_cmd` lines at the top of `~/.config/hypr/hyprland.lua`).
 
 niri instead of Hyprland: copy everything the same way and run `rice-niri apply`, which writes
-`~/.config/niri/config.kdl` (your own niri settings go in `~/.config/niri/user.kdl`).
+`~/.config/niri/config.kdl` (your own niri settings go in `~/.config/niri/user.kdl`). MangoWM: `rice-mango apply`, `~/.config/mango/config.conf` and `user.conf`.
 
 ## Updating
 - Installed with 2A: `rice-update`, or Settings > Update Center.

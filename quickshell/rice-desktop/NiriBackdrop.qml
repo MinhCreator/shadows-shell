@@ -3,14 +3,14 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
 
-// niri only: the overview's backdrop (SUPER + Tab) is your wallpaper, blurred and a little darker, behind the
+// niri and MangoWM: the overview's backdrop (SUPER + Tab) is your wallpaper, blurred and a little darker, behind the
 // zoomed-out workspaces. A layer rule from rice-niri puts this surface into the backdrop, over the wallpaper itself.
 // V9.2.9: only there while the overview is open (it comes in softly over the sharp wallpaper): no memory and no work else.
 PanelWindow {
     screen: Mon.screen
     id: bd
     property string path: ""
-    visible: Wm.niri && path !== "" && (Wm.overview || soft.opacity > 0.01)
+    visible: Wm.told && path !== "" && (Wm.overview || soft.opacity > 0.01)
     color: "transparent"
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore

@@ -5,7 +5,7 @@ a window that is not on that screen (a floating one can be far away).
 
   rice-busy [MONITOR]     MONITOR: name like DP-1 (default: the focused one)
 
-Listens to Hyprland's events (or niri's event stream) and prints a line only when the answer changes. The desktop
+Listens to Hyprland's events (or niri's event stream, or mango's) and prints a line only when the answer changes. The desktop
 widgets use it for "Auto-hide widgets" (Settings > Desktop): they hide while windows are open.
 """
 import json
@@ -157,6 +157,54 @@ def niri_main(mon):
         time.sleep(2)
 
 
+def mango_busy(clients, monitors, mon):
+    """tiled (or full screen) windows on the workspace that screen shows"""
+    m = next((x for x in monitors if (x.get("name") == mon if mon else x.get("active"))), monitors[0] if monitors else None)
+    if m is None:
+        return None
+    return any(c.get("monitor") == m.get("name") and c.get("is_visible") and (not c.get("is_floating") or c.get("is_fullscreen")) for c in clients)
+
+
+def mango_ask(what):
+    """one question over mango's own socket (no program started for it)"""
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(3)
+    try:
+        s.connect(os.environ["MANGO_INSTANCE_SIGNATURE"])
+        s.sendall(("get %s\n" % what).encode())
+        out = b""
+        while not out.endswith(b"\n"):
+            d = s.recv(65536)
+            if not d:
+                break
+            out += d
+        return json.loads(out.decode(errors="replace"))
+    finally:
+        s.close()
+
+
+def mango_main(mon):
+    """mango says what its windows are whenever one changes; which one is seen, too (is_visible)"""
+    last = None
+    while True:
+        try:
+            p = subprocess.Popen(["mmsg", "watch", "all-clients"], stdout=subprocess.PIPE, text=True)
+            for line in p.stdout:
+                try:
+                    c = json.loads(line).get("clients") or []
+                    m = mango_ask("all-monitors").get("monitors") or []
+                except (ValueError, AttributeError, OSError):
+                    continue
+                b = mango_busy(c, m, mon)
+                if b is not None and b != last:
+                    last = b
+                    print("1" if b else "0", flush=True)
+            p.wait()
+        except OSError:
+            pass
+        time.sleep(2)
+
+
 def sock_path():
     run = os.environ.get("XDG_RUNTIME_DIR", "/run/user/%d" % os.getuid())
     sig = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE", "")
@@ -172,6 +220,8 @@ def main():
     mon = sys.argv[1] if len(sys.argv) > 1 else ""
     if os.environ.get("NIRI_SOCKET"):
         return niri_main(mon)
+    if os.environ.get("MANGO_INSTANCE_SIGNATURE"):
+        return mango_main(mon)
     last = None
 
     def say():

@@ -714,6 +714,8 @@ def apply_term_choice(c):
     # niri: the keys are in its config (rice-niri writes them with rice-term); Hyprland calls rice-term itself
     if os.environ.get("NIRI_SOCKET") and os.access(BIN + "/rice-niri", os.X_OK):
         spawn([BIN + "/rice-niri", "apply"])
+    elif os.environ.get("MANGO_INSTANCE_SIGNATURE") and os.access(BIN + "/rice-mango", os.X_OK):
+        spawn([BIN + "/rice-mango", "apply"])
 
 
 def apply_all(c, force_fetch=False):
@@ -984,6 +986,8 @@ def apply_files_choice(c):
     # niri: SUPER + E is in its config
     if os.environ.get("NIRI_SOCKET") and os.access(BIN + "/rice-niri", os.X_OK):
         spawn([BIN + "/rice-niri", "apply"])
+    elif os.environ.get("MANGO_INSTANCE_SIGNATURE") and os.access(BIN + "/rice-mango", os.X_OK):
+        spawn([BIN + "/rice-mango", "apply"])
     return f
 
 

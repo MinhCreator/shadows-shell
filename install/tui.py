@@ -56,8 +56,10 @@ PL = {
     "Puts the version of this folder in. Your settings and choices stay.": "Wgrywa wersję z tego folderu. Ustawienia i wybory zostają.",
     "Gets the newest version. Your settings and choices stay.": "Pobiera najnowszą wersję. Ustawienia i wybory zostają.", "Go through the pages again and install what you add.": "Przejdź strony jeszcze raz i doinstaluj to, co dodasz.",
     "Writes every file again, also the ones you changed. Yours are backed up first.": "Zapisuje wszystkie pliki od nowa, także te zmienione. Twoje najpierw trafią do kopii.", "A few pages of choices, then it installs by itself.": "Kilka stron wyborów, potem instaluje się samo.", "Leave without changing anything.": "Wyjdź bez żadnych zmian.",
-    "Which window manager carries the shell.": "Na jakim menedżerze okien stoi powłoka.", "A tiling desktop with rich animations. The shell is made on it.": "Kafelkowy pulpit z bogatymi animacjami. Na nim powstaje ta powłoka.",
-    "Windows side by side on an endless strip that you scroll.": "Okna obok siebie na niekończącej się wstędze, którą przewijasz.", "Both of them. You pick one on the login screen.": "Oba. Wybierasz na ekranie logowania.", "Hyprland and niri": "Hyprland i niri",
+    "Which window manager carries the shell. Mark more than one and you pick on the login screen.": "Na jakim menedżerze okien stoi powłoka. Zaznacz więcej niż jeden, a wybierzesz przy logowaniu.", "A tiling desktop with rich animations. The shell is made on it.": "Kafelkowy pulpit z bogatymi animacjami. Na nim powstaje ta powłoka.",
+    "Windows side by side on an endless strip that you scroll.": "Okna obok siebie na niekończącej się wstędze, którą przewijasz.",
+    "Small and quick, with a layout of its own for every workspace.": "Mały i szybki, z osobnym układem dla każdego obszaru.",
+    "not for this release": "nie na to wydanie", "%s is too old for it.": "%s jest na to za stare.", "The shell needs Hyprland 0.55, %s has %s.": "Powłoka potrzebuje Hyprlanda 0.55, a %s ma %s.", "and": "i", "or": "albo", "mark": "zaznacz", "go on": "dalej",
     "installed": "zainstalowany", "will be installed": "zostanie zainstalowany", "recommended": "polecany",
     "What else comes along. You can change all of it later.": "Co jeszcze dochodzi. Wszystko zmienisz też później.",
     "Infinite Desktop": "Infinite Desktop", "Your windows on an endless canvas that you move and zoom. Made by Sarods2D, built on your computer, for Hyprland 0.57. It adds you to the input group: programs you run can then read the keyboard and the mouse.": "Okna na nieskończonym płótnie, które przesuwasz i zoomujesz. Autor: Sarods2D. Kompiluje się u Ciebie, dla Hyprlanda 0.57. Dodaje Cię do grupy input: Twoje programy będą wtedy mogły czytać klawiaturę i mysz.",
@@ -357,8 +359,19 @@ ASK = r'''
 . "$1/install/lib/ui.sh" >/dev/null 2>&1; trap - EXIT; . "$1/install/lib/distro.sh"
 echo "family $FAMILY"; echo "name $DISTRO_NAME"; echo "atomic $FEDORA_ATOMIC"; echo "flavor $DISTRO_FLAVOR"
 for p in "${ARCH_PKGS[@]}"; do echo "arch $p"; done; for p in "${FEDORA_PKGS[@]}"; do echo "fedora $p"; done
-for p in "${PKG_NIRI[@]}"; do echo "niri $p"; done
+for p in "${DEBIAN_PKGS[@]}"; do echo "debian $p"; done; for p in "${SUSE_PKGS[@]}"; do echo "suse $p"; done
+case "$FAMILY" in fedora) N=("${FPKG_NIRI[@]}") M=("${FPKG_MANGO[@]}") ;; debian) N=("${DPKG_NIRI[@]}") M=("${DPKG_MANGO[@]}") ;; suse) N=("${SPKG_NIRI[@]}") M=("${SPKG_MANGO[@]}") ;; *) N=("${PKG_NIRI[@]}") M=("${PKG_MANGO[@]}") ;; esac
+for p in "${N[@]}"; do echo "niri $p"; done; for p in "${M[@]}"; do echo "mango $p"; done
 for e in "${EXTRAS[@]}"; do echo "extra $(extra_field "$e" 0) $(extra_field "$e" 3) $(extra_field "$e" 4)"; done
+'''
+
+# Debian, Ubuntu, openSUSE: what this release is too old for ("hyprland 0.53.3")
+OLD = r'''
+. "$1/install/lib/ui.sh" >/dev/null 2>&1; trap - EXIT; . "$1/install/lib/distro.sh"; ROOT="$1"
+NATIVE_SOURCED=1 . "$1/install/native.sh"
+native_known bash | grep -q . || exit 0
+v="$(native_version hyprland)"; ver_ge "$v" 0.55 || command -v Hyprland >/dev/null 2>&1 || echo "hyprland ${v%%[+-]*}"
+command -v mango >/dev/null 2>&1 || native_can_mango || echo "mango "
 '''
 
 
@@ -367,13 +380,15 @@ class Computer:
         self.version = label(read(ROOT + "/VERSION").lstrip("vV")) or "?"
         self.have = label(read(RICE + "/version").lstrip("vV"))
         self.user = os.environ.get("USER") or out(["id", "-un"])
-        self.family, self.name, self.atomic, self.pk, self.niri_pk, self.ex = "other", "Linux", False, {"arch": [], "fedora": []}, [], {}
+        self.family, self.name, self.atomic, self.pk, self.niri_pk, self.mango_pk, self.ex = "other", "Linux", False, {"arch": [], "fedora": [], "debian": [], "suse": []}, [], [], {}
         for ln in out(["bash", "-c", ASK, "_", ROOT], 20).split("\n"):
             a, _, b = ln.partition(" ")
-            if a in ("arch", "fedora"):
+            if a in self.pk:
                 self.pk[a].append(b)
             elif a == "niri":
                 self.niri_pk.append(b)
+            elif a == "mango":
+                self.mango_pk.append(b)
             elif a == "extra":
                 f = b.split()
                 self.ex[f[0]] = f[1:]
@@ -391,25 +406,43 @@ class Computer:
         self.installed = set()
         if self.family == "arch":
             self.installed = set(out(["pacman", "-Qq"]).split())
-        elif self.family == "fedora":
+        elif self.family in ("fedora", "suse"):
             self.installed = set(out(["rpm", "-qa", "--qf", "%{name}\n"], 20).split())
-        self.source = {"arch": "pacman" + (", AUR" if self.family == "arch" else ""), "fedora": "dnf, COPR", "gentoo": "Portage", "nixos": "nix/module.nix"}.get(self.family, "")
-        self.can = self.family in ("arch", "fedora", "gentoo") and not self.atomic
+        elif self.family == "debian":
+            self.installed = {x.split()[0] for x in out(["dpkg-query", "-W", "-f", "${Package} ${db:Status-Status}\n"], 20).split("\n") if x.endswith(" installed")}
+        self.source = {"arch": "pacman" + (", AUR" if self.family == "arch" else ""), "fedora": "dnf, COPR", "debian": "apt", "suse": "zypper", "gentoo": "Portage", "nixos": "nix/module.nix"}.get(self.family, "")
+        self.can = self.family in ("arch", "fedora", "debian", "suse", "gentoo") and not self.atomic
         self.dm = os.path.basename(os.path.realpath("/etc/systemd/system/display-manager.service")).replace(".service", "") if os.path.exists("/etc/systemd/system/display-manager.service") else ""
         self.hypr = shutil.which("Hyprland") is not None or shutil.which("hyprland") is not None
         self.niri = shutil.which("niri") is not None
-        self.live = "hyprland" if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else "niri" if os.environ.get("NIRI_SOCKET") else ""
+        self.mango = shutil.which("mango") is not None
+        if self.mango:
+            self.installed |= {p.split("|")[0] for p in self.mango_pk[:1]}       # (built by the installer, or under another name)
+        self.too_old = {}
+        if self.family in ("debian", "suse"):
+            for ln in out(["bash", "-c", OLD, "_", ROOT], 60).split("\n"):
+                a, _, b = ln.partition(" ")
+                if a in ("hyprland", "mango"):
+                    self.too_old[a] = b
+        self.live = "mango" if os.environ.get("MANGO_INSTANCE_SIGNATURE") else "hyprland" if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") else "niri" if os.environ.get("NIRI_SOCKET") else ""
 
 
 TERMS = [("kitty", "kitty"), ("foot", "foot"), ("alacritty", "Alacritty"), ("ghostty", "Ghostty"), ("wezterm", "WezTerm")]
 BROWSERS = [("", "the one I have"), ("firefox", "Firefox"), ("chromium", "Chromium"), ("vivaldi", "Vivaldi"), ("epiphany", "GNOME Web")]
 
 
+WMS = [("hyprland", "Hyprland", "A tiling desktop with rich animations. The shell is made on it."),
+       ("niri", "niri", "Windows side by side on an endless strip that you scroll."),
+       ("mango", "MangoWM", "Small and quick, with a layout of its own for every workspace.")]
+
+
 class Choice:
     def __init__(self, pc):
         self.pc = pc
         wm = read(RICE + "/wm")
-        self.wm = wm if wm in ("hyprland", "niri", "both") else "niri" if pc.niri and not pc.hypr else "hyprland"
+        # every window manager you marked, in the order of WMS
+        l = [x for x in ("hyprland", "niri", "mango") if x in re.split(r"[+,]", wm.replace("both", "hyprland+niri"))]
+        self.wms = [x for x in l if x not in pc.too_old] or ["niri" if pc.niri and not pc.hypr or "hyprland" in pc.too_old else "mango" if pc.mango and not pc.hypr else "hyprland"]
         skip = set(read(RICE + "/skip").split())
         self.on = {n: n not in skip for n in pc.ex}
         if not pc.have:
@@ -434,13 +467,20 @@ class Choice:
             s.remove("kitty")
         return s
 
+    def wm_arg(self):
+        return "both" if self.wms == ["hyprland", "niri"] else "+".join(self.wms)
+
+    def wm_names(self, last="and"):
+        n = [dict((a, b) for a, b, _ in WMS)[x] for x in self.wms]
+        return (", ".join(n[:-1]) + " " + T(last) + " " + n[-1]) if len(n) > 1 else n[0]
+
     def extra_pkgs(self):
         o = [self.term] if self.term != "kitty" else []
         if self.browser:
             o.append(self.browser)
         if self.sddm and self.pc.family == "arch":
             o += ["sddm", "qt6-svg", "qt6-declarative"]
-        elif self.sddm and self.pc.family == "fedora":
+        elif self.sddm and self.pc.family in ("fedora", "debian", "suse"):
             o += ["sddm"]
         return o
 
@@ -449,9 +489,11 @@ class Choice:
         pc, l = self.pc, []
         base = list(pc.pk.get(pc.family, []))
         drop = {x for n in self.skip() for x in pc.ex.get(n, [])}
-        if self.wm != "hyprland":
+        if "niri" in self.wms:
             base += pc.niri_pk
-        if self.wm == "niri":
+        if "mango" in self.wms:
+            base += pc.mango_pk
+        if "hyprland" not in self.wms:
             drop |= {"hyprland", "xdg-desktop-portal-hyprland"}
         for p in base + self.extra_pkgs():
             alt = p.split("|")
@@ -637,7 +679,7 @@ class Work(threading.Thread):
             # a folder without git (a downloaded archive) is the new version already: nothing to fetch
             return c + ["--update" if GIT else "--pulled"]
         sk = self.ch.skip()
-        c += ["--yes", "--wm=" + self.ch.wm, "--skip=" + ",".join(sk) if sk else "--all-extras"]
+        c += ["--yes", "--wm=" + self.ch.wm_arg(), "--skip=" + ",".join(sk) if sk else "--all-extras"]
         if self.ch.mode == "reinstall":
             c.append("--reinstall")
         if not self.pkgs():
@@ -706,7 +748,7 @@ class Work(threading.Thread):
             subprocess.Popen(["setsid", "-f", BIN + "/rice-depth", "setup"], stdin=subprocess.DEVNULL, stdout=open(HOME + "/.cache/rice/depth-setup.log", "w"), stderr=subprocess.STDOUT)
         elif not c.depth and not c.pc.have:
             open(RICE + "/no-depth", "w").close()
-        if c.canvas and c.wm != "niri":
+        if c.canvas and "hyprland" in c.wms:
             if c.pc.live == "hyprland":
                 self.heard("▶ Infinite Desktop")
                 if self.run_one(["python3", BIN + "/rice-canvas", "install"]) != 0:
@@ -951,7 +993,6 @@ class App:
             self.go("lang")
 
     # ---- 3 desktop
-    WMS = [("hyprland", "Hyprland", "A tiling desktop with rich animations. The shell is made on it."), ("niri", "niri", "Windows side by side on an endless strip that you scroll."), ("both", "Hyprland and niri", "Both of them. You pick one on the login screen.")]
 
     def art_wm(self, x, y, k, t, on):
         """windows that move the way that desktop moves them"""
@@ -959,12 +1000,16 @@ class App:
         c = ACC if on else FAINT
         W, H = 16, 3
         p = (t * 0.45) % 3
-        if k == "both":
-            k = "hyprland" if (t * 0.25) % 2 < 1 else "niri"
         s.fill(x, y, W, H, (24, 28, 29))
         if k == "hyprland":
             a = 8 + round(4 * smooth(min(1, p)) - 4 * smooth(min(1, max(0, p - 1.5))))
             boxes = [(0, 0, a, 3), (a + 1, 0, W - a - 1, 1), (a + 1, 2, W - a - 1, 1)]
+        elif k == "mango":
+            # one big window and a stack, three columns, the big one on the right: a layout for every workspace
+            w = [[(0, 0, 9, 3), (10, 0, 6, 1), (10, 2, 6, 1)], [(0, 0, 5, 3), (6, 0, 4, 3), (11, 0, 5, 3)], [(7, 0, 9, 3), (0, 0, 6, 1), (0, 2, 6, 1)]]
+            f, n = w[int(p) % 3], w[(int(p) + 1) % 3]
+            q = smooth(max(0, min(1, (p % 1) * 2 - 1)))
+            boxes = [tuple(round(u + (v - u) * q) for u, v in zip(f[i], n[i])) for i in range(3)]
         else:
             o = round(7 * smooth(p % 1)) + 7 * int(p)
             boxes = [((i * 7 - o) % 28 - 7, 0, 6, 3) for i in range(4)]
@@ -975,30 +1020,46 @@ class App:
                     s.fill(x + a, y + by + j, b - a, 1, mix((24, 28, 29), c, 0.85 if i == 0 else 0.38))
 
     def p_desktop(self, t):
-        s, x = self.s, self.X
-        y = self.title("Desktop", "Which window manager carries the shell.")
-        cur = self.cur.setdefault("desktop", [w[0] for w in self.WMS].index(self.ch.wm))
-        for i, (k, n, d) in enumerate(self.WMS):
-            on = i == cur
+        s, x, c, pc = self.s, self.X, self.ch, self.pc
+        y = self.title("Desktop", "Which window manager carries the shell. Mark more than one and you pick on the login screen.")
+        cur = self.cur.setdefault("desktop", [w[0] for w in WMS].index(c.wms[0]))
+        for i, (k, n, d) in enumerate(WMS):
+            on, old = i == cur, k in pc.too_old
             s.box(x, y, self.W, 5, ACC if on else LINE)
             if on:
                 s.put(x + 1, y + 2, "▌", ACC)
-            self.art_wm(x + 3, y + 1, k, t, on)
-            s.put(x + 23, y + 1, n, INK, None, True)
-            have = (k != "niri" and self.pc.hypr or k == "niri" and self.pc.niri) and (k != "both" or self.pc.niri)
-            tag = T("installed") if have else T("will be installed")
-            s.put(x + 24 + width(n), y + 1, "· " + tag + (" · " + T("recommended") if k == "hyprland" else ""), GOOD if have else WARN)
-            for j, ln in enumerate(wrap(T(d), self.W - 27)[:2]):
+            self.art_wm(x + 3, y + 1, k, t, on and not old)
+            s.put(x + 23, y + 1, n, FAINT if old else INK, None, True)
+            have = {"hyprland": pc.hypr, "niri": pc.niri, "mango": pc.mango}[k]
+            tag = T("not for this release") if old else T("installed") if have else T("will be installed")
+            s.put(x + 24 + width(n), y + 1, "· " + tag + (" · " + T("recommended") if k == "hyprland" and not old else ""), GOOD if have else FAINT if old else WARN)
+            s.put(x + self.W - 5, y + 1, " " if old else "✔" if k in c.wms else "○", ACC if k in c.wms else FAINT, None, True)
+            m = T(d) if not old else T("%s is too old for it.") % pc.name if k == "mango" or not pc.too_old[k] else T("The shell needs Hyprland 0.55, %s has %s.") % (pc.name, pc.too_old[k])
+            for j, ln in enumerate(wrap(m, self.W - 30)[:2]):
                 s.put(x + 23, y + 2 + j, ln, DIM)
-            s.hit(x, y, self.W, 5, lambda i=i: (self.cur.update(desktop=i), self.k_desktop("enter")))
+            s.hit(x, y, self.W, 5, lambda i=i: (self.cur.update(desktop=i), self.mark_wm(i)))
             y += 5
-        self.foot([("↑ ↓", "move"), ("Enter", "choose"), ("Esc", "back"), ("q", "quit")])
+        self.foot([("↑ ↓", "move"), ("Space", "mark"), ("Enter", "go on"), ("Esc", "back"), ("q", "quit")])
+
+    def mark_wm(self, i):
+        """on or off; at least one stays"""
+        k, c = WMS[i][0], self.ch
+        if k in self.pc.too_old:
+            return
+        self.marked = True
+        l = [x for x in c.wms if x != k] if k in c.wms else c.wms + [k]
+        c.wms = [w[0] for w in WMS if w[0] in l] or c.wms
 
     def k_desktop(self, k):
         if k in ("up", "down", "tab"):
             self.move("desktop", -1 if k == "up" else 1, 3)
+        elif k == "space":
+            self.mark_wm(self.cur["desktop"])
         elif k in ("enter", "right"):
-            self.ch.wm = self.WMS[self.cur["desktop"]][0]
+            w = WMS[self.cur["desktop"]][0]
+            # nothing marked by hand: Enter takes the one you stand on
+            if not getattr(self, "marked", False) and w not in self.ch.wms and w not in self.pc.too_old:
+                self.ch.wms = [w]
             self.go("extras")
         elif k in ("esc", "left"):
             self.go("welcome")
@@ -1006,7 +1067,7 @@ class App:
     # ---- 4 extras
     def items(self):
         c, pc, o = self.ch, self.pc, []
-        if c.wm != "niri" and pc.family != "nixos":
+        if "hyprland" in c.wms and pc.family != "nixos":
             o.append(("canvas", "Infinite Desktop", "Your windows on an endless canvas that you move and zoom. Made by Sarods2D, built on your computer, for Hyprland 0.57. It adds you to the input group: programs you run can then read the keyboard and the mouse."))
         if pc.can:
             o.append(("sddm", "Login screen", "The login screen of the shell for SDDM, with your wallpaper and colors."))
@@ -1243,7 +1304,7 @@ class App:
         y = self.title("Review", "This happens when you go on.")
         l = [("Version", ("V%s  →  V%s" % (pc.have, pc.version) if c.mode != "update" or not GIT else "V" + pc.have + "  →  " + T("Update").lower()) if pc.have else "V" + pc.version)]
         if c.mode != "update":
-            l.append(("Window manager", dict((a, b) for a, b, _ in self.WMS)[c.wm]))
+            l.append(("Window manager", c.wm_names()))
             if pc.can and pc.family != "gentoo":
                 pk = c.packages()
                 new = sum(1 for p in pk if not p[1])
@@ -1253,7 +1314,7 @@ class App:
                 l.append(("Browser", dict(BROWSERS)[c.browser]))
             if pc.can:
                 l.append(("Login screen", T("on") if c.sddm else T("off")))
-            if c.wm != "niri":
+            if "hyprland" in c.wms:
                 l.append(("Infinite Desktop", T("on") if c.canvas else T("off")))
             off = [T(n) for k, n, _ in self.items() if k in c.on and not c.on[k]]
             l.append(("Left out", ", ".join(off) or T("nothing")))
@@ -1375,7 +1436,7 @@ class App:
         s.put(rx, y + 1, "V%s · %d:%02d" % (label(read(ROOT + "/VERSION").lstrip("vV")), w.took // 60, w.took % 60), FAINT)
         y += 3
         if good:
-            wm = dict((a, b) for a, b, _ in self.WMS)[self.ch.wm]
+            wm = self.ch.wm_names("or")
             m = T("Nothing was changed. Run ./install.sh to install it.") if DRY else T("It is running already. Super + U opens Settings, Super + / shows the keys.") if self.pc.live else T("It is there after the next login.") if self.ch.mode == "update" else T("Log out and pick %s on the login screen. The rest starts by itself, with a short tour.") % wm
             for ln in wrap(m, rw):
                 s.put(rx, y, ln, DIM)

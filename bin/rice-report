@@ -67,6 +67,8 @@ def os_name():
 def compositor():
     if os.environ.get("NIRI_SOCKET") or shutil.which("niri") and not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         return "niri " + sh(["niri", "--version"]).replace("niri ", "")
+    if os.environ.get("MANGO_INSTANCE_SIGNATURE"):
+        return "MangoWM " + sh(["mango", "-v"]).replace("mango ", "").strip()
     v = sh(["hyprctl", "version", "-j"])
     try:
         j = json.loads(v)

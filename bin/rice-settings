@@ -6,6 +6,7 @@
 # it is woken through ~/.cache/rice/settings-show ("TIME PAGE", "TIME -" or "TIME hide").
 # V9.1.5: what a page used goes back to the system soon after you leave it (rice-desktop has the same line)
 export MALLOC_CONF="${MALLOC_CONF:-dirty_decay_ms:1500,muzzy_decay_ms:0}"
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
 C="$HOME/.cache/rice"
 P="$C/settings-parked"
 mkdir -p "$C"
