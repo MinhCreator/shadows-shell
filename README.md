@@ -3,6 +3,18 @@
 </p>
 
 <p align="center">
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Arch_Linux-2a2140?style=for-the-badge&logo=archlinux&logoColor=1793D1" alt="Arch Linux"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/CachyOS-2a2140?style=for-the-badge&logo=cachyos&logoColor=08A283" alt="CachyOS"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Artix_Linux-2a2140?style=for-the-badge&logo=artixlinux&logoColor=10A0CC" alt="Artix Linux"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Fedora-2a2140?style=for-the-badge&logo=fedora&logoColor=51A2DA" alt="Fedora"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Gentoo-2a2140?style=for-the-badge&logo=gentoo&logoColor=DDDAEC" alt="Gentoo"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Ubuntu_26.04%2B-2a2140?style=for-the-badge&logo=ubuntu&logoColor=E95420" alt="Ubuntu 26.04+"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/Debian_13%2B-2a2140?style=for-the-badge&logo=debian&logoColor=E5507F" alt="Debian 13+"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/openSUSE_Tumbleweed-2a2140?style=for-the-badge&logo=opensuse&logoColor=73BA25" alt="openSUSE Tumbleweed"></a>
+  <a href="#supported-systems"><img src="https://img.shields.io/badge/NixOS-2a2140?style=for-the-badge&logo=nixos&logoColor=7EBAE4" alt="NixOS"></a>
+</p>
+
+<p align="center">
   <b>A whole desktop for Hyprland, niri and MangoWM: bar, widgets, dock, launcher, lock screen, login screen and a Settings app for all of it.</b><br>
   Sliders and switches instead of config files. The colors follow your wallpaper.
 </p>
@@ -12,6 +24,7 @@
   <a href="https://github.com/shadowww-dev/DarkShadowShell/stargazers"><img src="https://img.shields.io/github/stars/shadowww-dev/DarkShadowShell?style=flat-square&labelColor=2a2140&color=f3c3b4" alt="Stars"></a>
   <img src="https://img.shields.io/badge/Hyprland-0.55%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=hyprland&logoColor=white" alt="Hyprland">
   <img src="https://img.shields.io/badge/niri-25.05%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=wayland&logoColor=white" alt="niri">
+  <img src="https://img.shields.io/badge/MangoWM-0.18%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=wayland&logoColor=white" alt="MangoWM">
   <img src="https://img.shields.io/badge/Quickshell-0.3%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=qt&logoColor=white" alt="Quickshell">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-a88fd8?style=flat-square&labelColor=2a2140" alt="MIT license"></a>
 </p>
