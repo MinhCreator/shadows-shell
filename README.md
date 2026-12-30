@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="assets/banner-dark.svg" alt="DarkShadowShell Reimagined: a calm, moving desktop for Hyprland, niri and MangoWM, made with Quickshell" width="100%">
+  <a href="https://darkshadowshell.shadowww-dev.workers.dev"><img src="assets/banner-dark.svg" alt="DarkShadowShell Reimagined: a calm, moving desktop for Hyprland, niri and MangoWM, made with Quickshell" width="100%"></a>
 </p>
+
+<h3 align="center">🌐 <a href="https://darkshadowshell.shadowww-dev.workers.dev">Official DarkShadowShell website</a></h3>
 
 <p align="center">
   <a href="#supported-systems"><img src="https://img.shields.io/badge/Arch_Linux-2a2140?style=for-the-badge&logo=archlinux&logoColor=1793D1" alt="Arch Linux"></a>
