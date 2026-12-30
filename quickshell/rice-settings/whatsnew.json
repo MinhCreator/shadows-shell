@@ -1,6 +1,16 @@
 {
- "version": "9.8.2",
+ "version": "9.8.3",
  "slides": [
+  {
+   "kind": "New features",
+   "art": "scroll",
+   "title": "The shell speaks Russian",
+   "body": "All of it: Settings, the bar, the launcher, widgets, the lock screen and the welcome tour.",
+   "points": [
+    "Settings, Sound & language: Languages"
+   ],
+   "page": 31
+  },
   {
    "kind": "New features",
    "art": "scroll",
@@ -21,16 +31,6 @@
     "Recording takes the screen you are on"
    ],
    "page": 28
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "We are on Discord",
-   "body": "Ask for help, show your desktop, say what you miss. There is a website now, too.",
-   "points": [
-    "Settings, About: Website and Discord"
-   ],
-   "page": 17
   }
  ]
 }

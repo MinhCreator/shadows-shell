@@ -261,7 +261,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | **Welcome intro** | once after installing: night falls over the desktop, a few words, the atom draws itself in, and "Take a look" opens it up again and Settings starts a short tour (it lights up one part at a time). Play it again with `rice-welcome show`, only the tour: `rice-welcome tour` |
 | **Performance & gaming** | Gaming mode turns off blur, transparency, animations, shadows and gaps while you play, with options to keep any of them, and Do Not Disturb (Settings > Gaming) |
 | **Your settings everywhere** | `./sync.sh` saves your Settings choices to `settings/`, `./install.sh` puts them on your other computers (files you changed there are kept) |
-| **Languages** | English and Polish (Settings and the desktop) |
+| **Languages** | English, Polish and Russian (Settings and the desktop); a few words in 17 more |
 | **Installer** | interactive (Install, Update, Choose, Restore), backs up everything, supports Arch, CachyOS, Artix, Fedora, Gentoo and NixOS, warns when Hyprland is too old; a wallpaper is put on right after installing |
 
 </details>

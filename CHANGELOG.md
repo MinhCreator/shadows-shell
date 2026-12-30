@@ -1,5 +1,9 @@
 # Changelog
 
+## V9.8.3: the shell speaks Russian
+- **The whole shell speaks Russian:** Settings, the bar and its cards, the launcher, widgets, the lock screen, Edit mode, the weather and the welcome tour. It was about 300 texts, now it is about 3600. Settings > Sound & language > Languages. Found a word that sounds wrong? Tell us on [Discord](https://discord.gg/S3Ss9s99r) or open an issue.
+- **Оболочка теперь полностью на русском языке:** Настройки > Звук и язык. Нашли неудачный перевод? Напишите нам.
+
 ## V9.8.2: what you reported
 - **Your wallpaper stays after a restart.** The shell used to put on a different one at every login by itself. Now it does that only when you turn it on: Settings > Wallpaper > **A different wallpaper at every login**. (It is off for everyone after this update. You liked it? Turn it on again there.)
 - **Two screens, and screens on their side** (#105):
