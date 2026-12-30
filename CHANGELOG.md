@@ -1,5 +1,15 @@
 # Changelog
 
+## V9.8.2: what you reported
+- **Your wallpaper stays after a restart.** The shell used to put on a different one at every login by itself. Now it does that only when you turn it on: Settings > Wallpaper > **A different wallpaper at every login**. (It is off for everyone after this update. You liked it? Turn it on again there.)
+- **Two screens, and screens on their side** (#105):
+  - The **launcher** opens on the screen you are working on, not always on the main one. A click next to it closes it there too.
+  - **Settings** no longer runs off to a corner on a screen that is turned by 90 degrees.
+  - **Edit mode** fits on a narrow screen: your desktop above, the widgets below it. The buttons used to begin outside of the screen.
+  - Recording the whole screen with two screens records the one you are on.
+- **Infinite Desktop:** when codeberg.org does not answer, the download is tried three times, and then you are told that the problem is there and not on your computer.
+- **Settings > About** has the way to the [website](https://darkshadowshell.shadowww-dev.workers.dev) and to our [Discord](https://discord.gg/S3Ss9s99r).
+
 ## V9.8.1: a terminal on the desktop, an animation while it starts
 - **New widget: Terminal.** fastfetch, btop, cava, htop, any command of your own, or your shell: it runs right on the desktop. Click it and type, scroll back, use the mouse in btop. Add it in Edit mode (SUPER + ALT + W) or Settings > Widgets, pull it to any size, pick the size of its letters, and keep your own commands in the list. Up to three at once, each with its own program. It stands still while windows cover it, and it never shows on the lock screen.
 - **New: the boot animation** (Plymouth; Settings > Lock & login > Boot animation): the atom of the shell, planets round a sun, or **your own** picture, GIF, short video or Plymouth theme. With an encrypted disk the password is asked for in the same look, and with Atom every letter is one more electron. It is off until you put it in, and the installer asks (Enter means no).
