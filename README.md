@@ -21,6 +21,7 @@
 
 <p align="center">
   <a href="https://github.com/shadowww-dev/DarkShadowShell/releases/latest"><img src="https://img.shields.io/github/v/release/shadowww-dev/DarkShadowShell?style=flat-square&labelColor=2a2140&color=f3c3b4&label=release" alt="Latest release"></a>
+  <a href="https://discord.gg/S3Ss9s99r"><img src="https://img.shields.io/badge/Discord-join-f3c3b4?style=flat-square&labelColor=2a2140&logo=discord&logoColor=white" alt="Join the Discord server"></a>
   <a href="https://github.com/shadowww-dev/DarkShadowShell/stargazers"><img src="https://img.shields.io/github/stars/shadowww-dev/DarkShadowShell?style=flat-square&labelColor=2a2140&color=f3c3b4" alt="Stars"></a>
   <img src="https://img.shields.io/badge/Hyprland-0.55%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=hyprland&logoColor=white" alt="Hyprland">
   <img src="https://img.shields.io/badge/niri-25.05%2B-a88fd8?style=flat-square&labelColor=2a2140&logo=wayland&logoColor=white" alt="niri">
@@ -36,6 +37,7 @@
   <a href="#keybinds">Keys</a> ·
   <a href="CHANGELOG.md">Changes</a> ·
   <a href="docs/INSTALL.md">Docs</a> ·
+  <a href="https://discord.gg/S3Ss9s99r"><b>Discord</b></a> ·
   <a href="https://www.tiktok.com/@shadoww.dev">TikTok</a>
 </p>
 
