@@ -1,36 +1,26 @@
 {
- "version": "9.8.3",
+ "version": "9.8.4",
  "slides": [
   {
    "kind": "New features",
    "art": "scroll",
-   "title": "The shell speaks Russian",
-   "body": "All of it: Settings, the bar, the launcher, widgets, the lock screen and the welcome tour.",
+   "title": "More boot animations",
+   "body": "Night, Aurora, Bloom, Morph, Galaxy and Drops: six new pictures for the start of your computer, in your colors. The disk password works in each of them",
    "points": [
-    "Settings, Sound & language: Languages"
+    "Every letter of the disk password shows"
    ],
-   "page": 31
-  },
-  {
-   "kind": "New features",
-   "art": "scroll",
-   "title": "Your wallpaper stays",
-   "body": "After a restart you see the wallpaper you chose. A new one at every login comes only when you turn it on.",
-   "points": [
-    "Settings, Wallpaper: A different wallpaper at every login"
-   ],
-   "page": 54
+   "page": 66
   },
   {
    "kind": "Fixes",
    "art": "scroll",
-   "title": "Two screens, and one on its side",
-   "body": "The launcher opens where you are working, and Settings and Edit mode fit on a screen that is turned.",
+   "title": "The boot animation goes in on Gentoo",
+   "body": "Plymouth there has no hook for mkinitcpio, so the build stopped. DarkShadowShell now brings the hook along, finds your kernels without presets, and takes it all back when you turn it off",
    "points": [
-    "A click next to the launcher closes it there too",
-    "Recording takes the screen you are on"
+    "The error it shows is the real one",
+    "Old warnings of your kernel no longer stop it"
    ],
-   "page": 28
+   "page": 66
   }
  ]
 }

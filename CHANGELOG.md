@@ -1,5 +1,13 @@
 # Changelog
 
+## V9.8.4: more boot animations, and Gentoo
+- **Six new boot animations** (Settings > Lock & login > Boot animation), all in your colors: **Night** (the moon comes up behind the mountains while the system starts), **Aurora** (northern lights), **Bloom** (a flower that opens), **Morph** (one soft shape turns into the next, as in Material 3), **Galaxy** and **Drops**. The password of an encrypted disk works in each of them and every letter shows: as a star, a ball or a drop.
+- **Fixed: the boot animation on Gentoo with mkinitcpio.** It stopped at "Hook 'plymouth' cannot be found": that hook comes with Arch's package, Gentoo's Plymouth has none.
+  - The shell brings a hook of its own (`/etc/initcpio`), for HOOKS with udev and with systemd. "Take it out" removes it again.
+  - mkinitcpio without presets: it finds the initramfs of each of your kernels in /boot and builds only those that mkinitcpio made.
+  - Errors that your mkinitcpio reports anyway (a module that your own kernel does not have) no longer stop it. A new error does, and Settings shows it.
+  - It says beforehand when /boot is not mounted, when OpenRC lacks its part of Plymouth, or when Plymouth was built without systemd.
+
 ## V9.8.3: the shell speaks Russian
 - **The whole shell speaks Russian:** Settings, the bar and its cards, the launcher, widgets, the lock screen, Edit mode, the weather and the welcome tour. It was about 300 texts, now it is about 3600. Settings > Sound & language > Languages. Found a word that sounds wrong? Tell us on [Discord](https://discord.gg/S3Ss9s99r) or open an issue.
 - **Оболочка теперь полностью на русском языке:** Настройки > Звук и язык. Нашли неудачный перевод? Напишите нам.
