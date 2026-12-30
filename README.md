@@ -318,6 +318,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `config/` | dotfiles installed to `~/.config` (Hyprland, kitty, ...); the niri config is written by `bin/rice-niri`, MangoWM's by `bin/rice-mango` |
 | `install/` | installer UI and distro detection |
 | `lua/` | Hyprland add-ons: keybinds, widgets autostart |
+| `site/` | the website (only files, served by Cloudflare Workers); not part of the installation |
 | `wallpapers/` | original wallpapers, copied to `~/Pictures/Wallpapers` |
 | `sounds/` | notification sounds (made by `install/tools/make-sounds.py`, CC0) |
 | `VERSION` | the current version, used by the update check |
