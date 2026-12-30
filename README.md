@@ -37,6 +37,7 @@
   <a href="#keybinds">Keys</a> ·
   <a href="CHANGELOG.md">Changes</a> ·
   <a href="docs/INSTALL.md">Docs</a> ·
+  <a href="https://darkshadowshell.shadowww-dev.workers.dev"><b>Website</b></a> ·
   <a href="https://discord.gg/S3Ss9s99r"><b>Discord</b></a> ·
   <a href="https://www.tiktok.com/@shadoww.dev">TikTok</a>
 </p>
@@ -318,7 +319,7 @@ The installer (full screen, with arrows, Enter or the mouse; `--classic` for the
 | `config/` | dotfiles installed to `~/.config` (Hyprland, kitty, ...); the niri config is written by `bin/rice-niri`, MangoWM's by `bin/rice-mango` |
 | `install/` | installer UI and distro detection |
 | `lua/` | Hyprland add-ons: keybinds, widgets autostart |
-| `site/` | the website (only files, served by Cloudflare Workers); not part of the installation |
+| `site/` | [the website](https://darkshadowshell.shadowww-dev.workers.dev) (only files, served by Cloudflare Workers); not part of the installation |
 | `wallpapers/` | original wallpapers, copied to `~/Pictures/Wallpapers` |
 | `sounds/` | notification sounds (made by `install/tools/make-sounds.py`, CC0) |
 | `VERSION` | the current version, used by the update check |
