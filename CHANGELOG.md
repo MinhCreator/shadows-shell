@@ -1,5 +1,8 @@
 # Changelog
 
+## V9.8.5: the clipboard pastes at once
+- **Fixed: a paste from the clipboard history (SUPER + V) came four seconds late.** The shell waited for `wl-copy`, which stays in the background on purpose. Now the text is in your chat or in Obsidian at once. The same for copying the words of a picture.
+
 ## V9.8.4: more boot animations, and Gentoo
 - **Six new boot animations** (Settings > Lock & login > Boot animation), all in your colors: **Night** (the moon comes up behind the mountains while the system starts), **Aurora** (northern lights), **Bloom** (a flower that opens), **Morph** (one soft shape turns into the next, as in Material 3), **Galaxy** and **Drops**. The password of an encrypted disk works in each of them and every letter shows: as a star, a ball or a drop.
 - **Fixed: the boot animation on Gentoo with mkinitcpio.** It stopped at "Hook 'plymouth' cannot be found": that hook comes with Arch's package, Gentoo's Plymouth has none.

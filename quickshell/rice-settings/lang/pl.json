@@ -2910,5 +2910,7 @@
  "Plymouth there has no hook for mkinitcpio, so the build stopped. DarkShadowShell now brings the hook along, finds your kernels without presets, and takes it all back when you turn it off": "Tamtejszy Plymouth nie ma hooka dla mkinitcpio, więc budowanie się zatrzymywało. DarkShadowShell dokłada teraz ten hook, znajduje jądra bez presetów i cofa wszystko, gdy animację wyłączysz",
  "The error it shows is the real one": "Pokazuje prawdziwy powód błędu",
  "Old warnings of your kernel no longer stop it": "Stare ostrzeżenia Twojego jądra już go nie zatrzymują",
- "More boot animations": "Więcej animacji startu"
+ "More boot animations": "Więcej animacji startu",
+ "The clipboard pastes at once": "Schowek wkleja od razu",
+ "Something you chose with SUPER + V came four seconds late. Now it is there at once, in a chat, in Obsidian, everywhere": "To, co wybierzesz po SUPER + V, wklejało się z czterosekundowym opóźnieniem. Teraz jest od razu: w czacie, w Obsidianie, wszędzie"
 }
